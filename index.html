@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>快跑家教 FastRunTutor｜台北市大學生面對面家教媒合平台</title>
+<meta name="description" content="快跑家教是台北市大學生面對面家教媒合平台。依行政區、科目、大學與鐘點費搜尋家教老師，大學生也能免費登記成為家教。">
+<meta property="og:title" content="快跑家教 FastRunTutor｜台北市大學生家教媒合平台">
+<meta property="og:description" content="找到適合你的大學生家教。服務台北市 12 個行政區，初期完全免費。">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1F5FD6">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要內容</a>
+<header class="nav"><div class="wrap nav-in">
+  <a class="logo" href="#home" aria-label="快跑家教 首頁"><span class="logo-mark">跑</span>快跑家教<small>FastRunTutor</small></a>
+  <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="navLinks">選單</button>
+  <nav id="navLinks" class="links" aria-label="主要導覽">
+    <a href="#home" data-nav="home">首頁</a><a href="#search" data-nav="search">找家教</a>
+    <a href="#become" data-nav="become">我要當家教</a><a href="#request" data-nav="request">家教需求</a>
+    <a href="#about" data-nav="about">關於我們</a><a class="btn ghost" href="#login" data-nav="login">登入／註冊</a>
+  </nav>
+</div></header>
+<main id="main" tabindex="-1">
+
+<section data-page="home">
+  <div class="hero"><div class="wrap hero-in">
+    <div><p class="pill">服務台北市 12 個行政區・初期完全免費</p>
+    <h1>找到適合你的大學生家教</h1><p class="sub">台北市大學生面對面家教媒合平台</p>
+    <p class="lead">讓學習更有效率，讓每一份教學熱忱都有發揮的機會。</p>
+    <div class="row"><a class="btn cta" href="#search">我要找家教</a><a class="btn white" href="#become">我要當家教</a></div></div>
+    <form class="quick card" id="quickForm" aria-label="快速搜尋"><h2>依所在行政區找老師</h2>
+      <label>我在哪一區<select id="quickDistrict"></select></label>
+      <label>想學什麼科目<select id="quickSubject"></select></label>
+      <button class="btn cta" type="submit">搜尋家教</button></form>
+  </div></div>
+  <div class="wrap sect"><h2>平台特色</h2><div class="grid3">
+    <article class="card feat"><h3>大學生教師</h3><p>招募各大學優秀學生，不限學校與科系。</p></article>
+    <article class="card feat"><h3>面對面教學</h3><p>重視實際互動與學習成效，服務台北市 12 區。</p></article>
+    <article class="card feat"><h3>自由選擇</h3><p>依科目、行政區及預算，自己挑選老師。</p></article></div></div>
+  <div class="wrap sect"><h2>熱門家教科目</h2><div class="chips" id="hotSubjects"></div></div>
+  <div class="wrap sect"><div class="head"><h2>推薦家教老師</h2><span class="tag demo">示範資料</span></div><div class="cards" id="featured"></div></div>
+  <div class="wrap sect"><h2>如何使用平台</h2><div class="grid2">
+    <article class="card"><h3>學生／家長</h3><ol><li>搜尋老師</li><li>瀏覽教師介紹</li><li>選擇適合的老師</li><li>自行聯絡老師</li></ol></article>
+    <article class="card"><h3>大學生老師</h3><ol><li>登記成為教師</li><li>建立個人介紹</li><li>設定教學科目及地區</li><li>等待學生聯絡</li></ol></article></div>
+    <p class="note">平台不安排上課時間、不代收學費、不介入付款；上課時間、地點與費用由教師與家長自行協調。</p></div>
+  <div class="wrap sect"><h2>歡迎各校大學生加入</h2><p class="chips2" id="uniList"></p>
+    <p class="note">以上學校僅為招募對象示例，不代表這些學校已與平台合作。</p></div>
+</section>
+
+<section data-page="search" hidden><div class="wrap sect">
+  <h1>找家教</h1><p class="note"><span class="tag demo">示範資料</span> 目前顯示的教師均為虛構的示範資料。</p>
+  <div class="layout"><form class="card filters" id="filterForm" aria-label="篩選條件">
+    <label>學生就讀階段<select name="level"></select></label>
+    <label>教學科目<select name="subject"></select></label>
+    <label>教學行政區（家長所在區）<select name="district"></select></label>
+    <label>教師就讀大學<select name="university"></select></label>
+    <label>教師就讀科系<input name="dept" list="deptList" placeholder="例如：數學系"></label>
+    <label>教師年級<select name="grade"></select></label>
+    <fieldset><legend>每小時鐘點費（元）</legend><div class="two"><input name="min" type="number" min="0" step="50" placeholder="最低" aria-label="最低鐘點費"><input name="max" type="number" min="0" step="50" placeholder="最高" aria-label="最高鐘點費"></div></fieldset>
+    <label>教師性別（選填）<select name="gender"><option value="">不限</option><option>男</option><option>女</option></select></label>
+    <label>排序<select name="sort"><option value="rating">評價由高到低</option><option value="rateAsc">鐘點費由低到高</option><option value="rateDesc">鐘點費由高到低</option></select></label>
+    <button class="btn cta" type="submit">搜尋</button><button class="btn ghost" type="button" id="clearBtn">清除篩選條件</button>
+  </form>
+  <div><p id="resultCount" role="status" aria-live="polite"></p><div class="cards" id="results"></div></div></div>
+  <datalist id="deptList"></datalist>
+</div></section>
+
+<section data-page="teacher" hidden><div class="wrap sect" id="teacherView"></div></section>
+
+<section data-page="become" hidden><div class="wrap sect narrow">
+  <h1>我要當家教</h1><p class="note">所有大學在校學生都能免費登記。目前為展示模式，送出的資料不會被儲存。</p>
+  <form class="card form" id="tutorForm" novalidate></form></div></section>
+
+<section data-page="request" hidden><div class="wrap sect narrow">
+  <h1>家教需求</h1><p class="note">登記您的家教需求。目前為展示模式，送出的資料不會被儲存，也不會有老師與您聯絡。</p>
+  <form class="card form" id="requestForm" novalidate></form></div></section>
+
+<section data-page="about" hidden><div class="wrap sect narrow"><h1>關於我們</h1>
+  <p>快跑家教是台北市大學生面對面家教媒合平台，讓家長與學生找到合適的大學生老師，也讓大學生把專長發揮在課餘時間。</p>
+  <p>平台初期完全免費，只提供教師資訊刊登與搜尋服務。不安排上課時間、不代收學費、不介入雙方付款。未來才會考慮會員費、刊登費、曝光費或媒合抽成。</p>
+  <p>目前僅開放台北市，之後會逐步擴充其他縣市。</p></div></section>
+
+<section data-page="guide" hidden><div class="wrap sect narrow"><h1>使用說明</h1>
+  <h2>學生／家長</h2><p>到「找家教」設定條件，查看教師介紹後，自行聯絡老師討論時間、地點與費用。</p>
+  <h2>大學生老師</h2><p>到「我要當家教」填寫登記表，待平台開放會員功能後即可管理個人資料。</p></div></section>
+
+<section data-page="faq" hidden><div class="wrap sect narrow"><h1>常見問題</h1>
+  <details><summary>使用平台要付費嗎？</summary><p>初期完全免費。</p></details>
+  <details><summary>平台會代收學費嗎？</summary><p>不會。費用由教師與家長自行協調。</p></details>
+  <details><summary>目前服務哪些地區？</summary><p>台北市 12 個行政區。</p></details>
+  <details><summary>網站上的老師是真的嗎？</summary><p>目前所有教師與評價皆為示範資料，並非真實人物。</p></details>
+  <details><summary>老師對學生的評價會公開嗎？</summary><p>不會。該評價僅供平台管理者內部使用。</p></details></div></section>
+
+<section data-page="contact" hidden><div class="wrap sect narrow"><h1>聯絡我們</h1>
+  <p class="notice">聯絡管道尚未開放。目前為展示版本，請待平台正式營運後使用。</p></div></section>
+<section data-page="privacy" hidden><div class="wrap sect narrow"><h1>隱私權政策</h1>
+  <p>目前為展示版本，表單資料不會送出或儲存。正式營運前將補上完整政策，說明蒐集、使用與保護個人資料的方式。</p></div></section>
+<section data-page="terms" hidden><div class="wrap sect narrow"><h1>服務條款</h1>
+  <p>目前為展示版本。正式營運前將補上完整條款。平台僅提供資訊刊登與搜尋，不介入教學安排與付款。</p></div></section>
+<section data-page="login" hidden><div class="wrap sect narrow"><h1>登入／註冊</h1>
+  <p class="notice">會員功能尚未開放，目前無法登入或註冊。您仍可直接搜尋老師或登記需求。</p>
+  <div class="row"><a class="btn cta" href="#search">找家教</a><a class="btn ghost" href="#become">我要當家教</a></div></div></section>
+<section data-page="notfound" hidden><div class="wrap sect narrow"><h1>找不到頁面</h1><p><a class="btn cta" href="#home">回首頁</a></p></div></section>
+</main>
+<footer class="foot"><div class="wrap">
+  <p><strong>快跑家教 FastRunTutor</strong>　台北市大學生面對面家教媒合平台</p>
+  <nav aria-label="頁尾"><a href="#about">關於快跑家教</a><a href="#guide">使用說明</a><a href="#faq">常見問題</a><a href="#contact">聯絡我們</a><a href="#privacy">隱私權政策</a><a href="#terms">服務條款</a></nav>
+  <p class="small">網站內所有教師與評價皆為示範資料。</p></div></footer>
+<script src="data/regions.js"></script>
+<script src="data/teachers.js"></script>
+<script src="js/app.js"></script>
+</body></html>
