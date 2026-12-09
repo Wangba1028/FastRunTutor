@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Supabase 連線測試｜快跑家教</title>
+<style>
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;max-width:760px;margin:0 auto;padding:20px;line-height:1.7;color:#16233A;background:#F6F9FF}
+h1{font-size:1.5rem}.note{color:#5B6B84;font-size:.9rem}
+button{font:inherit;font-weight:700;background:#F77F1B;color:#fff;border:0;border-radius:999px;padding:12px 28px;cursor:pointer}
+button:disabled{opacity:.6}
+ul{list-style:none;padding:0}li{background:#fff;border:1px solid #D9E2F1;border-radius:12px;padding:10px 14px;margin:8px 0;overflow-wrap:anywhere}
+.pass{border-left:6px solid #1B7F4B}.fail{border-left:6px solid #C62828}.warn{border-left:6px solid #F77F1B}
+.tag{font-weight:700;margin-right:6px}pre{white-space:pre-wrap;word-break:break-all;background:#fff;border:1px solid #D9E2F1;border-radius:12px;padding:12px;font-size:.8rem}
+</style>
+</head>
+<body>
+<h1>Supabase 連線測試</h1>
+<p class="note">這是第一階段的檢查頁，只會「讀取」資料，不會寫入任何東西；不會出現在網站選單中。</p>
+<button id="run" type="button">開始測試</button>
+<ul id="out" aria-live="polite"></ul>
+<details><summary>第一位老師的資料內容（除錯用）</summary><pre id="raw">尚未測試</pre></details>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="js/supabase-config.js"></script>
+<script>
+(function(){
+'use strict';
+const out=document.getElementById('out');
+const add=(kind,text)=>{const li=document.createElement('li');li.className=kind;
+  const t=document.createElement('span');t.className='tag';t.textContent={pass:'✅ 通過',fail:'❌ 失敗',warn:'⚠️ 注意'}[kind];
+  li.append(t,document.createTextNode(text));out.appendChild(li);};
+const has=(o,keys)=>keys.filter(k=>!(k in o));
+const SENSITIVE=['user_id','email','phone','status','reject_reason','reviewed_by'];
+
+async function run(){
+  out.innerHTML='';const btn=document.getElementById('run');btn.disabled=true;
+  try{
+    const cfg=window.SUPABASE_CONFIG||{};
+    if(!window.supabase){add('fail','Supabase SDK 沒有載入成功，請檢查網路或瀏覽器是否擋掉 cdn.jsdelivr.net。');return;}
+    const key=String(cfg.publishableKey||'');
+    if(!key||key.includes('PASTE_')){add('fail','尚未填入 Publishable Key，請編輯 js/supabase-config.js。');return;}
+    let role='';if(key.startsWith('eyJ')){try{role=JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role;}catch(e){}}
+    if(key.startsWith('sb_secret_')||role==='service_role'){add('fail','偵測到這是 Secret／service_role 金鑰，絕對不可放在前端！請立刻到 Supabase 重新產生金鑰，並改用 Publishable Key（sb_publishable_ 開頭）。');return;}
+    if(!key.startsWith('sb_publishable_')&&role!=='anon')add('warn','金鑰格式不是 sb_publishable_ 開頭，請確認複製的是 Publishable Key。');
+    const db=window.supabase.createClient(cfg.url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+    add('pass','已建立 Supabase 連線物件（Project：'+new URL(cfg.url).host+'）。');
+
+    // 1. 公開教師
+    let r=await db.from('teachers_public').select('*').order('id');
+    if(r.error){add('fail','讀取 teachers_public 失敗：'+r.error.message+'（代碼 '+(r.error.code||'無')+'）。請確認 SQL v2 已執行成功。');}
+    else{
+      const rows=r.data;
+      add(rows.length>0?'pass':'warn','teachers_public 讀到 '+rows.length+' 位已審核老師'+(rows.length===0?'（目前沒有資料；若已執行示範資料段落應有 12 位）。':'。'));
+      if(rows.length){
+        document.getElementById('raw').textContent=JSON.stringify(rows[0],null,2);
+        const t=rows[0];
+        const miss=has(t,['id','name','gender','university','dept','grade','exp','intro','philosophy','levels','subjects','districts','rate','reviews','rating','review_count','is_demo']);
+        add(miss.length?'fail':'pass',miss.length?'teachers_public 缺少欄位：'+miss.join('、'):'teachers_public 欄位完整，與網站需要的格式相符。');
+        const leak=SENSITIVE.filter(k=>k in t);
+        add(leak.length?'fail':'pass',leak.length?'公開資料出現不該公開的欄位：'+leak.join('、'):'公開資料不含私人或審核欄位（user_id、email、phone、status…）。');
+        const withRev=rows.find(x=>Array.isArray(x.reviews)&&x.reviews.length);
+        if(!Array.isArray(t.reviews))add('fail','reviews 不是陣列。');
+        else if(withRev){const m=has(withRev.reviews[0],['from','scores','overall','text']);
+          add(m.length?'fail':'pass',m.length?'評價缺少欄位：'+m.join('、'):'評價格式正確（from、scores、overall、text），與 app.js 相同。');}
+        else add('warn','目前沒有任何評價可檢查格式。');
+        const ids=rows.map(x=>x.id);add(ids.every(x=>Number.isInteger(x))?'pass':'fail','教師 id 為數字：'+ids.slice(0,6).join('、')+(ids.length>6?'…':''));
+      }
+    }
+    // 2. 公開評價 view
+    r=await db.from('teacher_reviews_public').select('*').limit(3);
+    if(r.error)add('fail','讀取 teacher_reviews_public 失敗：'+r.error.message);
+    else if(!r.data.length)add('warn','teacher_reviews_public 目前沒有資料。');
+    else{const m=has(r.data[0],['from','scores','overall','text','teacher_id']);add(m.length?'fail':'pass',m.length?'teacher_reviews_public 缺少欄位：'+m.join('、'):'teacher_reviews_public 格式正確。');}
+
+    // 3. 訪客不該讀到的資料（讀不到或被拒絕＝通過）
+    for(const [tb,label] of [['teachers','教師原始資料表'],['teacher_private','教師電話／Email'],['tutoring_requests','家教需求'],['teacher_student_reviews','老師對學生的內部評價'],['teacher_reviews','評價原始資料表'],['admins','管理者名單'],['profiles','使用者資料']]){
+      const x=await db.from(tb).select('*').limit(1);
+      if(x.error&&['PGRST205','42P01'].includes(x.error.code))add('warn',label+'（'+tb+'）找不到資料表，請確認 SQL v2 是否完整執行。');
+      else if(x.error)add('pass','訪客無法讀取「'+label+'」（已被權限擋下）。');
+      else if(x.data.length===0)add('pass','訪客讀不到「'+label+'」（回傳 0 筆）。');
+      else add('fail','⚠ 訪客竟然讀得到「'+label+'」！請不要上線，並把這個結果告訴我。');
+    }
+    add('pass','測試完成。');
+  }catch(e){add('fail','測試時發生未預期的錯誤：'+e.message);}
+  finally{btn.disabled=false;}
+}
+document.getElementById('run').addEventListener('click',run);
+})();
+</script>
+</body></html>
