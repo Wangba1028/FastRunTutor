@@ -8,19 +8,55 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const CITY=REGIONS[CONFIG.activeCity], DISTRICTS=CITY.districts;
 const opts=(arr,first)=>(first!==undefined?`<option value="">${first}</option>`:'')+arr.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
 
-/* ---------- 資料層（預留 Supabase） ---------- */
+/* ---------- 資料層（Supabase） ---------- */
+// 只使用 Publishable Key（見 js/supabase-config.js）；資料權限由資料庫 RLS 控管
+const DB=(function(){
+  try{
+    const c=window.SUPABASE_CONFIG;
+    if(!window.supabase||!c||!c.publishableKey||String(c.publishableKey).includes('PASTE_'))return null;
+    return window.supabase.createClient(c.url,c.publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  }catch(e){return null;}
+})();
+const arr=v=>Array.isArray(v)?v:[];
+// 資料庫欄位 → 畫面使用的格式（teachers_public 的 reviews 已是 {from,scores,overall,text}）
+const normalizeTeacher=r=>({
+  id:Number(r.id),name:r.name||'',gender:r.gender||'',university:r.university||'',dept:r.dept||'',grade:r.grade||'',
+  exp:r.exp||'',intro:r.intro||'',philosophy:r.philosophy||'',rate:Number(r.rate)||0,photo_url:r.photo_url||null,
+  levels:arr(r.levels),subjects:arr(r.subjects),districts:arr(r.districts),is_demo:!!r.is_demo,
+  reviews:arr(r.reviews).map(x=>({from:x.from||'家長／學生',scores:x.scores||{},overall:Number(x.overall)||0,text:x.text||''}))
+});
+const friendlyError=e=>/fetch|network|failed|load/i.test((e&&e.message)||'')
+  ?'無法連線到資料庫，請檢查網路後再試一次。':'資料暫時無法讀取，請稍後再試。';
 const Store={
-  DEMO_MODE:true,
-  // TODO Supabase：supabase.from('teachers').select('*').eq('status','approved')
-  async listTeachers(){return DEMO_TEACHERS;},
-  async getTeacher(id){return DEMO_TEACHERS.find(t=>t.id===id)||null;},
-  // TODO Supabase：insert 到 teacher_applications（status='pending'，由管理者審核）
+  DEMO_MODE:true, // 目前只有「表單送出」仍是展示模式；教師資料已改讀 Supabase
+  _cache:{t:0,p:null},
+  listTeachers(force){
+    const c=this._cache;
+    if(!force&&c.p&&Date.now()-c.t<60000)return c.p;
+    if(!DB)return Promise.reject(new Error('Supabase 尚未設定'));
+    c.t=Date.now();
+    c.p=(async()=>{
+      const {data,error}=await DB.from('teachers_public').select('*').order('id');
+      if(error)throw error;
+      return arr(data).map(normalizeTeacher);
+    })();
+    c.p.catch(()=>{c.p=null;});
+    return c.p;
+  },
+  async getTeacher(id){
+    if(!Number.isInteger(id)||id<1)return null;
+    if(!DB)throw new Error('Supabase 尚未設定');
+    const {data,error}=await DB.from('teachers_public').select('*').eq('id',id).maybeSingle();
+    if(error)throw error;
+    return data?normalizeTeacher(data):null;
+  },
+  // TODO 第四階段：insert 到 teachers、teacher_private（需 Google 登入）
   async submitTutor(data){return {saved:false};},
-  // TODO Supabase：insert 到 tutoring_requests
+  // TODO 第五階段：insert 到 tutoring_requests
   async submitRequest(data){return {saved:false};},
-  // TODO Supabase：insert 到 reviews（visibility='public'，經登入且有權限者）
+  // TODO 第五階段：insert 到 teacher_reviews（需 Google 登入）
   async submitStudentReview(data){return {saved:false};},
-  // 內部評價（老師評學生）：visibility='internal'，僅管理者可讀（RLS 控管）。目前前端不提供任何讀取入口。
+  // 內部評價（老師評學生）：僅作者本人與管理者可讀（RLS 控管），前端不提供公開入口
   async submitTeacherReview(data){return {saved:false};}
 };
 /* 評價資料結構（供未來資料庫使用） */
@@ -100,45 +136,65 @@ function setupForm(form,fields,submit,label,done){
 /* ---------- 畫面 ---------- */
 const cardHTML=t=>{
   const d=t.districts.length>3?t.districts.slice(0,3).join('、')+`等 ${t.districts.length} 區`:t.districts.join('、');
-  return `<article class="card tc"><div class="top"><span class="av" aria-hidden="true">${esc(t.name[0])}</span><div><h3>${esc(t.name)}</h3><span class="tag demo">示範資料</span></div></div>
+  return `<article class="card tc"><div class="top"><span class="av" aria-hidden="true">${esc(t.name[0])}</span><div><h3>${esc(t.name)}</h3>${t.is_demo?'<span class="tag demo">示範資料</span>':''}</div></div>
   <p>${esc(t.university)}｜${esc(t.dept)}｜${esc(t.grade)}</p><p>科目：${t.subjects.map(esc).join('、')}</p><p>地區：${esc(d)}</p>
-  <p class="price">${t.rate} 元／小時</p><p><span class="star">★ ${avg(t).toFixed(1)}</span>（${t.reviews.length} 則示範評價）</p>
+  <p class="price">${t.rate} 元／小時</p><p>${t.reviews.length?`<span class="star">★ ${avg(t).toFixed(1)}</span>（${t.reviews.length} 則評價）`:'尚無評價'}</p>
   <a class="btn ghost" href="#teacher/${t.id}">查看介紹</a></article>`;
 };
+const loadingHTML='<p class="note" role="status">載入中…</p>';
+const errorHTML=e=>`<div class="card empty" role="alert"><h3>資料載入失敗</h3><p>${esc(friendlyError(e))}</p><button class="btn cta" type="button" data-retry>重新載入</button></div>`;
 const emptyHTML='<div class="card empty"><h3>找不到符合條件的老師</h3><p>請放寬條件，或清除篩選後重新搜尋。</p></div>';
 
 async function renderHome(){
-  const list=(await Store.listTeachers()).slice().sort((a,b)=>avg(b)-avg(a)).slice(0,4);
-  $('#featured').innerHTML=list.map(cardHTML).join('');
+  const box=$('#featured');box.innerHTML=loadingHTML;
+  try{
+    const list=(await Store.listTeachers()).slice().sort((a,b)=>avg(b)-avg(a)||a.id-b.id).slice(0,4);
+    box.innerHTML=list.length?list.map(cardHTML).join(''):'<div class="card empty"><h3>目前還沒有老師</h3><p>老師審核通過後會顯示在這裡。</p></div>';
+  }catch(e){box.innerHTML=errorHTML(e);}
 }
 async function renderTeacher(id){
-  const t=await Store.getTeacher(id),v=$('#teacherView');
+  const v=$('#teacherView');v.innerHTML=loadingHTML;
+  let t;
+  try{t=await Store.getTeacher(id);}
+  catch(e){v.innerHTML='<a href="#search">← 回到搜尋結果</a>'+errorHTML(e);return;}
   if(!t){v.innerHTML='<h1>找不到這位老師</h1><p class="notice">這位老師不存在或已下架。</p><a class="btn cta" href="#search">回到找家教</a>';return;}
   const keys=['教學態度','教學能力','準時程度','溝通能力'];
   v.innerHTML=`<a href="#search">← 回到搜尋結果</a>
-  <div class="notice" style="margin:12px 0">此為示範資料，並非真實教師或真實評價。</div>
+  ${t.is_demo?'<div class="notice" style="margin:12px 0">此為示範資料，並非真實教師或真實評價。</div>':''}
   <div class="detail"><div class="card"><div class="top" style="display:flex;gap:16px;align-items:center"><span class="av lg" aria-hidden="true">${esc(t.name[0])}</span>
-  <div><h1 style="margin:0">${esc(t.name)}</h1><span class="tag demo">示範資料</span><p class="star" style="margin:0">★ ${avg(t).toFixed(1)}（${t.reviews.length} 則公開評價）</p></div></div>
+  <div><h1 style="margin:0">${esc(t.name)}</h1>${t.is_demo?'<span class="tag demo">示範資料</span>':''}<p class="star" style="margin:0">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則公開評價）`:'尚無評價'}</p></div></div>
   <h2 style="margin-top:20px">基本資料</h2><div class="bars"><b>性別</b><span>${esc(t.gender)}</span><b>就讀大學</b><span>${esc(t.university)}</span><b>科系</b><span>${esc(t.dept)}</span><b>年級</b><span>${esc(t.grade)}</span><b>教學經驗</b><span>${esc(t.exp)}</span><b>教學科目</b><span>${t.subjects.map(esc).join('、')}</span><b>教學對象</b><span>${t.levels.join('、')}</span><b>可授課行政區</b><span>${t.districts.map(esc).join('、')}</span><b>鐘點費</b><span>${t.rate} 元／小時</span></div>
   <h2 style="margin-top:20px">自我介紹</h2><p>${esc(t.intro)}</p><h2>教學理念</h2><p>${esc(t.philosophy)}</p>
-  <h2>學生公開評價</h2>${t.reviews.map(r=>`<div class="rev"><b>${esc(r.from)}　★ ${r.overall}</b><div class="bars">${keys.map(k=>`<span>${k}</span><span>${r.scores[k]} / 5</span>`).join('')}</div><p>${esc(r.text)}</p></div>`).join('')}</div>
+  <h2>學生公開評價</h2>${t.reviews.length?'':'<p class="note">目前還沒有評價。</p>'}${t.reviews.map(r=>`<div class="rev"><b>${esc(r.from)}　★ ${r.overall}</b><div class="bars">${keys.map(k=>`<span>${k}</span><span>${r.scores[k]} / 5</span>`).join('')}</div><p>${esc(r.text)}</p></div>`).join('')}</div>
   <aside class="card"><h2>聯絡老師</h2><p class="note">教師與家長自行聯絡，協調上課時間、地點與費用。平台不代收學費。</p>
   <button class="btn cta" id="contactBtn" type="button">聯絡老師</button><div id="contactMsg" role="status" aria-live="polite"></div>
   <hr><h2>評價這位老師</h2><form id="reviewForm" novalidate></form></aside></div>`;
-  $('#contactBtn').onclick=()=>{$('#contactMsg').innerHTML='<p class="notice">展示模式：示範老師沒有真實聯絡方式。正式營運後，這裡會顯示老師開放的聯絡方式。</p>';};
+  $('#contactBtn').onclick=()=>{$('#contactMsg').innerHTML='<p class="notice">聯絡功能尚未開放。之後會提供安全的聯絡方式，老師的電話與 Email 不會公開顯示。</p>';};
   const rf=[...keys.map(k=>({name:k,label:k,type:'select',options:['5','4','3','2','1'],required:true})),{name:'overall',label:'整體評分',type:'select',options:['5','4','3','2','1'],required:true},{name:'comment',label:'文字評論',type:'textarea',required:true,min:10}];
   setupForm($('#reviewForm'),rf,d=>Store.submitStudentReview(d),'送出評價','展示模式：評價並未送出，也不會公開顯示。');
 }
+let deptFilled=false;
+function fillDeptList(all){
+  if(deptFilled||!all.length)return;deptFilled=true;
+  $('#deptList').innerHTML=[...new Set(all.map(t=>t.dept))].map(d=>`<option value="${esc(d)}">`).join('');
+}
 async function runSearch(){
   const f=$('#filterForm'),g=n=>f.elements[n].value.trim();
-  let list=(await Store.listTeachers()).filter(t=>
+  const box=$('#results'),cnt=$('#resultCount');
+  if(!Store._cache.p)box.innerHTML=loadingHTML;
+  let all;
+  try{all=await Store.listTeachers();}
+  catch(e){cnt.textContent='';box.innerHTML=errorHTML(e);return;}
+  fillDeptList(all);
+  const note=$('#searchNote');note.hidden=!all.some(t=>t.is_demo);
+  let list=all.filter(t=>
     (!g('level')||t.levels.includes(g('level')))&&(!g('subject')||t.subjects.includes(g('subject')))&&
     (!g('district')||t.districts.includes(g('district')))&&(!g('university')||t.university===g('university'))&&
     (!g('dept')||t.dept.includes(g('dept')))&&(!g('grade')||t.grade===g('grade'))&&
     (!g('min')||t.rate>=+g('min'))&&(!g('max')||t.rate<=+g('max'))&&(!g('gender')||t.gender===g('gender')));
   const s=g('sort');list.sort((a,b)=>s==='rateAsc'?a.rate-b.rate:s==='rateDesc'?b.rate-a.rate:avg(b)-avg(a));
-  $('#resultCount').textContent=`共找到 ${list.length} 位老師（${CITY.name}，示範資料）`;
-  $('#results').innerHTML=list.length?list.map(cardHTML).join(''):emptyHTML;
+  cnt.textContent=`共找到 ${list.length} 位老師（${CITY.name}）`;
+  box.innerHTML=list.length?list.map(cardHTML).join(''):(all.length?emptyHTML:'<div class="card empty"><h3>目前還沒有老師</h3><p>老師審核通過後會顯示在這裡。</p></div>');
 }
 function initStatic(){
   $('#quickDistrict').innerHTML=opts(DISTRICTS,'不限行政區');$('#quickSubject').innerHTML=opts(CONFIG.subjects,'不限科目');
@@ -147,7 +203,6 @@ function initStatic(){
   const f=$('#filterForm').elements;
   f.level.innerHTML=opts(CONFIG.levels,'不限');f.subject.innerHTML=opts(CONFIG.subjects,'不限');f.district.innerHTML=opts(DISTRICTS,'不限');
   f.university.innerHTML=opts(CONFIG.universities,'不限');f.grade.innerHTML=opts(CONFIG.grades,'不限');
-  $('#deptList').innerHTML=[...new Set(DEMO_TEACHERS.map(t=>t.dept))].map(d=>`<option value="${esc(d)}">`).join('');
   $('#filterForm').addEventListener('submit',e=>{e.preventDefault();runSearch();});
   $('#filterForm').addEventListener('change',runSearch);
   $('#clearBtn').onclick=()=>{$('#filterForm').reset();runSearch();};
@@ -155,6 +210,7 @@ function initStatic(){
     location.hash=`#search?district=${encodeURIComponent($('#quickDistrict').value)}&subject=${encodeURIComponent($('#quickSubject').value)}`;});
   setupForm($('#tutorForm'),TUTOR_FIELDS,d=>Store.submitTutor(d),'送出登記','展示模式：登記資料並未儲存。正式開放後，資料會經平台審核才會刊登。');
   setupForm($('#requestForm'),REQ_FIELDS,d=>Store.submitRequest(d),'送出需求','展示模式：需求並未儲存，也不會有老師與您聯絡。');
+  document.addEventListener('click',e=>{if(e.target.closest('[data-retry]')){Store._cache.p=null;route();}});
   $('#menuBtn').onclick=e=>{const o=$('#navLinks').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o);};
 }
 
