@@ -14,7 +14,7 @@ const DB=(function(){
   try{
     const c=window.SUPABASE_CONFIG;
     if(!window.supabase||!c||!c.publishableKey||String(c.publishableKey).includes('PASTE_'))return null;
-    return window.supabase.createClient(c.url,c.publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+    return window.supabase.createClient(c.url,c.publishableKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   }catch(e){return null;}
 })();
 const arr=v=>Array.isArray(v)?v:[];
@@ -59,6 +59,68 @@ const Store={
   // 內部評價（老師評學生）：僅作者本人與管理者可讀（RLS 控管），前端不提供公開入口
   async submitTeacherReview(data){return {saved:false};}
 };
+/* ---------- 登入（Google／Supabase Auth） ---------- */
+// 只負責登入狀態。是否能讀寫資料，一律由資料庫 RLS 決定，前端不做權限判斷。
+const Auth={
+  user:null,profileState:'idle',error:'',ready:false,
+  displayName(){const u=this.user;if(!u)return '';const m=u.user_metadata||{};return m.full_name||m.name||(u.email||'').split('@')[0]||'會員';},
+  redirectUrl(){return location.origin+location.pathname.replace(/index\.html$/,'');},
+  cleanUrl(){
+    const u=new URL(location.href);
+    ['code','error','error_code','error_description','state'].forEach(k=>u.searchParams.delete(k));
+    const h=u.hash.includes('error_description=')?'#login':u.hash;
+    try{history.replaceState(null,'',u.pathname+u.search+h);}catch(e){}
+  },
+  async init(){
+    const sp=new URLSearchParams(location.search);
+    const hp=location.hash.includes('error_description=')?new URLSearchParams(location.hash.slice(1)):null;
+    const err=sp.get('error_description')||(hp&&hp.get('error_description'));
+    if(err)this.error='登入失敗：'+err;
+    if(DB){
+      try{
+        const {data,error}=await DB.auth.getSession(); // 會等待 Google 返回後的 code 換取完成
+        if(error)this.error='登入狀態讀取失敗，請重新登入。';
+        await this.setUser(data&&data.session?data.session.user:null);
+      }catch(e){this.error='登入狀態讀取失敗，請重新登入。';}
+      // 注意：callback 內不可直接 await Supabase 方法，改用 setTimeout 延後
+      DB.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>this.setUser(session?session.user:null),0);});
+    }
+    this.cleanUrl();
+    this.ready=true;
+    let back=null;try{back=sessionStorage.getItem('frt_return');sessionStorage.removeItem('frt_return');}catch(e){}
+    if(err)location.hash='#login'; // 只有「Google 返回錯誤」才跳到登入頁顯示原因
+    else if(back&&this.user)location.hash=back;
+    this.render();
+  },
+  async setUser(u){
+    this.user=u;this.profileState='idle';
+    if(u&&DB){
+      try{
+        const {data,error}=await DB.from('profiles').select('id,display_name').eq('id',u.id).maybeSingle();
+        this.profileState=error?'error':(data?'ok':'missing');
+      }catch(e){this.profileState='error';}
+    }
+    this.render();
+  },
+  async signIn(){
+    if(!DB)throw new Error('尚未連線到資料庫');
+    try{sessionStorage.setItem('frt_return',location.hash||'#home');}catch(e){}
+    const {error}=await DB.auth.signInWithOAuth({provider:'google',options:{redirectTo:this.redirectUrl()}});
+    if(error)throw error;
+  },
+  async signOut(){
+    if(!DB)return;
+    const {error}=await DB.auth.signOut({scope:'local'}); // 只登出這台裝置
+    if(error)throw error;
+    this.user=null;this.profileState='idle';this.render();
+  },
+  render(){
+    const a=$('#navLogin');
+    if(a){const n=this.user?this.displayName():'';a.textContent=n?(n.length>8?n.slice(0,8)+'…':n):'登入／註冊';a.setAttribute('aria-label',n?'帳號：'+n:'登入／註冊');}
+    if($('[data-page="login"]')&&!$('[data-page="login"]').hidden)renderLogin();
+  }
+};
+
 /* 評價資料結構（供未來資料庫使用） */
 const SCHEMA={
   studentReviewsTeacher:['教學態度','教學能力','準時程度','溝通能力','overall','comment'], // 公開
@@ -152,6 +214,34 @@ async function renderHome(){
     box.innerHTML=list.length?list.map(cardHTML).join(''):'<div class="card empty"><h3>目前還沒有老師</h3><p>老師審核通過後會顯示在這裡。</p></div>';
   }catch(e){box.innerHTML=errorHTML(e);}
 }
+function renderLogin(){
+  const v=$('#loginView');if(!v)return;
+  const msg=Auth.error?`<p class="err" role="alert">${esc(Auth.error)}</p>`:'';
+  if(!DB){v.innerHTML='<div class="notice" role="alert">登入功能暫時無法使用（尚未連線到資料庫）。您仍可瀏覽老師。</div>';return;}
+  if(!Auth.ready){v.innerHTML=loadingHTML;return;}
+  if(!Auth.user){
+    v.innerHTML=`<div class="card form"><h2>使用 Google 帳號登入</h2>
+      <p>家長、學生與大學生老師都使用 Google 帳號登入或註冊，不需要另外設定快跑家教密碼。</p>
+      <button class="btn cta" type="button" id="googleBtn">使用 Google 登入</button>${msg}
+      <p class="note">Google 登入只代表帳號登入成功，不代表已驗證大學生身分。想擔任家教的大學生，仍需經平台審核後才會公開刊登。</p></div>`;
+    $('#googleBtn').onclick=async e=>{
+      const b=e.currentTarget;b.disabled=true;b.textContent='前往 Google…';Auth.error='';
+      try{await Auth.signIn();}
+      catch(err){b.disabled=false;b.textContent='使用 Google 登入';Auth.error='無法啟動 Google 登入，請稍後再試。';renderLogin();}
+    };
+    return;
+  }
+  const name=Auth.displayName();
+  const ps={ok:'<p class="ok">帳號資料已建立。</p>',missing:'<p class="notice">找不到帳號資料，請登出後重新登入；若持續發生請聯絡管理者。</p>',error:'<p class="notice">帳號資料暫時讀取失敗，不影響瀏覽網站。</p>',idle:''}[Auth.profileState];
+  v.innerHTML=`<div class="card form"><div style="display:flex;gap:14px;align-items:center"><span class="av" aria-hidden="true">${esc(name[0]||'會')}</span>
+    <div><h2 style="margin:0">已登入</h2><p style="margin:0">${esc(name)}</p><p class="note" style="margin:0">${esc(Auth.user.email||'')}</p></div></div>${ps}
+    <div class="row"><a class="btn cta" href="#search">找家教</a><a class="btn ghost" href="#become">我要當家教</a><button class="btn ghost" type="button" id="logoutBtn">登出</button></div><div id="logoutMsg" role="status"></div></div>`;
+  $('#logoutBtn').onclick=async e=>{
+    e.currentTarget.disabled=true;
+    try{await Auth.signOut();}
+    catch(err){e.currentTarget.disabled=false;$('#logoutMsg').innerHTML='<p class="err">登出失敗，請稍後再試。</p>';}
+  };
+}
 async function renderTeacher(id){
   const v=$('#teacherView');v.innerHTML=loadingHTML;
   let t;
@@ -224,11 +314,12 @@ async function route(){
   $$('[data-nav]').forEach(a=>a.classList.toggle('active',a.dataset.nav===name||(name==='teacher'&&a.dataset.nav==='search')));
   $('#navLinks').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');
   if(name==='home')await renderHome();
+  if(name==='login')renderLogin();
   if(name==='teacher')await renderTeacher(+arg);
   if(name==='search'){const f=$('#filterForm');f.reset();new URLSearchParams(qs||'').forEach((v,k)=>{if(f.elements[k])f.elements[k].value=v;});await runSearch();}
-  const t={home:'',search:'找家教｜',teacher:'教師介紹｜',become:'我要當家教｜',request:'家教需求｜',about:'關於我們｜'}[name];
+  const t={home:'',search:'找家教｜',teacher:'教師介紹｜',login:'登入／註冊｜',become:'我要當家教｜',request:'家教需求｜',about:'關於我們｜'}[name];
   document.title=(t||(name==='home'?'':'快跑家教｜'))+(name==='home'?'快跑家教 FastRunTutor｜台北市大學生面對面家教媒合平台':'快跑家教');
   window.scrollTo(0,0);$('#main').focus({preventScroll:true});
 }
-initStatic();window.addEventListener('hashchange',route);route();
+initStatic();window.addEventListener('hashchange',route);route();Auth.init();
 })();
