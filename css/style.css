@@ -61,3 +61,8 @@ details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:
  .links.open{display:flex}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+.badge{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 12px;border-radius:999px;vertical-align:middle}
+.badge.pending{background:#FFF1E0;color:#9A4A00}.badge.approved{background:#E6F6EC;color:#0F5C34}
+.badge.rejected{background:#FDECEC;color:#8E1B1B}.badge.suspended{background:#E8EAF0;color:#444}
+small.note{display:block;margin-top:2px;font-weight:400}
