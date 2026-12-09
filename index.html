@@ -70,8 +70,10 @@
 <section data-page="teacher" hidden><div class="wrap sect" id="teacherView"></div></section>
 
 <section data-page="become" hidden><div class="wrap sect narrow">
-  <h1>我要當家教</h1><p class="note">所有大學在校學生都能免費登記。目前為展示模式，送出的資料不會被儲存。</p>
-  <form class="card form" id="tutorForm" novalidate></form></div></section>
+  <h1>我要當家教</h1><p class="note">所有大學在校學生都能免費登記。送出後會進入審核，通過後才會公開在搜尋結果。</p>
+  <div id="becomeView"></div></div></section>
+
+<section data-page="dashboard" hidden><div class="wrap sect narrow"><h1>教師管理</h1><div id="dashboardView"></div></div></section>
 
 <section data-page="request" hidden><div class="wrap sect narrow">
   <h1>家教需求</h1><p class="note">登記您的家教需求。目前為展示模式，送出的資料不會被儲存，也不會有老師與您聯絡。</p>
@@ -84,19 +86,19 @@
 
 <section data-page="guide" hidden><div class="wrap sect narrow"><h1>使用說明</h1>
   <h2>學生／家長</h2><p>到「找家教」設定條件，查看教師介紹後，自行聯絡老師討論時間、地點與費用。</p>
-  <h2>大學生老師</h2><p>到「我要當家教」填寫登記表，待平台開放會員功能後即可管理個人資料。</p></div></section>
+  <h2>大學生老師</h2><p>使用 Google 登入後，到「我要當家教」填寫登記表。送出後進入審核，通過即可公開刊登，之後可隨時在教師管理頁修改資料。</p></div></section>
 
 <section data-page="faq" hidden><div class="wrap sect narrow"><h1>常見問題</h1>
   <details><summary>使用平台要付費嗎？</summary><p>初期完全免費。</p></details>
   <details><summary>平台會代收學費嗎？</summary><p>不會。費用由教師與家長自行協調。</p></details>
   <details><summary>目前服務哪些地區？</summary><p>台北市 12 個行政區。</p></details>
-  <details><summary>網站上的老師是真的嗎？</summary><p>目前所有教師與評價皆為示範資料，並非真實人物。</p></details>
+  <details><summary>網站上的老師是真的嗎？</summary><p>標示「示範資料」的老師與評價是虛構內容。其他老師由大學生自行註冊，經平台審核通過後才會公開；平台尚未逐一驗證學籍，請自行評估。</p></details>
   <details><summary>老師對學生的評價會公開嗎？</summary><p>不會。該評價僅供平台管理者內部使用。</p></details></div></section>
 
 <section data-page="contact" hidden><div class="wrap sect narrow"><h1>聯絡我們</h1>
   <p class="notice">聯絡管道尚未開放。目前為展示版本，請待平台正式營運後使用。</p></div></section>
 <section data-page="privacy" hidden><div class="wrap sect narrow"><h1>隱私權政策</h1>
-  <p>目前為展示版本，表單資料不會送出或儲存。正式營運前將補上完整政策，說明蒐集、使用與保護個人資料的方式。</p></div></section>
+  <p>目前為試營運版本。教師登記時填寫的資料會儲存在平台資料庫：姓名、學校、科系與教學資料會在審核通過後公開；電話與 Email 不會公開，僅供平台聯絡。家教需求表單目前仍為展示模式，不會儲存資料。完整隱私權政策將在正式營運前公布。</p></div></section>
 <section data-page="terms" hidden><div class="wrap sect narrow"><h1>服務條款</h1>
   <p>目前為展示版本。正式營運前將補上完整條款。平台僅提供資訊刊登與搜尋，不介入教學安排與付款。</p></div></section>
 <section data-page="login" hidden><div class="wrap sect narrow"><h1>登入／註冊</h1><div id="loginView"></div></div></section>
@@ -105,7 +107,7 @@
 <footer class="foot"><div class="wrap">
   <p><strong>快跑家教 FastRunTutor</strong>　台北市大學生面對面家教媒合平台</p>
   <nav aria-label="頁尾"><a href="#about">關於快跑家教</a><a href="#guide">使用說明</a><a href="#faq">常見問題</a><a href="#contact">聯絡我們</a><a href="#privacy">隱私權政策</a><a href="#terms">服務條款</a></nav>
-  <p class="small">網站內所有教師與評價皆為示範資料。</p></div></footer>
+  <p class="small">標示「示範資料」的教師與評價為虛構內容。</p></div></footer>
 <script src="data/regions.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="js/supabase-config.js"></script>
