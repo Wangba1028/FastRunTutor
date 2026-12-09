@@ -27,6 +27,27 @@ const normalizeTeacher=r=>({
 });
 const friendlyError=e=>/fetch|network|failed|load/i.test((e&&e.message)||'')
   ?'無法連線到資料庫，請檢查網路後再試一次。':'資料暫時無法讀取，請稍後再試。';
+const REVIEW_FIELDS=['name','university','dept','grade','exp','intro','philosophy']; // 修改後需重新審核（由資料庫觸發器實際執行）
+const sameSet=(a,b)=>arr(a).slice().sort().join('\u0001')===arr(b).slice().sort().join('\u0001');
+const normalizeOwn=r=>Object.assign(normalizeTeacher(r),{status:r.status||'pending',reject_reason:r.reject_reason||''});
+// 只送出有變更的欄位；審核狀態等管理欄位永遠不由前端送出
+function diffTeacher(t,d){
+  const ch={};
+  [...REVIEW_FIELDS,'gender'].forEach(k=>{if((d[k]||'')!==(t[k]||''))ch[k]=d[k]||'';});
+  ['levels','subjects','districts'].forEach(k=>{if(!sameSet(d[k],t[k]))ch[k]=d[k];});
+  if(Number(d.rate)!==Number(t.rate))ch.rate=Number(d.rate);
+  return ch;
+}
+function friendlyWriteError(e){
+  const code=e&&e.code,m=(e&&e.message)||'';
+  if(code==='23505')return '這個帳號已經建立過教師履歷。';
+  if(code==='42501'||/row-level security|permission denied/i.test(m))return '沒有權限執行這個操作，請重新登入後再試。';
+  if(code==='PGRST116')return '找不到可修改的資料，請重新整理頁面。';
+  if(code==='23514'||code==='22P02')return '有欄位不符合格式規定，請檢查後再送出。';
+  if(code==='PGRST301'||/jwt/i.test(m))return '登入已過期，請重新登入。';
+  if(/fetch|network|failed to load/i.test(m))return '無法連線到資料庫，請檢查網路後再試一次。';
+  return '儲存失敗，請稍後再試。';
+}
 const Store={
   DEMO_MODE:true, // 目前只有「表單送出」仍是展示模式；教師資料已改讀 Supabase
   _cache:{t:0,p:null},
@@ -50,8 +71,36 @@ const Store={
     if(error)throw error;
     return data?normalizeTeacher(data):null;
   },
-  // TODO 第四階段：insert 到 teachers、teacher_private（需 Google 登入）
-  async submitTutor(data){return {saved:false};},
+  // 取得「自己」的教師履歷與私人資料（RLS：只能讀到自己的）
+  async getMyTeacher(){
+    if(!DB||!Auth.user)return {teacher:null,private:null};
+    const {data:t,error}=await DB.from('teachers').select('*').eq('user_id',Auth.user.id).maybeSingle();
+    if(error)throw error;
+    if(!t)return {teacher:null,private:null};
+    const {data:p,error:pe}=await DB.from('teacher_private').select('email,phone').eq('teacher_id',t.id).maybeSingle();
+    if(pe)throw pe;
+    return {teacher:normalizeOwn(t),private:p};
+  },
+  // 新註冊：不送 status，資料庫一律設為 pending
+  async createTeacher(d){
+    if(!DB||!Auth.user)throw new Error('請先登入');
+    const row={user_id:Auth.user.id,name:d.name,gender:d.gender,university:d.university,dept:d.dept,grade:d.grade,exp:d.exp,intro:d.intro,
+      philosophy:d.philosophy||'',levels:d.levels,subjects:d.subjects,city:CITY.name,districts:d.districts,rate:d.rate};
+    const {data,error}=await DB.from('teachers').insert(row).select('id,status').single();
+    if(error)throw error;
+    const p=await DB.from('teacher_private').upsert({teacher_id:data.id,email:d.email,phone:d.phone},{onConflict:'teacher_id'});
+    if(p.error){const e=new Error('私人資料儲存失敗');e.partial=true;throw e;}
+    return data;
+  },
+  async updateMyTeacher(id,changes){
+    const {data,error}=await DB.from('teachers').update(changes).eq('id',id).select('*').single();
+    if(error)throw error;
+    return normalizeOwn(data);
+  },
+  async savePrivate(teacherId,d){
+    const {error}=await DB.from('teacher_private').upsert({teacher_id:teacherId,email:d.email,phone:d.phone},{onConflict:'teacher_id'});
+    if(error)throw error;
+  },
   // TODO 第五階段：insert 到 tutoring_requests
   async submitRequest(data){return {saved:false};},
   // TODO 第五階段：insert 到 teacher_reviews（需 Google 登入）
@@ -62,7 +111,7 @@ const Store={
 /* ---------- 登入（Google／Supabase Auth） ---------- */
 // 只負責登入狀態。是否能讀寫資料，一律由資料庫 RLS 決定，前端不做權限判斷。
 const Auth={
-  user:null,profileState:'idle',error:'',ready:false,
+  user:null,profileState:'idle',error:'',ready:false,_ready:null,
   displayName(){const u=this.user;if(!u)return '';const m=u.user_metadata||{};return m.full_name||m.name||(u.email||'').split('@')[0]||'會員';},
   redirectUrl(){return location.origin+location.pathname.replace(/index\.html$/,'');},
   cleanUrl(){
@@ -86,13 +135,14 @@ const Auth={
       DB.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>this.setUser(session?session.user:null),0);});
     }
     this.cleanUrl();
-    this.ready=true;
+    this.ready=true;if(this._ready)this._ready();
     let back=null;try{back=sessionStorage.getItem('frt_return');sessionStorage.removeItem('frt_return');}catch(e){}
     if(err)location.hash='#login'; // 只有「Google 返回錯誤」才跳到登入頁顯示原因
     else if(back&&this.user)location.hash=back;
-    this.render();
+    this.render(true);
   },
   async setUser(u){
+    const changed=((this.user&&this.user.id)||null)!==((u&&u.id)||null)||!this.ready;
     this.user=u;this.profileState='idle';
     if(u&&DB){
       try{
@@ -100,7 +150,7 @@ const Auth={
         this.profileState=error?'error':(data?'ok':'missing');
       }catch(e){this.profileState='error';}
     }
-    this.render();
+    this.render(changed);
   },
   async signIn(){
     if(!DB)throw new Error('尚未連線到資料庫');
@@ -112,14 +162,21 @@ const Auth={
     if(!DB)return;
     const {error}=await DB.auth.signOut({scope:'local'}); // 只登出這台裝置
     if(error)throw error;
-    this.user=null;this.profileState='idle';this.render();
+    this.user=null;this.profileState='idle';this.render(true);
   },
-  render(){
+  // pageRefresh=true（登入／登出／初始化）才重繪註冊與管理頁，避免 token 自動更新時洗掉使用者正在輸入的內容
+  render(pageRefresh){
     const a=$('#navLogin');
     if(a){const n=this.user?this.displayName():'';a.textContent=n?(n.length>8?n.slice(0,8)+'…':n):'登入／註冊';a.setAttribute('aria-label',n?'帳號：'+n:'登入／註冊');}
-    if($('[data-page="login"]')&&!$('[data-page="login"]').hidden)renderLogin();
+    const p=currentPage();
+    if(p==='login')renderLogin();
+    else if(pageRefresh&&p==='become')renderBecome(++navSeq);
+    else if(pageRefresh&&p==='dashboard')renderDashboard(++navSeq);
   }
 };
+Auth.whenReady=new Promise(r=>{Auth._ready=r;});
+let navSeq=0,flash='';
+const currentPage=()=>{const el=$$('[data-page]').find(s=>!s.hidden);return el?el.dataset.page:'';};
 
 /* 評價資料結構（供未來資料庫使用） */
 const SCHEMA={
@@ -131,7 +188,8 @@ const avg=t=>t.reviews.length?t.reviews.reduce((a,r)=>a+r.overall,0)/t.reviews.l
 /* ---------- 驗證 ---------- */
 const Validate={
   email:v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
-  phone:v=>/^(09\d{2}-?\d{3}-?\d{3}|0\d{1,2}-?\d{6,8})$/.test(v.trim()),
+  // 手機 09xx-xxx-xxx 或市話 02-2345-6789（可含空格、連字號）；與資料庫檢查規則相同
+  phone:v=>/^[0-9 -]+$/.test(v.trim())&&/^(09\d{8}|0[2-8]\d{7,9})$/.test(v.replace(/[ -]/g,'')),
   run(form,fields){
     let ok=true,first=null;
     fields.forEach(f=>{
@@ -141,7 +199,8 @@ const Validate={
       else{const el=form.elements[f.name];val=(el.value||'').trim();
         if(f.required&&!val)msg=`請填寫${f.label}`;
         else if(val&&f.type==='email'&&!Validate.email(val))msg='電子郵件格式不正確';
-        else if(val&&f.type==='tel'&&!Validate.phone(val))msg='電話格式不正確，例如 0912-345-678';
+        else if(val&&f.type==='tel'&&!Validate.phone(val))msg='電話格式不正確，例如 0912-345-678 或 02-2345-6789';
+        else if(val&&f.type==='number'&&f.nmin!==undefined&&(!/^\d+$/.test(val)||+val<f.nmin||+val>f.nmax))msg=`請輸入 ${f.nmin}～${f.nmax} 之間的整數`;
         else if(val&&f.min&&val.length<f.min)msg=`${f.label}至少需要 ${f.min} 個字`;
         if(el)el.setAttribute('aria-invalid',msg?'true':'false');}
       const e=$('.err',box);e.textContent=msg;
@@ -156,42 +215,73 @@ const Validate={
 const field=(f)=>{
   let c='';
   if(f.type==='select')c=`<select id="${f.name}" name="${f.name}">${opts(f.options,'請選擇')}</select>`;
-  else if(f.type==='textarea')c=`<textarea id="${f.name}" name="${f.name}"></textarea>`;
+  else if(f.type==='textarea')c=`<textarea id="${f.name}" name="${f.name}"${f.max?` maxlength="${f.max}"`:''}></textarea>`;
   else if(f.type==='checks')c=`<div class="checks">${f.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(o)}</label>`).join('')}</div>`;
   else c=`<input id="${f.name}" name="${f.name}" type="${f.type||'text'}" ${f.attrs||''}>`;
   const lbl=`${f.label}${f.required?'（必填）':'（選填）'}`;
+  const hint=f.hint?`<small class="note">${f.hint}</small>`:'';
   return f.type==='checks'
-    ?`<fieldset data-f="${f.name}"><legend>${lbl}</legend>${c}<span class="err" role="alert"></span></fieldset>`
-    :`<div data-f="${f.name}"><label for="${f.name}">${lbl}</label>${c}<span class="err" role="alert"></span></div>`;
+    ?`<fieldset data-f="${f.name}"><legend>${lbl}</legend>${c}${hint}<span class="err" role="alert"></span></fieldset>`
+    :`<div data-f="${f.name}"><label for="${f.name}">${lbl}</label>${c}${hint}<span class="err" role="alert"></span></div>`;
 };
 const FREQ=['每週 1 次','每週 2 次','每週 3 次以上','每兩週 1 次','視需求而定'];
+const PRIVATE_HINT='僅供平台聯絡，不會公開顯示。';
 const TUTOR_FIELDS=[
- {name:'name',label:'姓名',required:true},{name:'gender',label:'性別',type:'select',options:['男','女','其他／不透露'],required:true},
- {name:'email',label:'電子郵件',type:'email',required:true},{name:'phone',label:'聯絡電話',type:'tel',required:true},
- {name:'photo',label:'個人照片',type:'file',attrs:'accept="image/*"'},
+ {name:'name',label:'姓名',required:true,attrs:'maxlength="50" autocomplete="name"'},{name:'gender',label:'性別',type:'select',options:['男','女','其他／不透露'],required:true},
+ {name:'email',label:'聯絡 Email',type:'email',required:true,hint:PRIVATE_HINT,attrs:'maxlength="100" autocomplete="email"'},
+ {name:'phone',label:'聯絡電話',type:'tel',required:true,hint:PRIVATE_HINT,attrs:'maxlength="20" autocomplete="tel"'},
  {name:'university',label:'就讀大學',type:'select',options:CONFIG.universities,required:true},
- {name:'dept',label:'就讀科系',required:true},{name:'grade',label:'年級',type:'select',options:CONFIG.grades,required:true},
+ {name:'dept',label:'就讀科系',required:true,attrs:'maxlength="100"'},{name:'grade',label:'年級',type:'select',options:CONFIG.grades,required:true},
  {name:'levels',label:'可教授的學生階段',type:'checks',options:CONFIG.levels,required:true},
  {name:'subjects',label:'可教授科目',type:'checks',options:CONFIG.subjects,required:true},
  {name:'districts',label:`可教學行政區（${CITY.name}，可複選）`,type:'checks',options:DISTRICTS,required:true},
- {name:'rate',label:'希望鐘點費（元／小時）',type:'number',attrs:'min="200" max="3000" step="50"',required:true},
- {name:'exp',label:'教學經驗',type:'textarea',required:true},{name:'intro',label:'自我介紹',type:'textarea',required:true,min:20},
- {name:'philosophy',label:'教學理念',type:'textarea'}];
+ {name:'rate',label:'希望鐘點費（元／小時）',type:'number',attrs:'min="200" max="3000" step="50"',nmin:200,nmax:3000,required:true},
+ {name:'exp',label:'教學經驗',type:'textarea',required:true,max:1000},{name:'intro',label:'自我介紹',type:'textarea',required:true,min:20,max:2000},
+ {name:'philosophy',label:'教學理念',type:'textarea',max:2000}];
 const REQ_FIELDS=[
  {name:'parent',label:'家長姓名',required:true},{name:'phone',label:'聯絡電話',type:'tel',required:true},
  {name:'email',label:'電子郵件',type:'email',required:true},{name:'level',label:'學生年級',type:'select',options:['國小','國中','高中'],required:true},
  {name:'subject',label:'希望教學科目',type:'select',options:CONFIG.subjects,required:true},
  {name:'district',label:`上課地區（${CITY.name}）`,type:'select',options:DISTRICTS,required:true},
- {name:'budget',label:'希望鐘點費（元／小時）',type:'number',attrs:'min="200" max="3000" step="50"',required:true},
+ {name:'budget',label:'希望鐘點費（元／小時）',type:'number',attrs:'min="200" max="3000" step="50"',nmin:200,nmax:3000,required:true},
  {name:'freq',label:'希望上課頻率',type:'select',options:FREQ,required:true},{name:'note',label:'其他需求說明',type:'textarea'}];
 
-function setupForm(form,fields,submit,label,done){
-  form.innerHTML=fields.map(field).join('')+`<div class="notice">展示模式：目前尚未串接資料庫，送出後資料不會被儲存。</div><button class="btn cta" type="submit">${label}</button><div id="${form.id}Msg" role="status" aria-live="polite"></div>`;
+function collect(form,fields){
+  const d={};
+  fields.forEach(f=>{
+    if(f.type==='checks')d[f.name]=$$(`input[name="${f.name}"]:checked`,form).map(i=>i.value);
+    else{const v=(form.elements[f.name].value||'').trim();d[f.name]=f.type==='number'?(v===''?null:Number(v)):v;}
+  });
+  return d;
+}
+function fillForm(form,fields,values){
+  fields.forEach(f=>{
+    const v=values[f.name];if(v===undefined||v===null)return;
+    if(f.type==='checks'){$$(`input[name="${f.name}"]`,form).forEach(i=>{i.checked=v.includes(i.value);});return;}
+    const el=form.elements[f.name];
+    if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===String(v))){const o=document.createElement('option');o.value=o.textContent=String(v);el.appendChild(o);}
+    el.value=String(v);
+  });
+}
+// opts：demo（預設 true，顯示展示模式提示）、values（預填）、disabled（唯讀）
+// submit(data) 回傳 {saved,message,after} 或 {cancelled:true}；丟出錯誤時顯示友善訊息
+function setupForm(form,fields,submit,label,done,opts){
+  opts=opts||{};
+  const notice=opts.demo===false?'':'<div class="notice">展示模式：目前尚未串接資料庫，送出後資料不會被儲存。</div>';
+  form.innerHTML=fields.map(field).join('')+notice+`<button class="btn cta" type="submit">${label}</button><div id="${form.id}Msg" role="status" aria-live="polite"></div>`;
+  if(opts.values)fillForm(form,fields,opts.values);
+  if(opts.disabled)$$('input,select,textarea,button',form).forEach(el=>{el.disabled=true;});
   form.addEventListener('submit',async e=>{
-    e.preventDefault();const msg=$(`#${form.id}Msg`);
+    e.preventDefault();const msg=$(`#${form.id}Msg`),btn=$('button[type=submit]',form);
     if(!Validate.run(form,fields)){msg.innerHTML='<p class="err">表單有欄位需要修正，請查看紅字提示。</p>';return;}
-    try{const r=await submit({});msg.innerHTML=r.saved?'<p class="ok">已儲存。</p>':`<p class="ok">${done}</p>`;}
-    catch(err){msg.innerHTML='<p class="err">送出時發生錯誤，請稍後再試。</p>';}
+    btn.disabled=true;msg.innerHTML='<p class="note">處理中…</p>';
+    try{
+      const r=await submit(collect(form,fields));
+      if(r.cancelled){msg.innerHTML='';btn.disabled=false;return;}
+      msg.innerHTML=r.saved?`<p class="ok">${esc(r.message||'已儲存。')}</p>`:`<p class="ok">${done}</p>`;
+      if(r.saved&&r.after){r.after();return;}
+      btn.disabled=false;
+    }catch(err){msg.innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;btn.disabled=false;}
   });
 }
 
@@ -235,11 +325,87 @@ function renderLogin(){
   const ps={ok:'<p class="ok">帳號資料已建立。</p>',missing:'<p class="notice">找不到帳號資料，請登出後重新登入；若持續發生請聯絡管理者。</p>',error:'<p class="notice">帳號資料暫時讀取失敗，不影響瀏覽網站。</p>',idle:''}[Auth.profileState];
   v.innerHTML=`<div class="card form"><div style="display:flex;gap:14px;align-items:center"><span class="av" aria-hidden="true">${esc(name[0]||'會')}</span>
     <div><h2 style="margin:0">已登入</h2><p style="margin:0">${esc(name)}</p><p class="note" style="margin:0">${esc(Auth.user.email||'')}</p></div></div>${ps}
-    <div class="row"><a class="btn cta" href="#search">找家教</a><a class="btn ghost" href="#become">我要當家教</a><button class="btn ghost" type="button" id="logoutBtn">登出</button></div><div id="logoutMsg" role="status"></div></div>`;
+    <div class="row"><a class="btn cta" href="#search">找家教</a><a class="btn ghost" href="#become">我要當家教／教師管理</a><button class="btn ghost" type="button" id="logoutBtn">登出</button></div><div id="logoutMsg" role="status"></div></div>`;
   $('#logoutBtn').onclick=async e=>{
     e.currentTarget.disabled=true;
     try{await Auth.signOut();}
     catch(err){e.currentTarget.disabled=false;$('#logoutMsg').innerHTML='<p class="err">登出失敗，請稍後再試。</p>';}
+  };
+}
+function renderLoginPrompt(box,msg){
+  box.innerHTML=`<div class="card form"><h2>請先使用 Google 登入</h2><p>${esc(msg)}</p>
+    <button class="btn cta" type="button" id="promptLogin">使用 Google 登入</button><div id="promptMsg" role="alert"></div>
+    <p class="note">Google 登入只代表帳號登入成功，不代表已驗證大學生身分，教師履歷仍需經平台審核後才會公開。</p></div>`;
+  $('#promptLogin').onclick=async e=>{
+    const b=e.currentTarget;b.disabled=true;b.textContent='前往 Google…';
+    try{await Auth.signIn();}
+    catch(err){b.disabled=false;b.textContent='使用 Google 登入';$('#promptMsg').innerHTML='<p class="err">無法啟動 Google 登入，請稍後再試。</p>';}
+  };
+}
+async function renderBecome(seq){
+  const v=$('#becomeView');if(!v)return;
+  if(!DB){v.innerHTML='<div class="notice" role="alert">目前無法連線到資料庫，暫時無法登記。</div>';return;}
+  v.innerHTML=loadingHTML;
+  await Auth.whenReady;if(seq!==navSeq)return;
+  if(!Auth.user){renderLoginPrompt(v,'登記成為家教前，請先使用 Google 帳號登入。');return;}
+  let me;
+  try{me=await Store.getMyTeacher();}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}
+  if(seq!==navSeq)return;
+  if(me.teacher){location.hash='#dashboard';return;}  // 已有履歷：直接進管理頁
+  v.innerHTML='<form class="card form" id="tutorForm" novalidate></form>';
+  const toDash=()=>{location.hash='#dashboard';};
+  setupForm($('#tutorForm'),TUTOR_FIELDS,async d=>{
+    try{await Store.createTeacher(d);}
+    catch(e){
+      if(e&&e.partial){flash='基本資料已建立，但聯絡資料（Email、電話）儲存失敗，請在下方重新填寫並儲存。';return {saved:true,message:flash,after:toDash};}
+      if(e&&e.code==='23505')return {saved:true,message:'您已經建立過教師履歷，正在前往管理頁。',after:toDash};
+      throw e;
+    }
+    flash='註冊成功！您的履歷目前是「審核中」，平台審核通過後才會出現在搜尋結果。';
+    return {saved:true,message:flash,after:toDash};
+  },'送出登記','',{demo:false,values:{name:Auth.displayName(),email:Auth.user.email||''}});
+}
+async function renderDashboard(seq){
+  const v=$('#dashboardView');if(!v)return;
+  if(!DB){v.innerHTML='<div class="notice" role="alert">目前無法連線到資料庫。</div>';return;}
+  v.innerHTML=loadingHTML;
+  await Auth.whenReady;if(seq!==navSeq)return;
+  if(!Auth.user){renderLoginPrompt(v,'教師管理頁需要先使用 Google 登入。');return;}
+  let me;
+  try{me=await Store.getMyTeacher();}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}
+  if(seq!==navSeq)return;
+  const t=me.teacher;
+  if(!t){v.innerHTML='<div class="notice">您還沒有建立教師履歷。</div><p><a class="btn cta" href="#become">建立教師履歷</a></p>';return;}
+  const ST={
+    pending:['審核中','pending','您的履歷正在等待平台審核。審核通過後才會出現在家長的搜尋結果。'],
+    approved:['已通過','approved','您的履歷已公開，家長可以在搜尋中找到您。'],
+    rejected:['未通過','rejected','審核未通過。'+(t.reject_reason?'原因：'+t.reject_reason+'。':'')+'修改履歷內容後會自動重新送審。'],
+    suspended:['已停權','suspended','您的帳號已被停權，目前無法修改資料。如有疑問請聯絡平台管理者。']
+  }[t.status]||[t.status,'pending',''];
+  const p=me.private;
+  v.innerHTML=`${flash?`<div class="ok" role="status">${esc(flash)}</div>`:''}
+    <div class="card"><h2>審核狀態　<span class="badge ${ST[1]}">${esc(ST[0])}</span></h2><p>${esc(ST[2])}</p>
+    ${t.status==='approved'?`<a class="btn ghost" href="#teacher/${t.id}">查看我的公開頁面</a>`:''}</div>
+    <p class="note">修改姓名、學校、科系、年級、家教經驗、自我介紹、教學理念後，需要重新審核，審核期間不會出現在搜尋結果；修改時薪、教學階段、科目與授課地區會立即生效。電話與 Email 不會公開。</p>
+    ${p?'':'<div class="notice">尚未儲存聯絡資料（Email、電話），請填寫後按「儲存修改」。</div>'}
+    <form class="card form" id="dashForm" novalidate></form>
+    <div class="row"><button class="btn ghost" type="button" id="dashLogout">登出</button></div><div id="dashLogoutMsg" role="status"></div>`;
+  flash='';
+  setupForm($('#dashForm'),TUTOR_FIELDS,async d=>{
+    const ch=diffTeacher(t,d),pc=!p||d.email!==p.email||d.phone!==p.phone;
+    if(!Object.keys(ch).length&&!pc)return {saved:true,message:'沒有任何變更。'};
+    if(t.status==='approved'&&REVIEW_FIELDS.some(k=>k in ch)&&!window.confirm('您修改了需要審核的履歷內容。儲存後會重新進入「審核中」，審核通過前不會出現在搜尋結果。確定要儲存嗎？'))return {cancelled:true};
+    let status=t.status;
+    if(Object.keys(ch).length)status=(await Store.updateMyTeacher(t.id,ch)).status;
+    if(pc)await Store.savePrivate(t.id,{email:d.email,phone:d.phone});
+    flash=(status==='pending'&&t.status!=='pending')?'已儲存。修改的履歷內容已送出重新審核，審核通過前不會出現在搜尋結果。':'已儲存。';
+    return {saved:true,message:flash,after:()=>renderDashboard(++navSeq)};
+  },'儲存修改','',{demo:false,disabled:t.status==='suspended',values:{
+    name:t.name,gender:t.gender,email:(p&&p.email)||Auth.user.email||'',phone:(p&&p.phone)||'',university:t.university,dept:t.dept,grade:t.grade,
+    levels:t.levels,subjects:t.subjects,districts:t.districts,rate:t.rate,exp:t.exp,intro:t.intro,philosophy:t.philosophy}});
+  $('#dashLogout').onclick=async e=>{
+    e.currentTarget.disabled=true;
+    try{await Auth.signOut();}catch(err){e.currentTarget.disabled=false;$('#dashLogoutMsg').innerHTML='<p class="err">登出失敗，請稍後再試。</p>';}
   };
 }
 async function renderTeacher(id){
@@ -298,7 +464,6 @@ function initStatic(){
   $('#clearBtn').onclick=()=>{$('#filterForm').reset();runSearch();};
   $('#quickForm').addEventListener('submit',e=>{e.preventDefault();
     location.hash=`#search?district=${encodeURIComponent($('#quickDistrict').value)}&subject=${encodeURIComponent($('#quickSubject').value)}`;});
-  setupForm($('#tutorForm'),TUTOR_FIELDS,d=>Store.submitTutor(d),'送出登記','展示模式：登記資料並未儲存。正式開放後，資料會經平台審核才會刊登。');
   setupForm($('#requestForm'),REQ_FIELDS,d=>Store.submitRequest(d),'送出需求','展示模式：需求並未儲存，也不會有老師與您聯絡。');
   document.addEventListener('click',e=>{if(e.target.closest('[data-retry]')){Store._cache.p=null;route();}});
   $('#menuBtn').onclick=e=>{const o=$('#navLinks').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o);};
@@ -310,14 +475,17 @@ async function route(){
   const raw=location.hash.replace(/^#/,'')||'home';
   const [path,qs]=raw.split('?');const [page,arg]=path.split('/');
   const name=PAGES.includes(page)?page:'notfound';
+  const seq=++navSeq;
   $$('[data-page]').forEach(s=>s.hidden=s.dataset.page!==name);
-  $$('[data-nav]').forEach(a=>a.classList.toggle('active',a.dataset.nav===name||(name==='teacher'&&a.dataset.nav==='search')));
+  $$('[data-nav]').forEach(a=>a.classList.toggle('active',a.dataset.nav===name||(name==='teacher'&&a.dataset.nav==='search')||(name==='dashboard'&&a.dataset.nav==='become')));
   $('#navLinks').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');
   if(name==='home')await renderHome();
   if(name==='login')renderLogin();
+  if(name==='become')renderBecome(seq);
+  if(name==='dashboard')renderDashboard(seq);
   if(name==='teacher')await renderTeacher(+arg);
   if(name==='search'){const f=$('#filterForm');f.reset();new URLSearchParams(qs||'').forEach((v,k)=>{if(f.elements[k])f.elements[k].value=v;});await runSearch();}
-  const t={home:'',search:'找家教｜',teacher:'教師介紹｜',login:'登入／註冊｜',become:'我要當家教｜',request:'家教需求｜',about:'關於我們｜'}[name];
+  const t={home:'',search:'找家教｜',teacher:'教師介紹｜',login:'登入／註冊｜',become:'我要當家教｜',dashboard:'教師管理｜',request:'家教需求｜',about:'關於我們｜'}[name];
   document.title=(t||(name==='home'?'':'快跑家教｜'))+(name==='home'?'快跑家教 FastRunTutor｜台北市大學生面對面家教媒合平台':'快跑家教');
   window.scrollTo(0,0);$('#main').focus({preventScroll:true});
 }
