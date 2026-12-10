@@ -40,6 +40,11 @@ function diffTeacher(t,d){
 }
 function friendlyWriteError(e){
   const code=e&&e.code,m=(e&&e.message)||'';
+  if(/ERR_AUTH/.test(m))return '請先使用 Google 登入。';
+  if(/ERR_CONSENT/.test(m))return '請勾選同意聯絡資料提供的說明。';
+  if(/ERR_DATE/.test(m))return '開始日期不正確，需在今天起 180 天內。';
+  if(/ERR_RATE/.test(m))return '請稍候一分鐘再發布下一筆需求。';
+  if(/ERR_LIMIT_OPEN/.test(m))return '您目前已有 3 筆開放中的需求，請先關閉或刪除一筆再發布。';
   if(code==='23505')return '這個帳號已經建立過教師履歷。';
   if(code==='42501'||/row-level security|permission denied/i.test(m))return '沒有權限執行這個操作，請重新登入後再試。';
   if(code==='PGRST116')return '找不到可修改的資料，請重新整理頁面。';
@@ -100,13 +105,36 @@ const Store={
     const {error}=await DB.from('teacher_private').upsert({teacher_id:teacherId,email:d.email,phone:d.phone},{onConflict:'teacher_id'});
     if(error)throw error;
   },
-  // 家教需求：訪客也能送出；資料只有平台管理者與（登入時）本人看得到。不可加 .select()，訪客沒有讀取權限
+  // 發布家教需求：只能透過資料庫函式（伺服器端驗證：必須登入、必須同意、有數量與頻率限制）
+  // 摘要與私人聯絡資料由函式分別寫入兩張表；前端沒有直接寫入需求資料表的權限
   async submitRequest(d){
-    if(!DB)throw new Error('尚未連線到資料庫');
-    const row={user_id:Auth.user?Auth.user.id:null,parent_name:d.parent,phone:d.phone,email:d.email,level:d.level,subject:d.subject,
-      city:CITY.name,district:d.district,budget:d.budget,frequency:d.freq,note:d.note||''};
-    const {error}=await DB.from('tutoring_requests').insert(row);
+    if(!DB||!Auth.user)throw new Error('ERR_AUTH');
+    const asap=d.startMode==='盡快開始';
+    const {data,error}=await DB.rpc('create_tutoring_request',{
+      p_level:d.level,p_subject:d.subject,p_district:d.district,p_mode:d.mode,p_budget:d.budget,p_frequency:d.freq,
+      p_start_date:asap?null:(d.start_date||null),p_start_asap:asap,p_max_teachers:Number(d.maxT),
+      p_parent_name:d.parent,p_phone:d.phone,p_email:d.email,p_line_id:d.line||null,p_note:d.note||'',
+      p_consent:d.consent===true,p_consent_version:CONSENT_VERSION});
     if(error)throw error;
+    return data;
+  },
+  // 我發布的需求（只有摘要；RLS 只讓本人讀到自己的）
+  async listMyRequests(){
+    if(!DB||!Auth.user)return [];
+    const {data,error}=await DB.from('tutoring_requests').select('id,level,subject,district,mode,budget,frequency,start_date,start_asap,max_teachers,status,created_at')
+      .eq('user_id',Auth.user.id).order('created_at',{ascending:false});
+    if(error)throw error;
+    return arr(data);
+  },
+  async closeRequest(id){
+    const {data,error}=await DB.from('tutoring_requests').update({status:'closed'}).eq('id',id).select('id,status');
+    if(error)throw error;
+    if(!arr(data).length)throw Object.assign(new Error('blocked'),{code:'BLOCKED'});
+  },
+  async deleteRequest(id){
+    const {data,error}=await DB.from('tutoring_requests').delete().eq('id',id).select('id');
+    if(error)throw error;
+    if(!arr(data).length)throw Object.assign(new Error('blocked'),{code:'BLOCKED'});
   },
   // 評價老師：需 Google 登入；reviewer_id 由登入身分決定，資料庫 RLS 會再檢查一次
   async submitStudentReview(d){
@@ -188,6 +216,7 @@ const Auth={
     if(p==='login')renderLogin();
     else if(pageRefresh&&p==='become')renderBecome(++navSeq);
     else if(pageRefresh&&p==='dashboard')renderDashboard(++navSeq);
+    else if(pageRefresh&&p==='request')renderRequest(++navSeq);
   }
 };
 Auth.whenReady=new Promise(r=>{Auth._ready=r;});
@@ -212,8 +241,12 @@ const Validate={
       const box=$(`[data-f="${f.name}"]`,form);let msg='';
       let val;
       if(f.type==='checks'){val=$$(`input[name="${f.name}"]:checked`,form);if(!val.length)msg=`請至少選擇一項${f.label}`;}
+      else if(f.type==='agree'){val=form.elements[f.name].checked;if(f.required&&!val)msg='請勾選同意後才能送出';}
       else{const el=form.elements[f.name];val=(el.value||'').trim();
-        if(f.required&&!val)msg=`請填寫${f.label}`;
+        const req=f.required||(f.requiredIf&&form.elements[f.requiredIf.name].value===f.requiredIf.value);
+        if(req&&!val)msg=`請填寫${f.label}`;
+        else if(val&&f.type==='date'&&(val<el.min||val>el.max))msg='日期需在今天起 180 天內';
+        else if(val&&f.pattern&&!new RegExp(f.pattern).test(val))msg=f.patternMsg||'格式不正確';
         else if(val&&f.type==='email'&&!Validate.email(val))msg='電子郵件格式不正確';
         else if(val&&f.type==='tel'&&!Validate.phone(val))msg='電話格式不正確，例如 0912-345-678 或 02-2345-6789';
         else if(val&&f.type==='number'&&f.nmin!==undefined&&(!/^\d+$/.test(val)||+val<f.nmin||+val>f.nmax))msg=`請輸入 ${f.nmin}～${f.nmax} 之間的整數`;
@@ -232,12 +265,15 @@ const field=(f)=>{
   let c='';
   if(f.type==='select')c=`<select id="${f.name}" name="${f.name}">${opts(f.options,'請選擇')}</select>`;
   else if(f.type==='textarea')c=`<textarea id="${f.name}" name="${f.name}"${f.max?` maxlength="${f.max}"`:''}></textarea>`;
+  else if(f.type==='agree')c=`<label class="agree"><input type="checkbox" id="${f.name}" name="${f.name}" value="1"><span>${esc(f.text)}</span></label>`;
   else if(f.type==='checks')c=`<div class="checks">${f.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(o)}</label>`).join('')}</div>`;
   else c=`<input id="${f.name}" name="${f.name}" type="${f.type||'text'}" ${f.attrs||''}>`;
-  const lbl=`${f.label}${f.required?'（必填）':'（選填）'}`;
+  const lbl=f.type==='agree'?`<strong>${f.label}（必填）</strong>`:`${f.label}${f.required||f.requiredIf?'（'+(f.required?'必填':'視選擇')+'）':'（選填）'}`;
   const hint=f.hint?`<small class="note">${f.hint}</small>`:'';
   return f.type==='checks'
     ?`<fieldset data-f="${f.name}"><legend>${lbl}</legend>${c}${hint}<span class="err" role="alert"></span></fieldset>`
+    :f.type==='agree'
+    ?`<div data-f="${f.name}"><div>${lbl}</div>${c}${hint}<span class="err" role="alert"></span></div>`
     :`<div data-f="${f.name}"><label for="${f.name}">${lbl}</label>${c}${hint}<span class="err" role="alert"></span></div>`;
 };
 const FREQ=['每週 1 次','每週 2 次','每週 3 次以上','每兩週 1 次','視需求而定'];
@@ -254,18 +290,36 @@ const TUTOR_FIELDS=[
  {name:'rate',label:'希望鐘點費（元／小時）',type:'number',attrs:'min="200" max="3000" step="50"',nmin:200,nmax:3000,required:true},
  {name:'exp',label:'教學經驗',type:'textarea',required:true,max:1000},{name:'intro',label:'自我介紹',type:'textarea',required:true,min:20,max:2000},
  {name:'philosophy',label:'教學理念',type:'textarea',max:2000}];
-const REQ_FIELDS=[
- {name:'parent',label:'家長姓名',required:true},{name:'phone',label:'聯絡電話',type:'tel',required:true},
- {name:'email',label:'電子郵件',type:'email',required:true},{name:'level',label:'學生年級',type:'select',options:['國小','國中','高中'],required:true},
+const MODES=['到府面對面','外地點面對面（如圖書館、咖啡廳）','皆可'];
+const CONSENT_VERSION='v1-2026-12';
+const CONSENT_TEXT='我了解並同意：我填寫的聯絡資料（姓名、電話、Email、LINE ID 與其他需求說明）屬於私人資料，不會公開；只有在老師取得（購買）這筆需求的聯絡資料後，才會提供給該位老師，且人數不會超過我設定的上限。我可以隨時關閉或刪除這筆需求。';
+const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+// 欄位在每次顯示頁面時產生，日期範圍才會是「今天起 180 天」
+const reqFields=()=>{
+  const t0=new Date(),t1=new Date(t0.getTime()+180*86400000);
+  return [
+ {name:'level',label:'學生年級',type:'select',options:CONFIG.levels,required:true},
  {name:'subject',label:'希望教學科目',type:'select',options:CONFIG.subjects,required:true},
  {name:'district',label:`上課地區（${CITY.name}）`,type:'select',options:DISTRICTS,required:true},
- {name:'budget',label:'希望鐘點費（元／小時）',type:'number',attrs:'min="200" max="3000" step="50"',nmin:200,nmax:3000,required:true},
- {name:'freq',label:'希望上課頻率',type:'select',options:FREQ,required:true},{name:'note',label:'其他需求說明',type:'textarea'}];
+ {name:'mode',label:'上課方式',type:'select',options:MODES,required:true},
+ {name:'budget',label:'每小時預算（元）',type:'number',attrs:'min="200" max="3000" step="50"',nmin:200,nmax:3000,required:true},
+ {name:'freq',label:'希望上課頻率',type:'select',options:FREQ,required:true},
+ {name:'startMode',label:'希望開始時間',type:'select',options:['盡快開始','指定日期'],required:true},
+ {name:'start_date',label:'指定開始日期',type:'date',attrs:`min="${ymd(t0)}" max="${ymd(t1)}"`,requiredIf:{name:'startMode',value:'指定日期'},hint:'選擇「指定日期」時才需要填寫。'},
+ {name:'maxT',label:'願意接受聯繫的教師人數上限',type:'select',options:['1','2','3','4','5'],required:true,hint:'最多只會有這麼多位老師取得您的聯絡資料。'},
+ {name:'parent',label:'家長姓名',required:true,attrs:'maxlength="50" autocomplete="name"',hint:'私人資料，不會公開。'},
+ {name:'phone',label:'聯絡電話',type:'tel',required:true,attrs:'maxlength="20" autocomplete="tel"',hint:'私人資料，不會公開。'},
+ {name:'email',label:'電子郵件',type:'email',required:true,attrs:'maxlength="100" autocomplete="email"',hint:'私人資料，不會公開。'},
+ {name:'line',label:'LINE ID',attrs:'maxlength="50" autocomplete="off"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -',hint:'選填。私人資料，不會公開。'},
+ {name:'note',label:'其他需求說明',type:'textarea',max:1000,hint:'請勿填寫孩子的全名、住址或學校。此欄位屬於私人資料。'},
+ {name:'consent',label:'同意聯絡資料提供給購買案件的教師',type:'agree',text:CONSENT_TEXT,required:true}];
+};
 
 function collect(form,fields){
   const d={};
   fields.forEach(f=>{
     if(f.type==='checks')d[f.name]=$$(`input[name="${f.name}"]:checked`,form).map(i=>i.value);
+    else if(f.type==='agree')d[f.name]=form.elements[f.name].checked;
     else{const v=(form.elements[f.name].value||'').trim();d[f.name]=f.type==='number'?(v===''?null:Number(v)):v;}
   });
   return d;
@@ -427,6 +481,49 @@ async function renderDashboard(seq){
     try{await Auth.signOut();}catch(err){e.currentTarget.disabled=false;$('#dashLogoutMsg').innerHTML='<p class="err">登出失敗，請稍後再試。</p>';}
   };
 }
+let reqFlash='';
+const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
+async function renderRequest(seq){
+  const v=$('#requestView');if(!v)return;
+  if(!DB){v.innerHTML='<div class="notice" role="alert">目前無法連線到資料庫，暫時無法發布需求。</div>';return;}
+  v.innerHTML=loadingHTML;
+  await Auth.whenReady;if(seq!==navSeq)return;
+  if(!Auth.user){renderLoginPrompt(v,'發布家教需求前，請先使用 Google 帳號登入。');return;}
+  v.innerHTML=`${reqFlash?`<div class="ok" role="status">${esc(reqFlash)}</div>`:''}
+    <form class="card form" id="requestForm" novalidate></form>
+    <h2 style="margin-top:28px">我發布的需求</h2><div id="myRequests">${loadingHTML}</div>`;
+  reqFlash='';
+  setupForm($('#requestForm'),reqFields(),async d=>{
+    await Store.submitRequest(d);
+    const msg='需求已發布！您的聯絡資料不會公開。目前尚未開放老師取得聯絡資料，開放前不會有老師聯絡您。';
+    return {saved:true,message:msg,after:()=>{reqFlash=msg;renderRequest(++navSeq);}};
+  },'發布需求','',{demo:false,values:{startMode:'盡快開始',maxT:'3',email:Auth.user.email||'',parent:Auth.displayName()}});
+  loadMyRequests(seq);
+}
+async function loadMyRequests(seq){
+  const box=$('#myRequests');if(!box)return;
+  let list;
+  try{list=await Store.listMyRequests();}catch(e){if(seq===navSeq&&$('#myRequests'))$('#myRequests').innerHTML=errorHTML(e);return;}
+  if(seq!==navSeq||!$('#myRequests'))return;
+  if(!list.length){$('#myRequests').innerHTML='<p class="note">您還沒有發布過需求。</p>';return;}
+  $('#myRequests').innerHTML=list.map(r=>{
+    const st=REQ_ST[r.status]||[r.status,'pending'];
+    const start=r.start_asap?'盡快開始':(r.start_date||'');
+    return `<article class="card" style="margin-bottom:12px" data-rid="${r.id}">
+      <h3 style="margin:0 0 4px">${esc(r.level)}／${esc(r.subject)}　<span class="badge ${st[1]}">${esc(st[0])}</span></h3>
+      <p style="margin:0">${esc(r.district)}｜${esc(r.mode)}｜${r.budget} 元／小時｜${esc(r.frequency)}</p>
+      <p class="note" style="margin:0">開始：${esc(start)}｜教師人數上限：${r.max_teachers}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
+      ${r.status==='hidden'?'<p class="note">這筆需求已被管理者下架，如有疑問請聯絡平台。</p>':`<div class="row" style="margin-top:8px">${r.status==='open'?'<button class="btn ghost" type="button" data-act="close">關閉需求</button>':''}<button class="btn ghost" type="button" data-act="delete">刪除</button></div>`}
+      <div class="rmsg" role="status"></div></article>`;}).join('');
+  $$('#myRequests [data-act]').forEach(b=>{b.onclick=async()=>{
+    const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card);
+    const close=b.dataset.act==='close';
+    if(!window.confirm(close?'關閉後，老師就不會再看到這筆需求。確定要關閉嗎？':'刪除後無法復原，這筆需求與您的聯絡資料都會被刪除。確定要刪除嗎？'))return;
+    b.disabled=true;
+    try{await (close?Store.closeRequest(id):Store.deleteRequest(id));loadMyRequests(navSeq);}
+    catch(e){b.disabled=false;msg.innerHTML=`<p class="err">${esc(e&&e.code==='BLOCKED'?(close?'無法關閉這筆需求，請重新整理頁面。':'無法刪除：可能已有老師取得這筆需求的聯絡資料，或需求已被下架。您可以先關閉需求。'):friendlyWriteError(e))}</p>`;}
+  };});
+}
 let reviewThanks=false;
 const SCORE_KEYS=['教學態度','教學能力','準時程度','溝通能力'];
 async function renderReviewBox(t){
@@ -517,16 +614,6 @@ function initStatic(){
   $('#clearBtn').onclick=()=>{$('#filterForm').reset();runSearch();};
   $('#quickForm').addEventListener('submit',e=>{e.preventDefault();
     location.hash=`#search?district=${encodeURIComponent($('#quickDistrict').value)}&subject=${encodeURIComponent($('#quickSubject').value)}`;});
-  const rform=$('#requestForm');
-  setupForm(rform,REQ_FIELDS,async d=>{
-    const done='已收到您的家教需求，謝謝！需求只會交給平台管理者，不會公開顯示。';
-    if(rform.elements.website&&rform.elements.website.value)return {saved:true,message:done,reset:true}; // 機器人填了隱藏欄位：假裝成功、不送出
-    let last=0;try{last=+localStorage.getItem('frt_req_last')||0;}catch(e){}
-    if(Date.now()-last<30000)return {error:'請稍候幾秒再送出下一筆需求。'};
-    await Store.submitRequest(d);
-    try{localStorage.setItem('frt_req_last',String(Date.now()));}catch(e){}
-    return {saved:true,message:done,reset:true};
-  },'送出需求','',{demo:false,honeypot:true});
   document.addEventListener('click',e=>{if(e.target.closest('[data-retry]')){Store._cache.p=null;route();}});
   $('#menuBtn').onclick=e=>{const o=$('#navLinks').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o);};
 }
@@ -545,6 +632,7 @@ async function route(){
   if(name==='login')renderLogin();
   if(name==='become')renderBecome(seq);
   if(name==='dashboard')renderDashboard(seq);
+  if(name==='request')renderRequest(seq);
   if(name==='teacher')await renderTeacher(+arg);
   if(name==='search'){const f=$('#filterForm');f.reset();new URLSearchParams(qs||'').forEach((v,k)=>{if(f.elements[k])f.elements[k].value=v;});await runSearch();}
   const t={home:'',search:'找家教｜',teacher:'教師介紹｜',login:'登入／註冊｜',become:'我要當家教｜',dashboard:'教師管理｜',request:'家教需求｜',about:'關於我們｜'}[name];
