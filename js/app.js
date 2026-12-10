@@ -1,4 +1,4 @@
-/* 快跑家教 FastRunTutor v1（展示模式）
+/* 快跑家教 FastRunTutor
    分層：Config → Store(資料層) → Validate → Views → Router。
    未來接 Supabase 時，只需改寫 Store 內的方法。 */
 (function(){
@@ -49,7 +49,6 @@ function friendlyWriteError(e){
   return '儲存失敗，請稍後再試。';
 }
 const Store={
-  DEMO_MODE:true, // 目前只有「表單送出」仍是展示模式；教師資料已改讀 Supabase
   _cache:{t:0,p:null},
   listTeachers(force){
     const c=this._cache;
@@ -101,10 +100,27 @@ const Store={
     const {error}=await DB.from('teacher_private').upsert({teacher_id:teacherId,email:d.email,phone:d.phone},{onConflict:'teacher_id'});
     if(error)throw error;
   },
-  // TODO 第五階段：insert 到 tutoring_requests
-  async submitRequest(data){return {saved:false};},
-  // TODO 第五階段：insert 到 teacher_reviews（需 Google 登入）
-  async submitStudentReview(data){return {saved:false};},
+  // 家教需求：訪客也能送出；資料只有平台管理者與（登入時）本人看得到。不可加 .select()，訪客沒有讀取權限
+  async submitRequest(d){
+    if(!DB)throw new Error('尚未連線到資料庫');
+    const row={user_id:Auth.user?Auth.user.id:null,parent_name:d.parent,phone:d.phone,email:d.email,level:d.level,subject:d.subject,
+      city:CITY.name,district:d.district,budget:d.budget,frequency:d.freq,note:d.note||''};
+    const {error}=await DB.from('tutoring_requests').insert(row);
+    if(error)throw error;
+  },
+  // 評價老師：需 Google 登入；reviewer_id 由登入身分決定，資料庫 RLS 會再檢查一次
+  async submitStudentReview(d){
+    if(!DB||!Auth.user)throw new Error('請先登入');
+    const row={teacher_id:d.teacher_id,reviewer_id:Auth.user.id,score_attitude:d.a,score_ability:d.b,score_punctual:d.c,score_comm:d.d,overall:d.overall,comment:d.comment};
+    const {error}=await DB.from('teacher_reviews').insert(row);
+    if(error)throw error;
+  },
+  async getMyReview(teacherId){
+    if(!DB||!Auth.user)return null;
+    const {data,error}=await DB.from('teacher_reviews').select('id').eq('teacher_id',teacherId).eq('reviewer_id',Auth.user.id).maybeSingle();
+    if(error)throw error;
+    return data;
+  },
   // 內部評價（老師評學生）：僅作者本人與管理者可讀（RLS 控管），前端不提供公開入口
   async submitTeacherReview(data){return {saved:false};}
 };
@@ -268,7 +284,8 @@ function fillForm(form,fields,values){
 function setupForm(form,fields,submit,label,done,opts){
   opts=opts||{};
   const notice=opts.demo===false?'':'<div class="notice">展示模式：目前尚未串接資料庫，送出後資料不會被儲存。</div>';
-  form.innerHTML=fields.map(field).join('')+notice+`<button class="btn cta" type="submit">${label}</button><div id="${form.id}Msg" role="status" aria-live="polite"></div>`;
+  const trap=opts.honeypot?'<div style="position:absolute;left:-9999px" aria-hidden="true"><label>請勿填寫<input name="website" tabindex="-1" autocomplete="off"></label></div>':'';
+  form.innerHTML=fields.map(field).join('')+trap+notice+`<button class="btn cta" type="submit">${label}</button><div id="${form.id}Msg" role="status" aria-live="polite"></div>`;
   if(opts.values)fillForm(form,fields,opts.values);
   if(opts.disabled)$$('input,select,textarea,button',form).forEach(el=>{el.disabled=true;});
   form.addEventListener('submit',async e=>{
@@ -278,7 +295,9 @@ function setupForm(form,fields,submit,label,done,opts){
     try{
       const r=await submit(collect(form,fields));
       if(r.cancelled){msg.innerHTML='';btn.disabled=false;return;}
+      if(r.error){msg.innerHTML=`<p class="err">${esc(r.error)}</p>`;btn.disabled=false;return;}
       msg.innerHTML=r.saved?`<p class="ok">${esc(r.message||'已儲存。')}</p>`:`<p class="ok">${done}</p>`;
+      if(r.saved&&r.reset){form.reset();btn.disabled=false;return;}
       if(r.saved&&r.after){r.after();return;}
       btn.disabled=false;
     }catch(err){msg.innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;btn.disabled=false;}
@@ -408,6 +427,41 @@ async function renderDashboard(seq){
     try{await Auth.signOut();}catch(err){e.currentTarget.disabled=false;$('#dashLogoutMsg').innerHTML='<p class="err">登出失敗，請稍後再試。</p>';}
   };
 }
+let reviewThanks=false;
+const SCORE_KEYS=['教學態度','教學能力','準時程度','溝通能力'];
+async function renderReviewBox(t){
+  const here=()=>{const b=$('#reviewBox');return b&&b.dataset.tid===String(t.id)?b:null;};
+  if(!here())return;
+  if(!DB){here().innerHTML='';return;}
+  if(t.is_demo){here().innerHTML='<p class="note">這是示範老師，不開放評價。</p>';return;}
+  await Auth.whenReady;if(!here())return;
+  if(!Auth.user){
+    here().innerHTML='<p class="note">使用 Google 帳號登入後，才能評價這位老師。評價會公開顯示，但不會顯示您的姓名或 Email。</p><button class="btn ghost" type="button" id="reviewLogin">使用 Google 登入</button><div id="reviewLoginMsg" role="alert"></div>';
+    $('#reviewLogin').onclick=async e=>{const b=e.currentTarget;b.disabled=true;
+      try{await Auth.signIn();}catch(err){b.disabled=false;$('#reviewLoginMsg').innerHTML='<p class="err">無法啟動 Google 登入，請稍後再試。</p>';}};
+    return;
+  }
+  here().innerHTML=loadingHTML;
+  let mine,me;
+  try{[mine,me]=await Promise.all([Store.getMyReview(t.id),Store.getMyTeacher()]);}
+  catch(e){if(here())here().innerHTML='<p class="note">暫時無法載入評價表單，請稍後再試。</p>';return;}
+  const box=here();if(!box)return;
+  if(me.teacher&&me.teacher.id===t.id){box.innerHTML='<p class="note">這是您自己的履歷，不能評價自己。</p>';return;}
+  if(mine){box.innerHTML=`<p class="ok">${reviewThanks?'謝謝您的評價！已顯示在左側的公開評價中。':'您已經評價過這位老師了。'}</p>`;reviewThanks=false;return;}
+  box.innerHTML='<p class="note">評價會公開顯示為「家長／學生」，不會顯示您的姓名或 Email。每位老師只能評價一次。</p><form id="reviewForm" novalidate></form>';
+  const rf=[...SCORE_KEYS.map(k=>({name:k,label:k,type:'select',options:['5','4','3','2','1'],required:true})),
+    {name:'overall',label:'整體評分',type:'select',options:['5','4','3','2','1'],required:true},{name:'comment',label:'文字評論',type:'textarea',required:true,min:10,max:1000}];
+  setupForm($('#reviewForm'),rf,async d=>{
+    try{await Store.submitStudentReview({teacher_id:t.id,a:+d['教學態度'],b:+d['教學能力'],c:+d['準時程度'],d:+d['溝通能力'],overall:+d.overall,comment:d.comment});}
+    catch(e){
+      if(e&&e.code==='23505'){reviewThanks=false;return {saved:true,message:'您已經評價過這位老師了。',after:()=>renderTeacher(t.id)};}
+      if(e&&(e.code==='42501'||/row-level security/i.test(e.message||'')))return {error:'目前無法評價這位老師（可能是老師尚未通過審核，或這是您自己的履歷）。'};
+      throw e;
+    }
+    reviewThanks=true;
+    return {saved:true,message:'謝謝您的評價！',after:()=>renderTeacher(t.id)};
+  },'送出評價','',{demo:false});
+}
 async function renderTeacher(id){
   const v=$('#teacherView');v.innerHTML=loadingHTML;
   let t;
@@ -424,10 +478,9 @@ async function renderTeacher(id){
   <h2>學生公開評價</h2>${t.reviews.length?'':'<p class="note">目前還沒有評價。</p>'}${t.reviews.map(r=>`<div class="rev"><b>${esc(r.from)}　★ ${r.overall}</b><div class="bars">${keys.map(k=>`<span>${k}</span><span>${r.scores[k]} / 5</span>`).join('')}</div><p>${esc(r.text)}</p></div>`).join('')}</div>
   <aside class="card"><h2>聯絡老師</h2><p class="note">教師與家長自行聯絡，協調上課時間、地點與費用。平台不代收學費。</p>
   <button class="btn cta" id="contactBtn" type="button">聯絡老師</button><div id="contactMsg" role="status" aria-live="polite"></div>
-  <hr><h2>評價這位老師</h2><form id="reviewForm" novalidate></form></aside></div>`;
+  <hr><h2>評價這位老師</h2><div id="reviewBox" data-tid="${t.id}"></div></aside></div>`;
   $('#contactBtn').onclick=()=>{$('#contactMsg').innerHTML='<p class="notice">聯絡功能尚未開放。之後會提供安全的聯絡方式，老師的電話與 Email 不會公開顯示。</p>';};
-  const rf=[...keys.map(k=>({name:k,label:k,type:'select',options:['5','4','3','2','1'],required:true})),{name:'overall',label:'整體評分',type:'select',options:['5','4','3','2','1'],required:true},{name:'comment',label:'文字評論',type:'textarea',required:true,min:10}];
-  setupForm($('#reviewForm'),rf,d=>Store.submitStudentReview(d),'送出評價','展示模式：評價並未送出，也不會公開顯示。');
+  renderReviewBox(t);
 }
 let deptFilled=false;
 function fillDeptList(all){
@@ -464,7 +517,16 @@ function initStatic(){
   $('#clearBtn').onclick=()=>{$('#filterForm').reset();runSearch();};
   $('#quickForm').addEventListener('submit',e=>{e.preventDefault();
     location.hash=`#search?district=${encodeURIComponent($('#quickDistrict').value)}&subject=${encodeURIComponent($('#quickSubject').value)}`;});
-  setupForm($('#requestForm'),REQ_FIELDS,d=>Store.submitRequest(d),'送出需求','展示模式：需求並未儲存，也不會有老師與您聯絡。');
+  const rform=$('#requestForm');
+  setupForm(rform,REQ_FIELDS,async d=>{
+    const done='已收到您的家教需求，謝謝！需求只會交給平台管理者，不會公開顯示。';
+    if(rform.elements.website&&rform.elements.website.value)return {saved:true,message:done,reset:true}; // 機器人填了隱藏欄位：假裝成功、不送出
+    let last=0;try{last=+localStorage.getItem('frt_req_last')||0;}catch(e){}
+    if(Date.now()-last<30000)return {error:'請稍候幾秒再送出下一筆需求。'};
+    await Store.submitRequest(d);
+    try{localStorage.setItem('frt_req_last',String(Date.now()));}catch(e){}
+    return {saved:true,message:done,reset:true};
+  },'送出需求','',{demo:false,honeypot:true});
   document.addEventListener('click',e=>{if(e.target.closest('[data-retry]')){Store._cache.p=null;route();}});
   $('#menuBtn').onclick=e=>{const o=$('#navLinks').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o);};
 }
