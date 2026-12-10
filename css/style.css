@@ -66,3 +66,5 @@ details{background:#fff;border:1px solid var(--line);border-radius:12px;padding:
 .badge.pending{background:#FFF1E0;color:#9A4A00}.badge.approved{background:#E6F6EC;color:#0F5C34}
 .badge.rejected{background:#FDECEC;color:#8E1B1B}.badge.suspended{background:#E8EAF0;color:#444}
 small.note{display:block;margin-top:2px;font-weight:400}
+.agree{display:flex;gap:10px;align-items:flex-start;font-weight:500;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
+.agree input{width:auto;margin-top:6px;flex:none}
