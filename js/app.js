@@ -6,6 +6,16 @@
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CITY=REGIONS[CONFIG.activeCity], DISTRICTS=CITY.districts;
+// 科目依階段分類：存的值是「階段＋科目」（例如 國中數學、高中數學A）；畫面在已選階段下只顯示科目名稱
+const SBL=CONFIG.subjectsByLevel;
+CONFIG.subjects=CONFIG.levels.flatMap(l=>SBL[l].map(n=>l+n));
+const subjLabel=v=>String(v==null?'':v).replace(/^(國小|國中|高中)(?=.)/,'');
+// 科目選項：指定階段只列該階段；未指定階段時依階段分組（optgroup），值仍是「階段＋科目」
+const subjOpts=(level,first)=>(first!==undefined?`<option value="">${first}</option>`:'')+(level&&SBL[level]
+  ?SBL[level].map(n=>`<option value="${esc(level+n)}">${esc(n)}</option>`).join('')
+  :CONFIG.levels.map(l=>`<optgroup label="${esc(l)}">${SBL[l].map(n=>`<option value="${esc(l+n)}">${esc(n)}</option>`).join('')}</optgroup>`).join(''));
+// 讓「科目」下拉跟著「階段」變動；原本選的科目若不屬於新階段就清掉
+const syncSubject=(levelVal,subjEl,first)=>{const cur=subjEl.value;subjEl.innerHTML=subjOpts(levelVal,first);if([...subjEl.options].some(o=>o.value===cur))subjEl.value=cur;else subjEl.value='';};
 const opts=(arr,first)=>(first!==undefined?`<option value="">${first}</option>`:'')+arr.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
 
 /* ---------- 資料層（Supabase） ---------- */
@@ -354,6 +364,7 @@ const field=(f)=>{
   if(f.type==='select')c=`<select id="${f.name}" name="${f.name}">${opts(f.options,'請選擇')}</select>`;
   else if(f.type==='textarea')c=`<textarea id="${f.name}" name="${f.name}"${f.max?` maxlength="${f.max}"`:''}></textarea>`;
   else if(f.type==='agree')c=`<label class="agree"><input type="checkbox" id="${f.name}" name="${f.name}" value="1"><span>${esc(f.text)}</span></label>`;
+  else if(f.type==='checks'&&f.groups)c=f.groups.map(g=>`<div class="chkgroup"><strong>${esc(g.label)}</strong><div class="checks">${g.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(subjLabel(o))}</label>`).join('')}</div></div>`).join('');
   else if(f.type==='checks')c=`<div class="checks">${f.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(o)}</label>`).join('')}</div>`;
   else c=`<input id="${f.name}" name="${f.name}" type="${f.type||'text'}" ${f.attrs||''}>`;
   const lbl=f.type==='agree'?`<strong>${f.label}（必填）</strong>`:`${f.label}${f.required||f.requiredIf?'（'+(f.required?'必填':'視選擇')+'）':'（選填）'}`;
@@ -373,7 +384,7 @@ const TUTOR_FIELDS=[
  {name:'university',label:'就讀大學',type:'select',options:CONFIG.universities,required:true},
  {name:'dept',label:'就讀科系',required:true,attrs:'maxlength="100"'},{name:'grade',label:'年級',type:'select',options:CONFIG.grades,required:true},
  {name:'levels',label:'可教授的學生階段',type:'checks',options:CONFIG.levels,required:true},
- {name:'subjects',label:'可教授科目',type:'checks',options:CONFIG.subjects,required:true},
+ {name:'subjects',label:'可教授科目（依階段分類）',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true},
  {name:'districts',label:`可教學行政區（${CITY.name}，可複選）`,type:'checks',options:DISTRICTS,required:true},
  {name:'rate',label:'希望鐘點費（元／小時）',type:'number',attrs:'min="200" max="3000" step="50"',nmin:200,nmax:3000,required:true},
  {name:'exp',label:'教學經驗',type:'textarea',required:true,max:1000},{name:'intro',label:'自我介紹',type:'textarea',required:true,min:20,max:2000},
@@ -387,7 +398,7 @@ const reqFields=()=>{
   const t0=new Date(),t1=new Date(t0.getTime()+180*86400000);
   return [
  {name:'level',label:'學生年級',type:'select',options:CONFIG.levels,required:true},
- {name:'subject',label:'希望教學科目',type:'select',options:CONFIG.subjects,required:true},
+ {name:'subject',label:'希望教學科目（請先選學生年級）',type:'select',options:CONFIG.subjects,required:true},
  {name:'district',label:`上課地區（${CITY.name}）`,type:'select',options:DISTRICTS,required:true},
  {name:'mode',label:'上課方式',type:'select',options:MODES,required:true},
  {name:'budget',label:'每小時預算（元）',type:'number',attrs:'min="200" max="3000" step="50"',nmin:200,nmax:3000,required:true},
@@ -541,7 +552,7 @@ async function renderBoard(t,seq){
   if(list instanceof Error||!Array.isArray(list)){$('#tabBody').innerHTML=errorHTML(list);return;}
   $('#tabBody').innerHTML=`<p class="note">這裡是家長公開的課程需求。您看不到家長的電話、Email 或 LINE，目前也尚未開放取得聯絡資料。按「我要接單」只是向家長表達意願，家長會在自己的頁面看到您的公開履歷。</p>
     <form class="card form" id="boardFilter" aria-label="篩選需求" novalidate>
-      <div class="two"><label>學生年級<select name="level">${opts(CONFIG.levels,'不限')}</select></label><label>科目<select name="subject">${opts(CONFIG.subjects,'不限')}</select></label></div>
+      <div class="two"><label>學生年級<select name="level">${opts(CONFIG.levels,'不限')}</select></label><label>科目<select name="subject">${subjOpts('','不限')}</select></label></div>
       <label>上課地區<select name="district">${opts(DISTRICTS,'不限')}</select></label></form>
     <div id="boardNotice" role="alert"></div><p id="boardCount" role="status" aria-live="polite" style="margin:12px 0 4px"></p><div id="boardList"></div>`;
   const draw=()=>{
@@ -549,7 +560,7 @@ async function renderBoard(t,seq){
     const rows=list.filter(r=>(!g('level')||r.level===g('level'))&&(!g('subject')||r.subject===g('subject'))&&(!g('district')||r.district===g('district')));
     $('#boardCount').textContent=`共 ${rows.length} 筆開放中的需求`;
     $('#boardList').innerHTML=rows.length?rows.map(r=>`<article class="card" style="margin-bottom:12px" data-rid="${r.id}">
-      <h3 style="margin:0 0 4px">${esc(r.level)}／${esc(r.subject)}　<span class="badge approved">開放中</span></h3>
+      <h3 style="margin:0 0 4px">${esc(r.level)}／${esc(subjLabel(r.subject))}　<span class="badge approved">開放中</span></h3>
       <p style="margin:0">${esc(r.district)}｜${esc(r.mode)}｜預算 ${r.budget} 元／小時</p>
       <p class="note" style="margin:0">上課頻率：${esc(r.frequency)}｜希望開始：${esc(startText(r))}｜發布於 ${esc(dateText(r.created_at))}｜已有 ${r.application_count} 位老師表達意願</p>
       ${r.public_note?`<p style="margin:6px 0 0">家長說明：${esc(r.public_note)}</p>`:''}
@@ -569,6 +580,7 @@ async function renderBoard(t,seq){
       const again=$(`#boardList [data-rid="${id}"] .rmsg`);if(again)again.innerHTML=`<p class="ok">${apply?'已向家長表達接單意願。':'已取消接單。'}</p>`;
     };});
   };
+  $('#boardFilter').elements.level.addEventListener('change',e=>syncSubject(e.target.value,$('#boardFilter').elements.subject,'不限'));
   $('#boardFilter').addEventListener('change',draw);$('#boardFilter').addEventListener('submit',e=>e.preventDefault());
   draw();
 }
@@ -618,7 +630,7 @@ async function renderMyApps(t,seq){
   $('#tabBody').innerHTML=`<p class="note">這裡是您接過的案件。只有家長選擇您之後，才能解鎖家長的聯絡資料；其他案件看不到任何聯絡資料。</p>`+list.map(a=>{
     const rs=RS[a.request_status]||[a.request_status,'pending'],active=a.application_status==='active';
     return `<article class="card" style="margin-bottom:12px" data-rid="${Number(a.request_id)}">
-      <h3 style="margin:0 0 4px">${esc(a.level)}／${esc(a.subject)}　<span class="badge ${active?'approved':'suspended'}">${active?'已接單':'已取消接單'}</span></h3>
+      <h3 style="margin:0 0 4px">${esc(a.level)}／${esc(subjLabel(a.subject))}　<span class="badge ${active?'approved':'suspended'}">${active?'已接單':'已取消接單'}</span></h3>
       ${unlockHTML(a)}
       <p style="margin:6px 0 0">${esc(a.district)}｜${esc(a.mode)}｜預算 ${Number(a.budget)} 元／小時｜${esc(a.frequency)}</p>
       <p class="note" style="margin:0">需求狀態：${esc(rs[0])}｜希望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
@@ -754,6 +766,11 @@ async function renderRequest(seq){
     const msg='需求已發布！您的聯絡資料不會公開。目前尚未開放老師取得聯絡資料，開放前不會有老師聯絡您。';
     return {saved:true,message:msg,after:()=>{reqFlash=msg;renderRequest(++navSeq);}};
   },'發布需求','',{demo:false,values:{startMode:'盡快開始',maxT:'3',email:Auth.user.email||'',parent:Auth.displayName()}});
+  { // 科目跟著學生年級變動
+    const rf=$('#requestForm');
+    const syncReq=()=>{const lv=rf.elements.level.value;if(lv)syncSubject(lv,rf.elements.subject,'請選擇');else rf.elements.subject.innerHTML='<option value="">請先選擇學生年級</option>';};
+    syncReq();rf.elements.level.addEventListener('change',syncReq);
+  }
   loadMyRequests(seq);
 }
 const avatarHTML=a=>/^https:\/\//.test(a.photo_url||'')?`<img class="avs" src="${esc(a.photo_url)}" alt="${esc(a.name)} 的照片" loading="lazy">`:`<span class="av" aria-hidden="true">${esc((a.name||'?')[0])}</span>`;
@@ -798,7 +815,7 @@ async function loadMyRequests(seq){
     const st=REQ_ST[r.status]||[r.status,'pending'];
     const start=r.start_asap?'盡快開始':(r.start_date||'');
     return `<article class="card" style="margin-bottom:12px" data-rid="${r.id}">
-      <h3 style="margin:0 0 4px">${esc(r.level)}／${esc(r.subject)}　<span class="badge ${st[1]}">${esc(st[0])}</span></h3>
+      <h3 style="margin:0 0 4px">${esc(r.level)}／${esc(subjLabel(r.subject))}　<span class="badge ${st[1]}">${esc(st[0])}</span></h3>
       <p style="margin:0">${esc(r.district)}｜${esc(r.mode)}｜${r.budget} 元／小時｜${esc(r.frequency)}</p>
       <p class="note" style="margin:0">開始：${esc(start)}｜教師人數上限：${r.max_teachers}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
       ${applicantsHTML(r,byReq[r.id]||[],selReq[r.id]||[],appsErr)}
@@ -891,6 +908,7 @@ function fillDeptList(all){
 async function runSearch(){
   const f=$('#filterForm'),g=n=>f.elements[n].value.trim();
   $$('#levelBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('level'))));
+  syncSubject(g('level'),f.elements.subject,'不限');   // 科目選項跟著階段變動
   const box=$('#results'),cnt=$('#resultCount');
   if(!Store._cache.p)box.innerHTML=loadingHTML;
   let all;
@@ -908,15 +926,15 @@ async function runSearch(){
   box.innerHTML=list.length?list.map(cardHTML).join(''):(all.length?emptyHTML:'<div class="card empty"><h3>目前還沒有老師</h3><p>老師審核通過後會顯示在這裡。</p></div>');
 }
 function initStatic(){
-  $('#quickDistrict').innerHTML=opts(DISTRICTS,'不限行政區');$('#quickSubject').innerHTML=opts(CONFIG.subjects,'不限科目');
-  $('#hotSubjects').innerHTML=CONFIG.subjects.map(s=>`<a href="#search?subject=${encodeURIComponent(s)}">${s}</a>`).join('');
+  $('#quickDistrict').innerHTML=opts(DISTRICTS,'不限行政區');$('#quickSubject').innerHTML=subjOpts('','不限科目');
+  $('#hotSubjects').innerHTML=['國小數學','國中數學','國中英文','國中理化','高中數學A','高中英文','高中物理'].map(s=>`<a href="#search?subject=${encodeURIComponent(s)}">${s}</a>`).join('');
   $('#uniList').innerHTML=CONFIG.universities.map(u=>`<span>${u}</span>`).join('');
   const f=$('#filterForm').elements;
   // 學生就讀階段：按鈕式（單選；再按一次已選的按鈕＝回到「不限」）。實際值放在隱藏欄位 level，搜尋邏輯不變
   $('#levelBtns').innerHTML=['不限'].concat(CONFIG.levels).map(v=>`<button type="button" class="segbtn" data-val="${v==='不限'?'':esc(v)}" aria-pressed="false">${esc(v)}</button>`).join('');
   $('#levelBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;
     f.level.value=(b.dataset.val&&f.level.value===b.dataset.val)?'':b.dataset.val;f.level.dispatchEvent(new Event('change',{bubbles:true}));});
-  f.subject.innerHTML=opts(CONFIG.subjects,'不限');f.district.innerHTML=opts(DISTRICTS,'不限');
+  f.subject.innerHTML=subjOpts('','不限');f.district.innerHTML=opts(DISTRICTS,'不限');
   f.university.innerHTML=opts(CONFIG.universities,'不限');f.grade.innerHTML=opts(CONFIG.grades,'不限');
   $('#filterForm').addEventListener('submit',e=>{e.preventDefault();runSearch();});
   $('#filterForm').addEventListener('change',runSearch);
@@ -944,7 +962,7 @@ async function route(){
   if(name==='request')renderRequest(seq);
   if(name==='admin')renderAdmin(seq);
   if(name==='teacher')await renderTeacher(+arg);
-  if(name==='search'){const f=$('#filterForm');f.reset();f.elements.level.value='';new URLSearchParams(qs||'').forEach((v,k)=>{if(f.elements[k])f.elements[k].value=v;});await runSearch();}
+  if(name==='search'){const f=$('#filterForm');f.reset();f.elements.level.value='';syncSubject('',f.elements.subject,'不限');const qp=new URLSearchParams(qs||'');if(qp.get('level')&&f.elements.level)f.elements.level.value=qp.get('level');syncSubject(f.elements.level.value,f.elements.subject,'不限');qp.forEach((v,k)=>{if(k!=='level'&&f.elements[k])f.elements[k].value=v;});await runSearch();}
   const t={home:'',search:'找家教｜',teacher:'教師介紹｜',login:'登入／註冊｜',become:'我要當家教｜',dashboard:'教師管理｜',request:'家教需求｜',admin:'管理員後台｜',about:'關於我們｜'}[name];
   document.title=(t||(name==='home'?'':'快跑家教｜'))+(name==='home'?'快跑家教 FastRunTutor｜台北市大學生面對面家教媒合平台':'快跑家教');
   window.scrollTo(0,0);$('#main').focus({preventScroll:true});
