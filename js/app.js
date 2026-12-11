@@ -81,7 +81,7 @@ function friendlyWriteError(e){
   if(/ERR_ALREADY_APPLIED/.test(m))return '您已經對這筆需求表達過接單意願了。';
   if(/ERR_OWN_REQUEST/.test(m))return '不能對自己發布的需求接單。';
   if(/ERR_NOT_FOUND/.test(m))return '找不到這筆需求或接單紀錄，請重新整理頁面。';
-  if(/ERR_LIMIT\b/.test(m))return '今天的接單次數已達上限，請明天再試。';
+  if(/ERR_LIMIT\b/.test(m))return '本週接單次數已用完（每週 10 次），下週一會重新計算。';
   if(/ERR_LIMIT_OPEN/.test(m))return '您目前已有 3 筆開放中的需求，請先關閉或刪除一筆再發布。';
   if(code==='23505')return '這個帳號已經建立過教師履歷。';
   if(code==='42501'||/row-level security|permission denied/i.test(m))return '沒有權限執行這個操作，請重新登入後再試。';
@@ -164,6 +164,8 @@ const Store={
     return arr(data).map(r=>({...r,id:Number(r.id),budget:Number(r.budget)||0,application_count:Number(r.application_count)||0,applied:!!r.applied,public_note:r.public_note||''}));
   },
   async applyToRequest(id){const {error}=await DB.rpc('apply_to_request',{p_request_id:id});if(error)throw error;},
+  async myApplyQuota(){const {data,error}=await DB.rpc('my_apply_quota');if(error)throw error;const q=arr(data)[0];if(!q)throw new Error('ERR_NOT_FOUND');
+    return {limit:Number(q.weekly_limit),used:Number(q.used),remaining:Number(q.remaining),resetsAt:q.resets_at};},
   async withdrawApplication(id){const {error}=await DB.rpc('withdraw_application',{p_request_id:id});if(error)throw error;},
   async listMyApplications(){
     if(!DB)throw new Error('尚未連線到資料庫');
@@ -564,6 +566,7 @@ async function renderBoard(t,seq){
     <form class="card form" id="boardFilter" aria-label="篩選需求" novalidate>
       <div class="two"><label>學生年級<select name="level">${opts(CONFIG.levels,'不限')}</select></label><label>科目<select name="subject">${subjOpts('','不限')}</select></label></div>
       <label>上課地區<select name="district">${opts(DISTRICTS,'不限')}</select></label></form>
+    <p class="note" id="quotaLine" role="status" style="margin:12px 0 0"></p>
     <div id="boardNotice" role="alert"></div><p id="boardCount" role="status" aria-live="polite" style="margin:12px 0 4px"></p><div id="boardList"></div>`;
   const draw=()=>{
     const f=$('#boardFilter'),g=n=>f.elements[n].value;
@@ -578,7 +581,14 @@ async function renderBoard(t,seq){
       <div class="rmsg" role="status"></div></article>`).join(''):(list.length?emptyHTML:'<div class="card empty"><h3>目前沒有開放中的需求</h3><p>有新的需求時會顯示在這裡。</p></div>');
     $$('#boardList [data-act]').forEach(b=>{b.onclick=async()=>{
       const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card),apply=b.dataset.act==='apply';
-      if(!apply&&!window.confirm('確定要取消對這筆需求的接單意願嗎？'))return;
+      if(!apply&&!window.confirm('確定要取消對這筆需求的接單意願嗎？\n\n取消後，本週已使用的接單次數不會退還。'))return;
+      if(apply){
+        b.disabled=true;let q=null;try{q=await Store.myApplyQuota();}catch(e){}
+        b.disabled=false;if(q)showQuota(q);
+        if(q&&q.remaining<=0){msg.innerHTML=`<p class="err">本週接單次數已用完（每週 ${q.limit} 次），下週一會重新計算。</p>`;return;}
+        const info=$('h3',card).textContent.replace(/\s*開放中\s*$/,'').trim();
+        if(!window.confirm(`確定要接這筆需求嗎？\n\n${info}\n\n${q?`本週剩餘接單次數：${q.remaining}／${q.limit} 次\n確認後會扣 1 次，之後取消接單也不會退還。`:'目前無法讀取本週剩餘次數。'}`))return;
+      }
       b.disabled=true;
       try{await (apply?Store.applyToRequest(id):Store.withdrawApplication(id));}
       catch(e){b.disabled=false;msg.innerHTML=`<p class="err">${esc(friendlyWriteError(e))}</p>`;
@@ -587,9 +597,12 @@ async function renderBoard(t,seq){
       if(seq!==navSeq||!$('#boardList'))return;
       if(Array.isArray(nl))list=nl;
       draw();
-      const again=$(`#boardList [data-rid="${id}"] .rmsg`);if(again)again.innerHTML=`<p class="ok">${apply?'已向家長表達接單意願。':'已取消接單。'}</p>`;
+      let left='';if(apply){try{const q=await Store.myApplyQuota();showQuota(q);left=`本週剩餘 ${q.remaining} 次。`;}catch(e){}}
+      const again=$(`#boardList [data-rid="${id}"] .rmsg`);if(again)again.innerHTML=`<p class="ok">${apply?'已向家長表達接單意願。'+left:'已取消接單（本週次數不退還）。'}</p>`;
     };});
   };
+  const showQuota=q=>{const el=$('#quotaLine');if(el)el.innerHTML=`本週剩餘接單次數：<strong>${q.remaining}／${q.limit}</strong> 次（每週一重新計算，取消接單不退還）`;};
+  Store.myApplyQuota().then(showQuota).catch(()=>{});
   $('#boardFilter').elements.level.addEventListener('change',e=>syncSubject(e.target.value,$('#boardFilter').elements.subject,'不限'));
   $('#boardFilter').addEventListener('change',draw);$('#boardFilter').addEventListener('submit',e=>e.preventDefault());
   draw();
