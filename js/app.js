@@ -41,7 +41,7 @@ const arr=v=>Array.isArray(v)?v:[];
 // 資料庫欄位 → 畫面使用的格式（teachers_public 的 reviews 已是 {from,scores,overall,text}）
 const normalizeTeacher=r=>({
   id:Number(r.id),name:r.name||'',gender:r.gender||'',university:r.university||'',dept:r.dept||'',grade:r.grade||'',
-  exp:r.exp||'',intro:r.intro||'',philosophy:r.philosophy||'',rate:Number(r.rate)||0,photo_url:r.photo_url||null,
+  exp:r.exp||'',intro:r.intro||'',philosophy:r.philosophy||'',rate:Number(r.rate)||0,photo_url:r.photo_url||null,avatar_url:r.avatar_url||null,
   levels:arr(r.levels),subjects:arr(r.subjects),districts:arr(r.districts),is_demo:!!r.is_demo,
   reviews:arr(r.reviews).map(x=>({from:x.from||'家長／學生',scores:x.scores||{},overall:Number(x.overall)||0,text:x.text||''}))
 });
@@ -49,6 +49,47 @@ const friendlyError=e=>/fetch|network|failed|load/i.test((e&&e.message)||'')
   ?'無法連線到資料庫，請檢查網路後再試一次。':'資料暫時無法讀取，請稍後再試。';
 const REVIEW_FIELDS=['name','university','dept','grade','exp','intro','philosophy']; // 修改後需重新審核（由資料庫觸發器實際執行）
 const sameSet=(a,b)=>arr(a).slice().sort().join('\u0001')===arr(b).slice().sort().join('\u0001');
+/* ---------- 教師大頭照：資料庫只存 Storage 路徑，畫面組成公開網址；沒有照片時顯示姓名首字（預設頭像）---------- */
+const AVATAR_BUCKET='teacher-photos',AVATAR_MAX=5*1024*1024,AVATAR_TYPES=['image/jpeg','image/png','image/webp'],AVATAR_SIZE=512;
+const avatarSrc=path=>{
+  if(!/^[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,100}$/.test(path||'')||/\.\./.test(path))return null;
+  const base=((window.SUPABASE_CONFIG||{}).url||'').replace(/\/$/,'');
+  return base?`${base}/storage/v1/object/public/${AVATAR_BUCKET}/${path}`:null;
+};
+// cls：av（56px）或 av lg（96px）；圖片載入失敗時自動換回預設頭像
+const avatarTag=(t,cls='av')=>{
+  const name=(t&&t.name)||'?',src=avatarSrc(t&&t.avatar_url),fb=esc(name[0]||'?');
+  return src?`<img class="${cls} avimg" src="${esc(src)}" alt="${esc(name)} 的大頭照" loading="lazy" decoding="async" data-fb="${fb}" onerror="avatarFallback(this)">`
+    :`<span class="${cls}" aria-hidden="true">${fb}</span>`;
+};
+window.avatarFallback=img=>{const s=document.createElement('span');s.className=img.className.replace(/\s*avimg/,'');s.setAttribute('aria-hidden','true');s.textContent=img.dataset.fb||'?';img.replaceWith(s);};
+// 上傳前在瀏覽器裡處理：置中裁成正方形、縮到 512×512、轉 WebP（不支援時改 JPEG）
+async function prepareAvatar(file){
+  if(!file)throw new Error('ERR_AVATAR_NONE');
+  if(!AVATAR_TYPES.includes(file.type))throw new Error('ERR_AVATAR_TYPE');
+  if(file.size>AVATAR_MAX)throw new Error('ERR_AVATAR_SIZE');
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>bad(new Error('ERR_AVATAR_READ'));i.src=url;});
+    const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)throw new Error('ERR_AVATAR_READ');
+    const side=Math.min(w,h),out=Math.min(AVATAR_SIZE,side);
+    const c=document.createElement('canvas');c.width=c.height=out;
+    const g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,out,out);
+    g.drawImage(img,(w-side)/2,(h-side)/2,side,side,0,0,out,out);
+    const toBlob=(type,q)=>new Promise(ok=>c.toBlob(ok,type,q));
+    let blob=await toBlob('image/webp',0.85);
+    if(!blob||blob.type!=='image/webp')blob=await toBlob('image/jpeg',0.85);
+    if(!blob)throw new Error('ERR_AVATAR_READ');
+    if(blob.size>AVATAR_MAX)throw new Error('ERR_AVATAR_SIZE');
+    return blob;
+  }finally{URL.revokeObjectURL(url);}
+}
+const avatarError=e=>{const m=(e&&e.message)||'';
+  if(/ERR_AVATAR_TYPE|mime/i.test(m))return '只能上傳 JPG、PNG 或 WebP 圖片。';
+  if(/ERR_AVATAR_SIZE|size|too large|413/i.test(m))return '圖片太大了，單張最大 5MB。';
+  if(/ERR_AVATAR_READ/.test(m))return '這張圖片無法讀取，請換一張試試。';
+  if(/ERR_AVATAR_PATH|row-level|policy|403|Unauthorized/i.test(m))return '沒有權限修改這張照片，請重新登入後再試。';
+  return friendlyError(e);};
 const normalizeOwn=r=>Object.assign(normalizeTeacher(r),{status:r.status||'pending',reject_reason:r.reject_reason||''});
 // 只送出有變更的欄位；審核狀態等管理欄位永遠不由前端送出
 function diffTeacher(t,d){
@@ -138,6 +179,26 @@ const Store={
     const {data,error}=await DB.from('teachers').update(changes).eq('id',id).select('*').single();
     if(error)throw error;
     return normalizeOwn(data);
+  },
+  // 大頭照：先上傳新檔（路徑在自己的使用者資料夾），再更新 avatar_url，最後刪除舊檔
+  async uploadAvatar(t,blob){
+    if(!DB||!Auth.user)throw new Error('請先登入');
+    const ext=blob.type==='image/webp'?'webp':'jpg',path=`${Auth.user.id}/avatar-${Date.now()}.${ext}`,bucket=DB.storage.from(AVATAR_BUCKET);
+    const up=await bucket.upload(path,blob,{contentType:blob.type,cacheControl:'31536000',upsert:false});
+    if(up.error)throw up.error;
+    let saved;
+    try{saved=await this.updateMyTeacher(t.id,{avatar_url:path});}
+    catch(e){await bucket.remove([path]).catch(()=>{});throw e;}
+    if(t.avatar_url&&t.avatar_url!==path&&t.avatar_url.startsWith(Auth.user.id+'/'))await bucket.remove([t.avatar_url]).catch(()=>{});
+    this._cache.p=null;
+    return saved;
+  },
+  async deleteAvatar(t){
+    if(!DB||!Auth.user)throw new Error('請先登入');
+    const saved=await this.updateMyTeacher(t.id,{avatar_url:null});
+    if(t.avatar_url&&t.avatar_url.startsWith(Auth.user.id+'/'))await DB.storage.from(AVATAR_BUCKET).remove([t.avatar_url]).catch(()=>{});
+    this._cache.p=null;
+    return saved;
   },
   async savePrivate(teacherId,d){
     const {error}=await DB.from('teacher_private').upsert({teacher_id:teacherId,email:d.email,phone:d.phone},{onConflict:'teacher_id'});
@@ -473,7 +534,7 @@ function setupForm(form,fields,submit,label,done,opts){
 /* ---------- 畫面 ---------- */
 const cardHTML=t=>{
   const d=t.districts.length>3?t.districts.slice(0,3).join('、')+`等 ${t.districts.length} 區`:t.districts.join('、');
-  return `<article class="card tc"><div class="top"><span class="av" aria-hidden="true">${esc(t.name[0])}</span><div><h3>${esc(t.name)}</h3>${t.is_demo?'<span class="tag demo">示範資料</span>':''}</div></div>
+  return `<article class="card tc"><div class="top">${avatarTag(t)}<div><h3>${esc(t.name)}</h3>${t.is_demo?'<span class="tag demo">示範資料</span>':''}</div></div>
   <p>${esc(t.university)}｜${esc(t.dept)}｜${esc(t.grade)}</p><p>科目：${t.subjects.map(esc).join('、')}</p><p>地區：${esc(d)}</p>
   <p class="price">${t.rate} 元／小時</p><p>${t.reviews.length?`<span class="star">★ ${avg(t).toFixed(1)}</span>（${t.reviews.length} 則評價）`:'尚無評價'}</p>
   <a class="btn ghost" href="#teacher/${t.id}">查看介紹</a></article>`;
@@ -749,6 +810,13 @@ async function renderDashboard(seq){
     <div class="card"><h2>審核狀態　<span class="badge ${ST[1]}">${esc(ST[0])}</span></h2><p>${esc(ST[2])}</p>
     ${t.status==='approved'?`<a class="btn ghost" href="#teacher/${t.id}">查看我的公開頁面</a>`:''}</div>
     <p class="note">修改姓名、學校、科系、身分、家教經驗、自我介紹、教學理念後，需要重新審核，審核期間不會出現在搜尋結果；修改時薪、教學階段、科目與授課地區會立即生效。電話與 Email 不會公開。</p>
+    <div class="card avcard" id="avatarCard"><h2>大頭照</h2>
+      <div class="avrow"><div id="avPreview">${avatarTag(t,'av lg')}</div>
+        <div><p class="note" style="margin:0 0 8px">支援 JPG、PNG、WebP，單張最大 5MB。上傳前會自動裁成正方形並壓縮。更換照片不需要重新審核。</p>
+        <div class="row" id="avBtns">${t.status==='suspended'?'':`<label class="btn cta" for="avFile">${t.avatar_url?'更換照片':'上傳照片'}</label>${t.avatar_url?'<button type="button" class="btn ghost" id="avDel">刪除照片</button>':''}`}</div>
+        <div class="row" id="avConfirm" hidden><button type="button" class="btn cta" id="avSave">使用這張照片</button><button type="button" class="btn ghost" id="avCancel">取消</button></div>
+        <input type="file" id="avFile" accept="image/jpeg,image/png,image/webp" hidden></div></div>
+      <div id="avMsg" role="status"></div></div>
     ${p?'':'<div class="notice">尚未儲存聯絡資料（Email、電話），請填寫後按「儲存修改」。</div>'}
     <form class="card form" id="dashForm" novalidate></form>
     <div class="row"><button class="btn ghost" type="button" id="dashLogout">登出</button></div><div id="dashLogoutMsg" role="status"></div>`;
@@ -765,10 +833,42 @@ async function renderDashboard(seq){
   },'儲存修改','',{demo:false,disabled:t.status==='suspended',values:{
     name:t.name,gender:t.gender,email:(p&&p.email)||Auth.user.email||'',phone:(p&&p.phone)||'',university:t.university,dept:t.dept,grade:t.grade,
     levels:t.levels,subjects:t.subjects,districts:t.districts,rate:t.rate,exp:t.exp,intro:t.intro,philosophy:t.philosophy}});
+  setupAvatarCard(t);
   $('#dashLogout').onclick=async e=>{
     e.currentTarget.disabled=true;
     try{await Auth.signOut();}catch(err){e.currentTarget.disabled=false;$('#dashLogoutMsg').innerHTML='<p class="err">登出失敗，請稍後再試。</p>';}
   };
+}
+function setupAvatarCard(t){
+  const file=$('#avFile'),msg=$('#avMsg'),prev=$('#avPreview');if(!file)return;
+  let blob=null,blobUrl=null;
+  const reset=()=>{if(blobUrl)URL.revokeObjectURL(blobUrl);blob=blobUrl=null;file.value='';prev.innerHTML=avatarTag(t,'av lg');$('#avBtns').hidden=false;$('#avConfirm').hidden=true;};
+  const busy=on=>$$('#avatarCard button,#avatarCard label.btn').forEach(b=>{b.disabled=on;b.classList.toggle('disabled',on);});
+  file.onchange=async()=>{
+    const f=file.files&&file.files[0];if(!f)return;
+    msg.innerHTML='<p class="note">正在處理圖片…</p>';
+    try{blob=await prepareAvatar(f);}catch(e){reset();msg.innerHTML=`<p class="err">${esc(avatarError(e))}</p>`;return;}
+    blobUrl=URL.createObjectURL(blob);
+    prev.innerHTML=`<img class="av lg avimg" src="${blobUrl}" alt="預覽">`;
+    $('#avBtns').hidden=true;$('#avConfirm').hidden=false;
+    msg.innerHTML=`<p class="note">預覽（壓縮後約 ${Math.max(1,Math.round(blob.size/1024))} KB），確認後按「使用這張照片」。</p>`;
+  };
+  $('#avCancel').onclick=()=>{reset();msg.innerHTML='';};
+  $('#avSave').onclick=async()=>{
+    if(!blob)return;busy(true);msg.innerHTML='<p class="note">上傳中…</p>';
+    try{const nt=await Store.uploadAvatar(t,blob);t.avatar_url=nt.avatar_url;reset();busy(false);
+      $('#avBtns').innerHTML='<label class="btn cta" for="avFile">更換照片</label><button type="button" class="btn ghost" id="avDel">刪除照片</button>';bindDel();
+      msg.innerHTML='<p class="ok">大頭照已更新。</p>';}
+    catch(e){busy(false);msg.innerHTML=`<p class="err">${esc(avatarError(e))}</p>`;}
+  };
+  const bindDel=()=>{const d=$('#avDel');if(!d)return;d.onclick=async()=>{
+    if(!await askConfirm('刪除後會改回預設頭像，確定要刪除大頭照嗎？',{title:'刪除大頭照',ok:'刪除'}))return;
+    busy(true);msg.innerHTML='<p class="note">刪除中…</p>';
+    try{await Store.deleteAvatar(t);t.avatar_url=null;reset();busy(false);
+      $('#avBtns').innerHTML='<label class="btn cta" for="avFile">上傳照片</label>';msg.innerHTML='<p class="ok">已刪除大頭照，改回預設頭像。</p>';}
+    catch(e){busy(false);msg.innerHTML=`<p class="err">${esc(avatarError(e))}</p>`;}
+  };};
+  bindDel();
 }
 let reqFlash='';
 const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
@@ -796,7 +896,7 @@ async function renderRequest(seq){
   }
   loadMyRequests(seq);
 }
-const avatarHTML=a=>/^https:\/\//.test(a.photo_url||'')?`<img class="avs" src="${esc(a.photo_url)}" alt="${esc(a.name)} 的照片" loading="lazy">`:`<span class="av" aria-hidden="true">${esc((a.name||'?')[0])}</span>`;
+const avatarHTML=a=>avatarTag(a);
 const ratingText=a=>Number(a.review_count)>0?`★ ${Number(a.rating).toFixed(1)}（${Number(a.review_count)} 則評價）`:'尚無評價';
 const expText=a=>{const x=String(a.exp||'').trim();return x?(x.length>80?x.slice(0,80)+'…':x):'未填寫';};
 // 一位家長對一筆需求只能選一位老師：沒選時顯示「選擇這位老師」；已選時，被選者可「取消選擇」，其他人顯示「目前未選擇」並可「改選」
@@ -912,7 +1012,7 @@ async function renderTeacher(id){
   const keys=['教學態度','教學能力','準時程度','溝通能力'];
   v.innerHTML=`<a href="#search">← 回到搜尋結果</a>
   ${t.is_demo?'<div class="notice" style="margin:12px 0">此為示範資料，並非真實教師或真實評價。</div>':''}
-  <div class="detail"><div class="card"><div class="top" style="display:flex;gap:16px;align-items:center"><span class="av lg" aria-hidden="true">${esc(t.name[0])}</span>
+  <div class="detail"><div class="card"><div class="top" style="display:flex;gap:16px;align-items:center">${avatarTag(t,'av lg')}
   <div><h1 style="margin:0">${esc(t.name)}</h1>${t.is_demo?'<span class="tag demo">示範資料</span>':''}<p class="star" style="margin:0">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則公開評價）`:'尚無評價'}</p></div></div>
   <h2 style="margin-top:20px">基本資料</h2><div class="bars"><b>性別</b><span>${esc(t.gender)}</span><b>就讀／畢業大學</b><span>${esc(t.university)}</span><b>科系</b><span>${esc(t.dept)}</span><b>身分</b><span>${esc(t.grade)}</span><b>教學經驗</b><span>${esc(t.exp)}</span><b>教學科目</b><span>${t.subjects.map(esc).join('、')}</span><b>教學對象</b><span>${t.levels.join('、')}</span><b>可授課行政區</b><span>${t.districts.map(esc).join('、')}</span><b>鐘點費</b><span>${t.rate} 元／小時</span></div>
   <h2 style="margin-top:20px">自我介紹</h2><p>${esc(t.intro)}</p><h2>教學理念</h2><p>${esc(t.philosophy)}</p>
@@ -990,7 +1090,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-11 21:18';
+const APP_VERSION='2026-12-11 21:46';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
