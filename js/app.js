@@ -902,6 +902,7 @@ async function renderTeacher(id){
 }
 async function runSearch(){
   const f=$('#filterForm'),g=n=>f.elements[n].value.trim();
+  if(['grade','university','min','max'].some(n=>g(n)))$('#moreFilters').open=true; // 有套用隱藏中的條件時自動展開，避免看不出為何結果變少
   $$('#levelBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('level'))));
   syncSubject(g('level'),f.elements.subject,'不限');   // 科目選項跟著階段變動
   const box=$('#results'),cnt=$('#resultCount');
