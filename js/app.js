@@ -958,13 +958,14 @@ function initStatic(){
   $('#filterForm').addEventListener('submit',e=>{e.preventDefault();runSearch();});
   $('#filterForm').addEventListener('change',runSearch);
   $('#clearBtn').onclick=()=>{$('#filterForm').reset();$('#filterForm').elements.level.value='';$('#filterForm').elements.core.value='';runSearch();};  // 隱藏欄位的 value 會變成預設值，reset 無法還原，所以手動清空
-  $('#quickForm').addEventListener('submit',e=>{e.preventDefault();
+  $('#quickForm').addEventListener('submit',e=>{e.preventDefault();jumpToResults=true;   // 首頁快速搜尋：手機版篩選欄在結果上方，搜尋後直接捲到老師列表
     location.hash=`#search?district=${encodeURIComponent($('#quickDistrict').value)}&subject=${encodeURIComponent($('#quickSubject').value)}`;});
   document.addEventListener('click',e=>{if(e.target.closest('[data-retry]')){Store._cache.p=null;route();}});
   $('#menuBtn').onclick=e=>{const o=$('#navLinks').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o);};
 }
 
 /* ---------- 路由 ---------- */
+let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
   const raw=location.hash.replace(/^#/,'')||'home';
@@ -991,6 +992,9 @@ async function route(){
   const t={home:'',search:'找家教｜',teacher:'教師介紹｜',login:'登入／註冊｜',become:'我要當家教｜',dashboard:'教師管理｜',request:'家教需求｜',admin:'管理員後台｜',about:'關於我們｜'}[name];
   document.title=(t||(name==='home'?'':'快跑家教｜'))+(name==='home'?'快跑家教 FastRunTutor｜台北市大學生面對面家教媒合平台':'快跑家教');
   window.scrollTo(0,0);$('#main').focus({preventScroll:true});
+  if(name==='search'&&jumpToResults&&matchMedia('(max-width:860px)').matches){const r=$('#resultCount'),nav=$('.nav');
+    window.scrollTo(0,r.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);}
+  jumpToResults=false;
 }
 initStatic();window.addEventListener('hashchange',route);route();Auth.init();
 })();
