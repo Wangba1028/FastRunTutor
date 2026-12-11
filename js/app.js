@@ -990,6 +990,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
+const APP_VERSION='2026-12-11 19:58';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
@@ -1021,5 +1022,18 @@ async function route(){
     window.scrollTo(0,r.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);}
   jumpToResults=false;
 }
-initStatic();window.addEventListener('hashchange',route);route();Auth.init();
+/* ---------- 網站版本：頁尾顯示目前版本；有新版時提示重新整理 ---------- */
+function setupVersion(){
+  const el=$('#siteVer');if(el)el.textContent=`網站版本：${APP_VERSION}`;
+  const check=async()=>{try{
+    const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const v=(await r.json()).version;if(!v||v===APP_VERSION||$('#newVerBar'))return;
+    const bar=document.createElement('div');bar.id='newVerBar';bar.className='newver';bar.setAttribute('role','status');
+    bar.innerHTML=`<span>網站已更新（${esc(v)}），您看到的是舊版本。</span><button type="button" class="btn cta">重新整理</button>`;
+    $('button',bar).onclick=()=>{location.href=location.pathname+'?v='+encodeURIComponent(v.replace(/\D/g,''))+location.hash;};
+    document.body.prepend(bar);
+  }catch(e){}};
+  check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
+}
+initStatic();window.addEventListener('hashchange',route);route();Auth.init();setupVersion();
 })();
