@@ -72,3 +72,10 @@ small.note{display:block;margin-top:2px;font-weight:400}
 .tabs a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;font-weight:600}
 .tabs a.active{background:var(--blue);border-color:var(--blue);color:#fff}
 .applicants{margin:4px 0 0;padding-left:18px}.applicants li{margin:2px 0;overflow-wrap:anywhere}
+.tabs .count{display:inline-block;margin-left:6px;min-width:1.4em;padding:0 6px;border-radius:999px;background:var(--orange);color:#fff;font-size:.8rem;text-align:center}
+.avs{flex:none;width:56px;height:56px;border-radius:50%;object-fit:cover}
+.applicants{list-style:none;padding:0}
+.appl{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;background:var(--bg)}
+.appl.picked{border-color:#9AD4B1;background:#F2FBF6}
+.applhead{display:flex;gap:12px;align-items:center}.applname{font-weight:700}
+.selbanner{margin:6px 0}
