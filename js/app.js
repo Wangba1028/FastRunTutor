@@ -496,7 +496,7 @@ function renderLogin(){
     v.innerHTML=`<div class="card form"><h2>使用 Google 帳號登入</h2>
       <p>家長、學生與大學生老師都使用 Google 帳號登入或註冊，不需要另外設定快跑家教密碼。</p>
       <button class="btn cta" type="button" id="googleBtn">使用 Google 登入</button>${msg}
-      <p class="note">Google 登入只代表帳號登入成功，不代表已驗證大學生身分。想擔任家教的大學生，仍需經平台審核後才會公開刊登。</p></div>`;
+      <p class="note">Google 登入只代表帳號登入成功，不代表已驗證身分，教師所刊登之個人履歷、學歷、經歷、教學專長、證照及其他相關資訊，均由教師自行填寫及提供。</p></div>`;
     $('#googleBtn').onclick=async e=>{
       const b=e.currentTarget;b.disabled=true;b.textContent='前往 Google…';Auth.error='';
       try{await Auth.signIn();}
