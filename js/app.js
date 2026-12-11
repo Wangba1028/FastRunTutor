@@ -52,7 +52,12 @@ function friendlyWriteError(e){
   if(/ERR_SAME_TEACHER/.test(m))return '您已經選擇這位老師了。';
   if(/ERR_NOT_APPLIED/.test(m))return '這位老師目前沒有接單（可能已取消接單），清單已更新。';
   if(/ERR_TEACHER_UNAVAILABLE/.test(m))return '這位老師目前無法被選擇。';
-  if(/ERR_UNLOCKED/.test(m))return '已進入聯絡資料解鎖階段，無法再取消或更換選擇。';
+  if(/ERR_ALREADY_UNLOCKED/.test(m))return '您已經解鎖過這筆需求了，沒有重複扣款或重複建立紀錄。';
+  if(/ERR_NOT_SELECTED/.test(m))return '家長目前沒有選擇您（可能已取消或改選其他老師），無法解鎖聯絡資料。';
+  if(/ERR_NO_CONSENT/.test(m))return '這筆需求沒有家長的同意紀錄，無法提供聯絡資料。';
+  if(/ERR_FEE_CHANGED/.test(m))return '解鎖費用剛剛已調整，請確認新的費用後再試一次。';
+  if(/ERR_FEE_INVALID/.test(m))return '費用必須是 0 到 10000 之間的整數。';
+  if(/ERR_FORBIDDEN/.test(m))return '只有管理員可以執行這個操作。';
   if(/ERR_ALREADY_APPLIED/.test(m))return '您已經對這筆需求表達過接單意願了。';
   if(/ERR_OWN_REQUEST/.test(m))return '不能對自己發布的需求接單。';
   if(/ERR_NOT_FOUND/.test(m))return '找不到這筆需求或接單紀錄，請重新整理頁面。';
@@ -157,6 +162,40 @@ const Store={
   async selectTeacher(requestId,teacherId){const {error}=await DB.rpc('select_teacher',{p_request_id:requestId,p_teacher_id:teacherId});if(error)throw error;},
   async changeSelection(requestId,teacherId){const {error}=await DB.rpc('change_selection',{p_request_id:requestId,p_teacher_id:teacherId});if(error)throw error;},
   async cancelSelection(requestId){const {error}=await DB.rpc('cancel_selection',{p_request_id:requestId});if(error)throw error;},
+  // ----- 2-4：老師解鎖家長聯絡資料。資格與費用一律由資料庫判斷；expectedFee 只是「畫面上看到的價格」，不一致資料庫會拒絕 -----
+  async getUnlockFee(){
+    const {data,error}=await DB.rpc('get_unlock_fee');
+    if(error)throw error;
+    if(!data||typeof data.fee!=='number')throw new Error('fee');
+    return {fee:data.fee,currency:data.currency||'TWD'};
+  },
+  async unlockRequest(requestId,expectedFee){
+    const {data,error}=await DB.rpc('unlock_request',{p_request_id:requestId,p_expected_fee:expectedFee});
+    if(error)throw error;
+    return data;
+  },
+  async listMyUnlocks(){   // 只會回傳「我已成功解鎖」的聯絡資料（資料庫檢視表已過濾）；不會預先載入其他資料
+    if(!DB||!Auth.user)return [];
+    const {data,error}=await DB.from('my_unlocks').select('*').order('unlocked_at',{ascending:false});
+    if(error)throw error;
+    return arr(data);
+  },
+  // ----- 管理員（權限由資料庫的 is_admin() 把關；前端只是決定要不要顯示入口）-----
+  async isAdmin(){
+    if(!DB||!Auth.user)return false;
+    try{const {data,error}=await DB.rpc('is_admin');return !error&&data===true;}catch(e){return false;}
+  },
+  async setUnlockFee(fee){
+    const {data,error}=await DB.rpc('set_unlock_fee',{p_fee:fee});
+    if(error)throw error;
+    return data;
+  },
+  async adminSummary(){const {data,error}=await DB.rpc('admin_unlock_summary');if(error)throw error;return data||{};},
+  async listFeeHistory(){
+    const {data,error}=await DB.from('unlock_fee_history').select('*').order('changed_at',{ascending:false}).limit(10);
+    if(error)throw error;
+    return arr(data);
+  },
   async listApplicants(){
     if(!DB||!Auth.user)return [];
     const {data,error}=await DB.from('request_applicants').select('*').order('applied_at',{ascending:true});
@@ -232,13 +271,14 @@ const Auth={
   },
   async setUser(u){
     const changed=((this.user&&this.user.id)||null)!==((u&&u.id)||null)||!this.ready;
-    this.user=u;this.profileState='idle';
+    this.user=u;this.profileState='idle';this.isAdmin=false;
     if(u&&DB){
       try{
         const {data,error}=await DB.from('profiles').select('id,display_name').eq('id',u.id).maybeSingle();
         this.profileState=error?'error':(data?'ok':'missing');
       }catch(e){this.profileState='error';}
     }
+    if(u&&DB){this.isAdmin=await Store.isAdmin();if(!this.user||this.user.id!==u.id)return;}
     this.render(changed);
   },
   async signIn(){
@@ -255,6 +295,7 @@ const Auth={
   },
   // pageRefresh=true（登入／登出／初始化）才重繪註冊與管理頁，避免 token 自動更新時洗掉使用者正在輸入的內容
   render(pageRefresh){
+    const ad=$('#navAdmin');if(ad)ad.hidden=!(this.user&&this.isAdmin);
     const a=$('#navLogin');
     if(a){const n=this.user?this.displayName():'';a.textContent=n?(n.length>8?n.slice(0,8)+'…':n):'登入／註冊';a.setAttribute('aria-label',n?'帳號：'+n:'登入／註冊');}
     const p=currentPage();
@@ -262,6 +303,7 @@ const Auth={
     else if(pageRefresh&&p==='become')renderBecome(++navSeq);
     else if(pageRefresh&&p==='dashboard')renderDashboard(++navSeq);
     else if(pageRefresh&&p==='request')renderRequest(++navSeq);
+    else if(pageRefresh&&p==='admin')renderAdmin(++navSeq);
   }
 };
 Auth.whenReady=new Promise(r=>{Auth._ready=r;});
@@ -530,6 +572,9 @@ async function renderBoard(t,seq){
   $('#boardFilter').addEventListener('change',draw);$('#boardFilter').addEventListener('submit',e=>e.preventDefault());
   draw();
 }
+let lastAppMsg=null;
+const timeText=v=>{try{return new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});}catch(e){return String(v||'').slice(0,16);}};
+const ntd=n=>'NT$'+Number(n);
 async function renderMyApps(t,seq){
   const box=$('#tabBody');if(!box)return;
   box.innerHTML=loadingHTML;
@@ -537,29 +582,107 @@ async function renderMyApps(t,seq){
   try{list=await Store.listMyApplications();}catch(e){if(seq===navSeq&&$('#tabBody'))$('#tabBody').innerHTML=errorHTML(e);return;}
   if(seq!==navSeq||!$('#tabBody'))return;
   if(!list.length){$('#tabBody').innerHTML='<div class="card empty"><h3>您還沒有接過單</h3><p>到「公開課程需求」看看有沒有適合的案件。</p><a class="btn cta" href="#dashboard/requests">瀏覽公開課程需求</a></div>';return;}
+  // 費用與「我已解鎖的聯絡資料」另外載入；失敗只影響解鎖區塊，不影響接單清單
+  let fee=null,unl=[],unlErr=false;
+  const needFee=list.some(a=>a.selection_state==='selected'&&!a.unlocked_at&&a.request_status==='open');
+  const needUnl=list.some(a=>a.unlocked_at);
+  try{[fee,unl]=await Promise.all([needFee?Store.getUnlockFee():null,needUnl?Store.listMyUnlocks():[]]);}catch(e){unlErr=true;}
+  if(seq!==navSeq||!$('#tabBody'))return;
+  const unlMap={};unl.forEach(u=>{unlMap[u.request_id]=u;});
   const RS={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
   const selBanner=a=>({
-    selected:'<div class="ok selbanner" role="status">家長已選擇您</div><p class="note" style="margin:4px 0 0">目前尚未正式成立家教合作。家長的聯絡資料尚未開放，後續將由平台處理聯絡資訊解鎖流程。</p>',
     other_selected:'<p class="notice" style="margin:6px 0">家長已選擇其他老師</p>',
     cancelled:'<p class="notice" style="margin:6px 0">家長已取消選擇</p>'}[a.selection_state]||'');
-  list=list.slice().sort((x,y)=>(y.selection_state==='selected')-(x.selection_state==='selected'));
-  $('#tabBody').innerHTML=`<p class="note">這裡是您接過的案件。目前尚未開放取得家長的聯絡資料。</p>`+list.map(a=>{
+  const unlockHTML=a=>{
+    if(a.unlocked_at){
+      const u=unlMap[a.request_id];
+      const gone=a.selection_state==='cancelled'||a.selection_state==='other_selected';
+      const contact=u?`<div class="contactbox"><strong>家長聯絡資料</strong>
+        <p style="margin:4px 0 0">姓名：${esc(u.parent_name)}</p><p style="margin:2px 0 0">電話：${esc(u.phone)}</p><p style="margin:2px 0 0">Email：${esc(u.email)}</p>
+        ${u.line_id?`<p style="margin:2px 0 0">LINE ID：${esc(u.line_id)}</p>`:''}${u.parent_note?`<p style="margin:2px 0 0">家長備註：${esc(u.parent_note)}</p>`:''}
+        <p class="note" style="margin:6px 0 0">資料使用提醒：這些聯絡資料僅限用於與這筆需求相關的聯絡，請勿轉傳、公開或用於其他用途。</p></div>`
+        :`<p class="notice" style="margin:6px 0">${unlErr?'聯絡資料暫時無法載入，請重新整理頁面。':'聯絡資料目前無法顯示（需求可能已被管理者下架）。'}</p>`;
+      return `<div class="ok selbanner" role="status">已成功解鎖</div>
+        <p class="note" style="margin:2px 0 0">解鎖時間：${esc(timeText(a.unlocked_at))}｜解鎖費用：${esc(ntd(a.unlock_fee))}</p>
+        ${gone?'<p class="note" style="margin:2px 0 0">家長之後已取消選擇或改選其他老師；您在解鎖時取得的聯絡資料授權仍保留，但請先確認家長仍有意願再聯絡。</p>':''}${contact}`;
+    }
+    if(a.selection_state==='selected'&&a.request_status==='open'){
+      const btn=fee?`<p style="margin:4px 0">解鎖費用：<strong>${esc(ntd(fee.fee))}</strong></p><button class="btn cta" type="button" data-act="unlock" data-fee="${Number(fee.fee)}">解鎖家長聯絡資料</button>`
+        :'<p class="notice" style="margin:6px 0">目前無法取得解鎖費用，請重新整理頁面。</p>';
+      return `<div class="ok selbanner" role="status">家長已選擇您</div><p class="note" style="margin:4px 0 6px">目前尚未正式成立家教合作。解鎖後才能取得家長的聯絡資料。</p>${btn}`;
+    }
+    return selBanner(a);
+  };
+  const rank=a=>a.selection_state==='selected'&&!a.unlocked_at?0:(a.unlocked_at?1:2);
+  list=list.slice().sort((x,y)=>rank(x)-rank(y));
+  $('#tabBody').innerHTML=`<p class="note">這裡是您接過的案件。只有家長選擇您之後，才能解鎖家長的聯絡資料；其他案件看不到任何聯絡資料。</p>`+list.map(a=>{
     const rs=RS[a.request_status]||[a.request_status,'pending'],active=a.application_status==='active';
     return `<article class="card" style="margin-bottom:12px" data-rid="${Number(a.request_id)}">
       <h3 style="margin:0 0 4px">${esc(a.level)}／${esc(a.subject)}　<span class="badge ${active?'approved':'suspended'}">${active?'已接單':'已取消接單'}</span></h3>
-      ${selBanner(a)}
-      <p style="margin:0">${esc(a.district)}｜${esc(a.mode)}｜預算 ${Number(a.budget)} 元／小時｜${esc(a.frequency)}</p>
+      ${unlockHTML(a)}
+      <p style="margin:6px 0 0">${esc(a.district)}｜${esc(a.mode)}｜預算 ${Number(a.budget)} 元／小時｜${esc(a.frequency)}</p>
       <p class="note" style="margin:0">需求狀態：${esc(rs[0])}｜希望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
       ${a.public_note?`<p style="margin:6px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
-      ${active?'<div class="row" style="margin-top:8px"><button class="btn ghost" type="button" data-act="withdraw">取消接單</button></div>':''}
+      ${active&&!a.unlocked_at?'<div class="row" style="margin-top:8px"><button class="btn ghost" type="button" data-act="withdraw">取消接單</button></div>':''}
       <div class="rmsg" role="status"></div></article>`;}).join('');
+  if(lastAppMsg){const c=$(`#tabBody [data-rid="${lastAppMsg.id}"] .rmsg`);if(c)c.innerHTML=lastAppMsg.html;lastAppMsg=null;}
   $$('#tabBody [data-act]').forEach(b=>{b.onclick=async()=>{
     const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card);
+    if(b.dataset.act==='unlock'){
+      const shown=Number(b.dataset.fee);
+      const text=`確定要解鎖這位家長的聯絡資料嗎？\n\n• 本次解鎖費用：${ntd(shown)}\n• 解鎖後可取得家長提供的姓名、電話、Email 與 LINE ID。\n• 這些資料僅限用於與這筆需求相關的聯絡，請勿轉傳、公開或用於其他用途。\n• 同一筆需求只能解鎖一次；解鎖後會留下解鎖紀錄與當時的費用。\n\n按「確定」＝確認解鎖；按「取消」＝不解鎖。`;
+      if(!window.confirm(text))return;
+      b.disabled=true;
+      try{
+        const r=await Store.unlockRequest(id,shown);
+        lastAppMsg={id,html:`<p class="ok">已成功解鎖（${esc(ntd(r&&r.unlock_fee!=null?r.unlock_fee:shown))}）。</p>`};
+      }catch(e){lastAppMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
+      renderMyApps(t,navSeq);return;
+    }
     if(!window.confirm('確定要取消對這筆需求的接單意願嗎？'))return;
     b.disabled=true;
     try{await Store.withdrawApplication(id);renderMyApps(t,navSeq);}
     catch(e){b.disabled=false;msg.innerHTML=`<p class="err">${esc(friendlyWriteError(e))}</p>`;}
   };});
+}
+/* ---------- 管理員後台：媒合收費設定（權限由資料庫的 is_admin() 與 set_unlock_fee 把關，前端只負責畫面）---------- */
+async function renderAdmin(seq,flashMsg){
+  const v=$('#adminView');if(!v)return;
+  if(!DB){v.innerHTML='<div class="notice" role="alert">目前無法連線到資料庫。</div>';return;}
+  v.innerHTML=loadingHTML;
+  await Auth.whenReady;if(seq!==navSeq)return;
+  if(!Auth.user){renderLoginPrompt(v,'管理員後台需要先使用 Google 登入。');return;}
+  const ok=await Store.isAdmin();if(seq!==navSeq)return;
+  if(!ok){v.innerHTML='<div class="notice" role="alert">您沒有管理員權限。</div>';return;}
+  let fee,sum,hist;
+  try{[fee,sum,hist]=await Promise.all([Store.getUnlockFee(),Store.adminSummary(),Store.listFeeHistory()]);}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}
+  if(seq!==navSeq)return;
+  const rate=Number(sum.selections)>0?Math.round(Number(sum.unlocks)/Number(sum.selections)*100)+'%':'—';
+  v.innerHTML=`${flashMsg?`<div class="ok" role="status">${esc(flashMsg)}</div>`:''}
+    <div class="card"><h2>媒合收費設定</h2>
+      <p>目前教師解鎖費用：<strong>${esc(ntd(fee.fee))}</strong>（新台幣，固定費用，每位老師每筆需求解鎖一次）</p>
+      <form id="feeForm" class="row" style="align-items:flex-end" novalidate>
+        <label>新的解鎖費用（NT$，0 到 10000 的整數）<br><input id="feeInput" type="number" inputmode="numeric" min="0" max="10000" step="1" value="${Number(fee.fee)}" required></label>
+        <button class="btn cta" type="submit">儲存費用</button></form>
+      <div id="feeMsg" role="status"></div>
+      <p class="note">修改後只影響「之後」的解鎖；已解鎖的案件會保留當時的費用。目前沒有串接任何金流，費用為 NT$0 時仍會留下每一筆解鎖紀錄。</p></div>
+    <div class="card"><h2>解鎖統計</h2><ul class="stats">
+      <li><span>需求</span><strong>${Number(sum.requests)}</strong></li><li><span>老師接單</span><strong>${Number(sum.applications)}</strong></li>
+      <li><span>家長選擇紀錄</span><strong>${Number(sum.selections)}</strong></li><li><span>成功解鎖</span><strong>${Number(sum.unlocks)}</strong></li>
+      <li><span>選擇後解鎖率</span><strong>${esc(rate)}</strong></li><li><span>收費解鎖</span><strong>${Number(sum.paid_unlocks)}</strong></li>
+      <li><span>累計解鎖費用</span><strong>${esc(ntd(sum.revenue))}</strong></li></ul></div>
+    <div class="card"><h2>調價紀錄（最近 10 筆）</h2>${hist.length?`<ul class="hist">${hist.map(h=>`<li>${esc(timeText(h.changed_at))}　${esc(ntd(h.old_fee))} → ${esc(ntd(h.new_fee))}</li>`).join('')}</ul>`:'<p class="note">尚未調整過費用。</p>'}</div>`;
+  $('#feeForm').onsubmit=async ev=>{
+    ev.preventDefault();
+    const raw=$('#feeInput').value.trim(),msg=$('#feeMsg');
+    if(!/^\d{1,5}$/.test(raw)||Number(raw)>10000){msg.innerHTML='<p class="err">請輸入 0 到 10000 之間的整數。</p>';return;}
+    const n=Number(raw);
+    if(n===Number(fee.fee)){msg.innerHTML='<p class="note">費用沒有變更。</p>';return;}
+    if(!window.confirm(`確定將教師解鎖費用從 ${ntd(fee.fee)} 改為 ${ntd(n)} 嗎？\n\n只影響之後的解鎖；已解鎖的案件保留當時的費用。`))return;
+    const btn=ev.target.querySelector('button');btn.disabled=true;
+    try{await Store.setUnlockFee(n);renderAdmin(navSeq,`解鎖費用已更新為 ${ntd(n)}。`);}
+    catch(e){btn.disabled=false;msg.innerHTML=`<p class="err">${esc(friendlyWriteError(e))}</p>`;}
+  };
 }
 async function renderDashboard(seq){
   const v=$('#dashboardView');if(!v)return;
@@ -574,7 +697,7 @@ async function renderDashboard(seq){
   if(!t){v.innerHTML='<div class="notice">您還沒有建立教師履歷。</div><p><a class="btn cta" href="#become">建立教師履歷</a></p>';return;}
   const tab=location.hash.replace(/^#/,'').split('?')[0].split('/')[1]||'profile';
   let selN=0;  // 被家長選擇的案件數（讓老師登入後一眼看到）
-  if(t.status==='approved'){try{selN=(await Store.listMyApplications()).filter(a=>a.selection_state==='selected').length;}catch(e){}}
+  if(t.status==='approved'){try{selN=(await Store.listMyApplications()).filter(a=>a.selection_state==='selected'&&!a.unlocked_at).length;}catch(e){}}
   if(seq!==navSeq)return;
   const tabsHTML=`<nav class="tabs" aria-label="教師管理選單">${[['profile','我的履歷','#dashboard'],['requests','公開課程需求','#dashboard/requests'],['applications','我的接單','#dashboard/applications']].map(x=>`<a href="${x[2]}" class="${tab===x[0]?'active':''}"${tab===x[0]?' aria-current="page"':''}>${x[1]}${x[0]==='applications'&&selN?`<span class="count" aria-label="${selN} 筆案件被家長選擇">${selN}</span>`:''}</a>`).join('')}</nav>`;
   if(tab==='requests'){v.innerHTML=tabsHTML+'<div id="tabBody"></div>';renderBoard(t,seq);return;}
@@ -586,7 +709,7 @@ async function renderDashboard(seq){
     suspended:['已停權','suspended','您的帳號已被停權，目前無法修改資料。如有疑問請聯絡平台管理者。']
   }[t.status]||[t.status,'pending',''];
   const p=me.private;
-  const selTop=selN?`<div class="ok" role="status">有 ${selN} 筆需求的家長選擇了您，<a href="#dashboard/applications">到「我的接單」查看</a>。</div>`:'';
+  const selTop=selN?`<div class="ok" role="status">有 ${selN} 筆需求的家長選擇了您，<a href="#dashboard/applications">到「我的接單」解鎖家長聯絡資料</a>。</div>`:'';
   v.innerHTML=`${tabsHTML}${selTop}${flash?`<div class="ok" role="status">${esc(flash)}</div>`:''}
     <div class="card"><h2>審核狀態　<span class="badge ${ST[1]}">${esc(ST[0])}</span></h2><p>${esc(ST[2])}</p>
     ${t.status==='approved'?`<a class="btn ghost" href="#teacher/${t.id}">查看我的公開頁面</a>`:''}</div>
@@ -639,7 +762,9 @@ function applicantsHTML(r,list,sels,failed){
   if(failed)return '<p class="note" style="margin:6px 0 0">接單老師名單暫時無法載入。</p>';
   const active=sels.find(x=>x.status==='active');
   let head='';
-  if(active)head=`<div class="ok selbanner" role="status">已選擇老師：${esc(active.teacher_name)}</div><p class="note" style="margin:4px 0 0">目前尚未正式成立家教合作，您的聯絡資料也不會公開；後續將由平台處理聯絡資訊解鎖流程。</p>`;
+  const activeApp=active&&list.find(a=>Number(a.teacher_id)===Number(active.teacher_id));
+  const activeUnl=!!(activeApp&&activeApp.unlocked);
+  if(active)head=`<div class="ok selbanner" role="status">已選擇老師：${esc(active.teacher_name)}</div><p class="note" style="margin:4px 0 0">${activeUnl?'這位老師已解鎖並取得您留下的聯絡資料，之後取消選擇也無法收回。':'目前尚未正式成立家教合作。被您選擇的老師可以申請解鎖並取得您留下的聯絡資料（家長完全免費）；其他老師看不到。'}</p>`;
   else if(sels[0]&&['teacher_withdrew','teacher_unavailable'].includes(sels[0].cancel_reason))
     head=`<p class="notice" style="margin:6px 0">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'已取消接單':'目前無法被選擇'}，請重新選擇。</p>`;
   if(!list.length)return head+'<p class="note" style="margin:6px 0 0">目前還沒有老師表達接單意願。</p>';
@@ -649,12 +774,12 @@ function applicantsHTML(r,list,sels,failed){
     let action='';
     if(open){
       if(!active)action=`<button class="btn cta" type="button" data-act="select" data-tid="${tid}" data-tname="${esc(a.name)}">選擇這位老師</button>`;
-      else if(isSel)action=`<span class="badge approved">已選擇</span> <button class="btn ghost" type="button" data-act="cancelsel">取消選擇</button>`;
-      else action=`<span class="note">目前未選擇</span> <button class="btn ghost" type="button" data-act="change" data-tid="${tid}" data-tname="${esc(a.name)}">改選這位老師</button>`;
+      else if(isSel)action=`<span class="badge approved">已選擇</span> <button class="btn ghost" type="button" data-act="cancelsel" data-unl="${activeUnl?1:0}">取消選擇</button>`;
+      else action=`<span class="note">目前未選擇</span> <button class="btn ghost" type="button" data-act="change" data-tid="${tid}" data-tname="${esc(a.name)}" data-unl="${activeUnl?1:0}">改選這位老師</button>`;
     }
-    return `<li class="appl${isSel?' picked':''}"><div class="applhead">${avatarHTML(a)}<div><a class="applname" href="#teacher/${tid}">${esc(a.name)}</a>　<span class="star">${esc(ratingText(a))}</span><br><span class="note">${esc(a.university)}／${esc(a.dept)}（${esc(a.grade)}）｜${Number(a.rate)} 元／小時</span></div></div>
+    return `<li class="appl${isSel?' picked':''}"><div class="applhead">${avatarHTML(a)}<div><a class="applname" href="#teacher/${tid}">${esc(a.name)}</a>　<span class="star">${esc(ratingText(a))}</span>${a.unlocked?' <span class="badge approved">已取得您的聯絡資料</span>':''}<br><span class="note">${esc(a.university)}／${esc(a.dept)}（${esc(a.grade)}）｜${Number(a.rate)} 元／小時</span></div></div>
       <p class="note" style="margin:4px 0 0">教學科目：${arr(a.subjects).map(esc).join('、')||'未填寫'}</p><p class="note" style="margin:2px 0 0">教學經驗：${esc(expText(a))}</p>
-      <div class="row" style="margin-top:6px;align-items:center"><a class="btn ghost" href="#teacher/${tid}">查看完整履歷</a>${action}</div></li>`;}).join('')}</ul><p class="note" style="margin:2px 0 0">目前尚未開放老師取得您的聯絡資料。</p>`;
+      <div class="row" style="margin-top:6px;align-items:center"><a class="btn ghost" href="#teacher/${tid}">查看完整履歷</a>${action}</div></li>`;}).join('')}</ul><p class="note" style="margin:2px 0 0">只有被您選擇、且確認解鎖的老師，才能看到您留下的聯絡資料；其他老師看不到。老師解鎖後，已取得的資料無法收回。</p>`;
 }
 let lastReqMsg=null;
 async function loadMyRequests(seq){
@@ -683,9 +808,9 @@ async function loadMyRequests(seq){
     if(['select','change','cancelsel'].includes(b.dataset.act)){
       const act=b.dataset.act,tid=Number(b.dataset.tid||0),tname=b.dataset.tname||'';
       const text={
-        select:`確定選擇「${tname}」嗎？\n\n• 選擇老師代表希望與該老師進一步洽談。\n• 目前尚未正式成立家教合作。\n• 您的聯絡資訊不會立即公開。\n• 後續將由平台處理聯絡資訊解鎖流程。`,
-        change:`確定要改選「${tname}」嗎？\n\n目前選擇的老師會被取消，並看到「家長已選擇其他老師」。\n（目前尚未正式成立家教合作，您的聯絡資訊也不會公開。）`,
-        cancelsel:'確定要取消目前選擇的老師嗎？該老師會看到「家長已取消選擇」。'}[act];
+        select:`確定選擇「${tname}」嗎？\n\n• 選擇老師代表希望與該老師進一步洽談，尚未正式成立家教合作。\n• 被選擇的老師可以申請解鎖，並取得您留下的姓名、電話、Email 與 LINE ID（家長完全免費）。\n• 沒有被選擇的老師看不到您的聯絡資料。\n• 老師解鎖前，您可以取消或改選；老師一旦解鎖，已取得的資料無法收回。`,
+        change:`確定要改選「${tname}」嗎？\n\n目前選擇的老師會被取消，並看到「家長已選擇其他老師」。${b.dataset.unl==='1'?'\n\n⚠ 目前選擇的老師已經取得您的聯絡資料，改選也無法收回。':''}\n新選擇的老師可以申請解鎖並取得您的聯絡資料。`,
+        cancelsel:b.dataset.unl==='1'?'確定要取消目前選擇的老師嗎？\n\n⚠ 這位老師已經取得您的聯絡資料，取消選擇也無法收回。':'確定要取消目前選擇的老師嗎？該老師會看到「家長已取消選擇」，並且無法再解鎖您的聯絡資料。'}[act];
       if(!window.confirm(text))return;
       b.disabled=true;
       try{
@@ -810,9 +935,10 @@ async function route(){
   if(name==='become')renderBecome(seq);
   if(name==='dashboard')renderDashboard(seq);
   if(name==='request')renderRequest(seq);
+  if(name==='admin')renderAdmin(seq);
   if(name==='teacher')await renderTeacher(+arg);
   if(name==='search'){const f=$('#filterForm');f.reset();new URLSearchParams(qs||'').forEach((v,k)=>{if(f.elements[k])f.elements[k].value=v;});await runSearch();}
-  const t={home:'',search:'找家教｜',teacher:'教師介紹｜',login:'登入／註冊｜',become:'我要當家教｜',dashboard:'教師管理｜',request:'家教需求｜',about:'關於我們｜'}[name];
+  const t={home:'',search:'找家教｜',teacher:'教師介紹｜',login:'登入／註冊｜',become:'我要當家教｜',dashboard:'教師管理｜',request:'家教需求｜',admin:'管理員後台｜',about:'關於我們｜'}[name];
   document.title=(t||(name==='home'?'':'快跑家教｜'))+(name==='home'?'快跑家教 FastRunTutor｜台北市大學生面對面家教媒合平台':'快跑家教');
   window.scrollTo(0,0);$('#main').focus({preventScroll:true});
 }
