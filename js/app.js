@@ -903,7 +903,10 @@ async function renderTeacher(id){
 let deptFilled=false;
 function fillDeptList(all){
   if(deptFilled||!all.length)return;deptFilled=true;
-  $('#deptList').innerHTML=[...new Set(all.map(t=>t.dept))].map(d=>`<option value="${esc(d)}">`).join('');
+  { // 科系：一般下拉選單（選項來自目前老師資料）；選項沒變就不重建，避免打斷操作
+    const sel=$('#filterForm').elements.dept,list=[...new Set(all.map(t=>t.dept).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
+    if(sel.dataset.sig!==list.join('|')){const cur=sel.value;sel.innerHTML='<option value="">不限</option>'+list.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');sel.dataset.sig=list.join('|');sel.value=cur;if(sel.value!==cur)sel.value='';}
+  }
 }
 async function runSearch(){
   const f=$('#filterForm'),g=n=>f.elements[n].value.trim();

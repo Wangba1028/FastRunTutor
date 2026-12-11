@@ -56,7 +56,7 @@
     <label>教學科目<select name="subject"></select></label>
     <label>教學行政區（家長所在區）<select name="district"></select></label>
     <label>教師就讀／畢業大學<select name="university"></select></label>
-    <label>教師就讀／畢業科系<input name="dept" list="deptList" placeholder="例如：數學系"></label>
+    <label>教師就讀／畢業科系<select name="dept"><option value="">不限</option></select></label>
     <label>教師身分<select name="grade"></select></label>
     <fieldset><legend>每小時鐘點費（元）</legend><div class="two"><input name="min" type="number" min="0" step="50" placeholder="最低" aria-label="最低鐘點費"><input name="max" type="number" min="0" step="50" placeholder="最高" aria-label="最高鐘點費"></div></fieldset>
     <label>教師性別（選填）<select name="gender"><option value="">不限</option><option>男</option><option>女</option></select></label>
@@ -64,7 +64,6 @@
     <button class="btn cta" type="submit">搜尋</button><button class="btn ghost" type="button" id="clearBtn">清除篩選條件</button>
   </form>
   <div><p id="resultCount" role="status" aria-live="polite"></p><div class="cards" id="results"></div></div></div>
-  <datalist id="deptList"></datalist>
 </div></section>
 
 <section data-page="teacher" hidden><div class="wrap sect" id="teacherView"></div></section>
