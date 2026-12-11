@@ -975,6 +975,7 @@ async function route(){
     let sv=qp.get('subject')||'',lv=qp.get('level')||'';const m=sv.match(/^(國小|國中|高中)(.+)$/);   // 連結帶「階段＋科目」時，同步階段；國／英／數改按對應按鈕
     if(m&&!lv)lv=m[1];if(lv)f.elements.level.value=lv;
     if(sv&&coreOf(subjLabel(sv))){f.elements.core.value=coreOf(subjLabel(sv));sv='';}
+    else if(!qp.has('subject'))f.elements.core.value='國';   // 沒指定科目時，預設先選「國文」
     syncOther(f.elements.level.value,f.elements.subject,'其他科目');
     qp.forEach((v,k)=>{if(k!=='level'&&k!=='subject'&&f.elements[k])f.elements[k].value=v;});if(sv)f.elements.subject.value=sv;await runSearch();}
   const t={home:'',search:'找家教｜',teacher:'教師介紹｜',login:'登入／註冊｜',become:'我要當家教｜',dashboard:'教師管理｜',request:'家教需求｜',admin:'管理員後台｜',about:'關於我們｜'}[name];
