@@ -382,7 +382,7 @@ const TUTOR_FIELDS=[
  {name:'email',label:'聯絡 Email',type:'email',required:true,hint:PRIVATE_HINT,attrs:'maxlength="100" autocomplete="email"'},
  {name:'phone',label:'聯絡電話',type:'tel',required:true,hint:PRIVATE_HINT,attrs:'maxlength="20" autocomplete="tel"'},
  {name:'university',label:'就讀大學',type:'select',options:CONFIG.universities,required:true},
- {name:'dept',label:'就讀科系',required:true,attrs:'maxlength="100"'},{name:'grade',label:'年級',type:'select',options:CONFIG.grades,required:true},
+ {name:'dept',label:'就讀科系',required:true,attrs:'maxlength="100"'},{name:'grade',label:'目前身分',type:'select',options:CONFIG.grades,required:true},
  {name:'levels',label:'可教授的學生階段',type:'checks',options:CONFIG.levels,required:true},
  {name:'subjects',label:'可教授科目（依階段分類）',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true},
  {name:'districts',label:`可教學行政區（${CITY.name}，可複選）`,type:'checks',options:DISTRICTS,required:true},
@@ -725,7 +725,7 @@ async function renderDashboard(seq){
   v.innerHTML=`${tabsHTML}${selTop}${flash?`<div class="ok" role="status">${esc(flash)}</div>`:''}
     <div class="card"><h2>審核狀態　<span class="badge ${ST[1]}">${esc(ST[0])}</span></h2><p>${esc(ST[2])}</p>
     ${t.status==='approved'?`<a class="btn ghost" href="#teacher/${t.id}">查看我的公開頁面</a>`:''}</div>
-    <p class="note">修改姓名、學校、科系、年級、家教經驗、自我介紹、教學理念後，需要重新審核，審核期間不會出現在搜尋結果；修改時薪、教學階段、科目與授課地區會立即生效。電話與 Email 不會公開。</p>
+    <p class="note">修改姓名、學校、科系、身分、家教經驗、自我介紹、教學理念後，需要重新審核，審核期間不會出現在搜尋結果；修改時薪、教學階段、科目與授課地區會立即生效。電話與 Email 不會公開。</p>
     ${p?'':'<div class="notice">尚未儲存聯絡資料（Email、電話），請填寫後按「儲存修改」。</div>'}
     <form class="card form" id="dashForm" novalidate></form>
     <div class="row"><button class="btn ghost" type="button" id="dashLogout">登出</button></div><div id="dashLogoutMsg" role="status"></div>`;
@@ -891,7 +891,7 @@ async function renderTeacher(id){
   ${t.is_demo?'<div class="notice" style="margin:12px 0">此為示範資料，並非真實教師或真實評價。</div>':''}
   <div class="detail"><div class="card"><div class="top" style="display:flex;gap:16px;align-items:center"><span class="av lg" aria-hidden="true">${esc(t.name[0])}</span>
   <div><h1 style="margin:0">${esc(t.name)}</h1>${t.is_demo?'<span class="tag demo">示範資料</span>':''}<p class="star" style="margin:0">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則公開評價）`:'尚無評價'}</p></div></div>
-  <h2 style="margin-top:20px">基本資料</h2><div class="bars"><b>性別</b><span>${esc(t.gender)}</span><b>就讀大學</b><span>${esc(t.university)}</span><b>科系</b><span>${esc(t.dept)}</span><b>年級</b><span>${esc(t.grade)}</span><b>教學經驗</b><span>${esc(t.exp)}</span><b>教學科目</b><span>${t.subjects.map(esc).join('、')}</span><b>教學對象</b><span>${t.levels.join('、')}</span><b>可授課行政區</b><span>${t.districts.map(esc).join('、')}</span><b>鐘點費</b><span>${t.rate} 元／小時</span></div>
+  <h2 style="margin-top:20px">基本資料</h2><div class="bars"><b>性別</b><span>${esc(t.gender)}</span><b>就讀大學</b><span>${esc(t.university)}</span><b>科系</b><span>${esc(t.dept)}</span><b>身分</b><span>${esc(t.grade)}</span><b>教學經驗</b><span>${esc(t.exp)}</span><b>教學科目</b><span>${t.subjects.map(esc).join('、')}</span><b>教學對象</b><span>${t.levels.join('、')}</span><b>可授課行政區</b><span>${t.districts.map(esc).join('、')}</span><b>鐘點費</b><span>${t.rate} 元／小時</span></div>
   <h2 style="margin-top:20px">自我介紹</h2><p>${esc(t.intro)}</p><h2>教學理念</h2><p>${esc(t.philosophy)}</p>
   <h2>學生公開評價</h2>${t.reviews.length?'':'<p class="note">目前還沒有評價。</p>'}${t.reviews.map(r=>`<div class="rev"><b>${esc(r.from)}　★ ${r.overall}</b><div class="bars">${keys.map(k=>`<span>${k}</span><span>${r.scores[k]} / 5</span>`).join('')}</div><p>${esc(r.text)}</p></div>`).join('')}</div>
   <aside class="card"><h2>聯絡老師</h2><p class="note">教師與家長自行聯絡，協調上課時間、地點與費用。平台不代收學費。</p>
