@@ -739,13 +739,15 @@ let reqFlash='';
 const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
 async function renderRequest(seq){
   const v=$('#requestView');if(!v)return;
-  if(!DB){v.innerHTML='<div class="notice" role="alert">目前無法連線到資料庫，暫時無法發布需求。</div>';return;}
+  const intro=`<h1>家教需求</h1><p class="note">登入 Google 帳號後，可以免費發布家教需求。需求摘要（年級、科目、地區、預算等）只會顯示給通過審核的老師；您的姓名、電話、Email、LINE ID 與其他說明是私人資料，不會公開。通過審核的老師可以看到需求摘要與您的公開說明，並向您表達接單意願，您可以在下方「我發布的需求」看到這些老師的公開履歷，並從中選擇一位希望洽談的老師；老師只會看到自己是否被選擇，看不到其他老師是誰。只有被您選擇、並在平台確認解鎖的老師，才能看到您留下的聯絡資料（家長完全免費）；沒有被選擇的老師看不到。老師解鎖後，已取得的資料不會因為您之後取消選擇或關閉需求而收回。平台也不保證媒合、不安排上課、不代收學費。</p>`;
+  if(!DB){v.innerHTML=intro+'<div class="notice" role="alert">目前無法連線到資料庫，暫時無法發布需求。</div>';return;}
   v.innerHTML=loadingHTML;
   await Auth.whenReady;if(seq!==navSeq)return;
-  if(!Auth.user){renderLoginPrompt(v,'發布家教需求前，請先使用 Google 帳號登入。');return;}
+  if(!Auth.user){v.innerHTML=intro+'<div id="reqLogin"></div>';renderLoginPrompt($('#reqLogin'),'發布家教需求前，請先使用 Google 帳號登入。');return;}
   v.innerHTML=`${reqFlash?`<div class="ok" role="status">${esc(reqFlash)}</div>`:''}
-    <form class="card form" id="requestForm" novalidate></form>
-    <h2 style="margin-top:28px">我發布的需求</h2><div id="myRequests">${loadingHTML}</div>`;
+    <h2>我發布的需求</h2><div id="myRequests">${loadingHTML}</div>
+    <div style="margin-top:28px">${intro}</div>
+    <form class="card form" id="requestForm" novalidate></form>`;
   reqFlash='';
   setupForm($('#requestForm'),reqFields(),async d=>{
     await Store.submitRequest(d);
