@@ -15,6 +15,14 @@ const subjOpts=(level,first)=>(first!==undefined?`<option value="">${first}</opt
   ?SBL[level].map(n=>`<option value="${esc(level+n)}">${esc(n)}</option>`).join('')
   :CONFIG.levels.map(l=>`<optgroup label="${esc(l)}">${SBL[l].map(n=>`<option value="${esc(l+n)}">${esc(n)}</option>`).join('')}</optgroup>`).join(''));
 // 讓「科目」下拉跟著「階段」變動；原本選的科目若不屬於新階段就清掉
+// 找家教「教學科目」：國／英／數用按鈕（對應各階段的國語・國文／英文／數學・數學A・B），其餘科目放下拉選單
+const CORE=[['國','國文'],['英','英文'],['數','數學']];
+const coreOf=n=>/^(國語|國文)/.test(n)?'國':/^英文/.test(n)?'英':/^數學/.test(n)?'數':'';
+const nameOf=v=>subjLabel(v);
+const otherOpts=(level,first)=>{const keep=n=>!coreOf(n),o=n=>`<option value="${esc(n[0])}">${esc(n[1])}</option>`;
+  return `<option value="">${first}</option>`+(level&&SBL[level]?SBL[level].filter(keep).map(n=>o([level+n,n])).join('')
+    :CONFIG.levels.map(l=>`<optgroup label="${esc(l)}">${SBL[l].filter(keep).map(n=>o([l+n,n])).join('')}</optgroup>`).join(''));};
+const syncOther=(levelVal,el,first)=>{const cur=el.value;el.innerHTML=otherOpts(levelVal,first);if([...el.options].some(x=>x.value===cur))el.value=cur;else el.value='';};
 const syncSubject=(levelVal,subjEl,first)=>{const cur=subjEl.value;subjEl.innerHTML=subjOpts(levelVal,first);if([...subjEl.options].some(o=>o.value===cur))subjEl.value=cur;else subjEl.value='';};
 const opts=(arr,first)=>(first!==undefined?`<option value="">${first}</option>`:'')+arr.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
 
@@ -904,7 +912,8 @@ async function runSearch(){
   const f=$('#filterForm'),g=n=>f.elements[n].value.trim();
   if(['grade','university','min','max'].some(n=>g(n)))$('#moreFilters').open=true; // 有套用隱藏中的條件時自動展開，避免看不出為何結果變少
   $$('#levelBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('level'))));
-  syncSubject(g('level'),f.elements.subject,'不限');   // 科目選項跟著階段變動
+  syncOther(g('level'),f.elements.subject,'其他科目');   // 其他科目選項跟著階段變動
+  $$('#coreBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('core'))));
   const box=$('#results'),cnt=$('#resultCount');
   if(!Store._cache.p)box.innerHTML=loadingHTML;
   let all;
@@ -913,6 +922,7 @@ async function runSearch(){
   const note=$('#searchNote');note.hidden=!all.some(t=>t.is_demo);
   let list=all.filter(t=>
     (!g('level')||t.levels.includes(g('level')))&&(!g('subject')||t.subjects.includes(g('subject')))&&
+    (!g('core')||t.subjects.some(x=>coreOf(subjLabel(x))===g('core')&&(!g('level')||x.startsWith(g('level')))))&&
     (!g('district')||t.districts.includes(g('district')))&&(!g('university')||t.university===g('university'))&&
     (!g('grade')||t.grade===g('grade'))&&
     (!g('min')||t.rate>=+g('min'))&&(!g('max')||t.rate<=+g('max')));
@@ -929,11 +939,15 @@ function initStatic(){
   $('#levelBtns').innerHTML=['不限'].concat(CONFIG.levels).map(v=>`<button type="button" class="segbtn" data-val="${v==='不限'?'':esc(v)}" aria-pressed="false">${esc(v)}</button>`).join('');
   $('#levelBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;
     f.level.value=(b.dataset.val&&f.level.value===b.dataset.val)?'':b.dataset.val;f.level.dispatchEvent(new Event('change',{bubbles:true}));});
-  f.subject.innerHTML=subjOpts('','不限');f.district.innerHTML=opts(DISTRICTS,'不限');
+  $('#coreBtns').innerHTML=CORE.map(([v,t])=>`<button type="button" class="segbtn" data-val="${v}" aria-pressed="false">${t}</button>`).join('');
+  $('#coreBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;
+    f.core.value=f.core.value===b.dataset.val?'':b.dataset.val;f.subject.value='';f.core.dispatchEvent(new Event('change',{bubbles:true}));});  // 按鈕與下拉二選一
+  f.subject.addEventListener('change',()=>{if(f.subject.value)f.core.value='';});
+  f.subject.innerHTML=otherOpts('','其他科目');f.district.innerHTML=opts(DISTRICTS,'不限');
   f.university.innerHTML=opts(CONFIG.universities,'不限');f.grade.innerHTML=opts(CONFIG.grades,'不限');
   $('#filterForm').addEventListener('submit',e=>{e.preventDefault();runSearch();});
   $('#filterForm').addEventListener('change',runSearch);
-  $('#clearBtn').onclick=()=>{$('#filterForm').reset();$('#filterForm').elements.level.value='';runSearch();};  // 隱藏欄位的 value 會變成預設值，reset 無法還原，所以手動清空
+  $('#clearBtn').onclick=()=>{$('#filterForm').reset();$('#filterForm').elements.level.value='';$('#filterForm').elements.core.value='';runSearch();};  // 隱藏欄位的 value 會變成預設值，reset 無法還原，所以手動清空
   $('#quickForm').addEventListener('submit',e=>{e.preventDefault();
     location.hash=`#search?district=${encodeURIComponent($('#quickDistrict').value)}&subject=${encodeURIComponent($('#quickSubject').value)}`;});
   document.addEventListener('click',e=>{if(e.target.closest('[data-retry]')){Store._cache.p=null;route();}});
@@ -957,7 +971,12 @@ async function route(){
   if(name==='request')renderRequest(seq);
   if(name==='admin')renderAdmin(seq);
   if(name==='teacher')await renderTeacher(+arg);
-  if(name==='search'){const f=$('#filterForm');f.reset();f.elements.level.value='';syncSubject('',f.elements.subject,'不限');const qp=new URLSearchParams(qs||'');if(qp.get('level')&&f.elements.level)f.elements.level.value=qp.get('level');syncSubject(f.elements.level.value,f.elements.subject,'不限');qp.forEach((v,k)=>{if(k!=='level'&&f.elements[k])f.elements[k].value=v;});await runSearch();}
+  if(name==='search'){const f=$('#filterForm');f.reset();f.elements.level.value='';f.elements.core.value='';syncOther('',f.elements.subject,'其他科目');const qp=new URLSearchParams(qs||'');
+    let sv=qp.get('subject')||'',lv=qp.get('level')||'';const m=sv.match(/^(國小|國中|高中)(.+)$/);   // 連結帶「階段＋科目」時，同步階段；國／英／數改按對應按鈕
+    if(m&&!lv)lv=m[1];if(lv)f.elements.level.value=lv;
+    if(sv&&coreOf(subjLabel(sv))){f.elements.core.value=coreOf(subjLabel(sv));sv='';}
+    syncOther(f.elements.level.value,f.elements.subject,'其他科目');
+    qp.forEach((v,k)=>{if(k!=='level'&&k!=='subject'&&f.elements[k])f.elements[k].value=v;});if(sv)f.elements.subject.value=sv;await runSearch();}
   const t={home:'',search:'找家教｜',teacher:'教師介紹｜',login:'登入／註冊｜',become:'我要當家教｜',dashboard:'教師管理｜',request:'家教需求｜',admin:'管理員後台｜',about:'關於我們｜'}[name];
   document.title=(t||(name==='home'?'':'快跑家教｜'))+(name==='home'?'快跑家教 FastRunTutor｜台北市大學生面對面家教媒合平台':'快跑家教');
   window.scrollTo(0,0);$('#main').focus({preventScroll:true});
