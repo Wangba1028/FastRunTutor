@@ -46,7 +46,13 @@ function friendlyWriteError(e){
   if(/ERR_RATE/.test(m))return '請稍候一分鐘再發布下一筆需求。';
   if(/ERR_PUBLIC_NOTE/.test(m))return '公開說明不能包含電話、Email、LINE 等聯絡方式，且不能超過 200 字。';
   if(/ERR_NOT_APPROVED/.test(m))return '只有通過審核的老師可以接單。';
-  if(/ERR_CLOSED/.test(m))return '這筆需求已關閉或下架，無法接單。';
+  if(/ERR_CLOSED/.test(m))return '這筆需求已關閉或下架，無法執行這個操作。';
+  if(/ERR_ALREADY_SELECTED/.test(m))return '這筆需求已經選擇了一位老師，請先取消選擇或改選。';
+  if(/ERR_NO_SELECTION/.test(m))return '目前沒有選擇中的老師，請重新整理頁面。';
+  if(/ERR_SAME_TEACHER/.test(m))return '您已經選擇這位老師了。';
+  if(/ERR_NOT_APPLIED/.test(m))return '這位老師目前沒有接單（可能已取消接單），清單已更新。';
+  if(/ERR_TEACHER_UNAVAILABLE/.test(m))return '這位老師目前無法被選擇。';
+  if(/ERR_UNLOCKED/.test(m))return '已進入聯絡資料解鎖階段，無法再取消或更換選擇。';
   if(/ERR_ALREADY_APPLIED/.test(m))return '您已經對這筆需求表達過接單意願了。';
   if(/ERR_OWN_REQUEST/.test(m))return '不能對自己發布的需求接單。';
   if(/ERR_NOT_FOUND/.test(m))return '找不到這筆需求或接單紀錄，請重新整理頁面。';
@@ -141,6 +147,16 @@ const Store={
     return arr(data);
   },
   // ----- 家長：看到向自己需求接單的老師（只含老師公開履歷欄位）-----
+  async listSelections(){
+    if(!DB||!Auth.user)return [];
+    const {data,error}=await DB.from('request_selections').select('*').order('created_at',{ascending:false});
+    if(error)throw error;
+    return arr(data);
+  },
+  // 選擇、改選、取消：只能透過資料庫函式（只有需求發布者可以；被選的老師必須是有效接單且已審核）
+  async selectTeacher(requestId,teacherId){const {error}=await DB.rpc('select_teacher',{p_request_id:requestId,p_teacher_id:teacherId});if(error)throw error;},
+  async changeSelection(requestId,teacherId){const {error}=await DB.rpc('change_selection',{p_request_id:requestId,p_teacher_id:teacherId});if(error)throw error;},
+  async cancelSelection(requestId){const {error}=await DB.rpc('cancel_selection',{p_request_id:requestId});if(error)throw error;},
   async listApplicants(){
     if(!DB||!Auth.user)return [];
     const {data,error}=await DB.from('request_applicants').select('*').order('applied_at',{ascending:true});
@@ -522,10 +538,16 @@ async function renderMyApps(t,seq){
   if(seq!==navSeq||!$('#tabBody'))return;
   if(!list.length){$('#tabBody').innerHTML='<div class="card empty"><h3>您還沒有接過單</h3><p>到「公開課程需求」看看有沒有適合的案件。</p><a class="btn cta" href="#dashboard/requests">瀏覽公開課程需求</a></div>';return;}
   const RS={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
+  const selBanner=a=>({
+    selected:'<div class="ok selbanner" role="status">家長已選擇您</div><p class="note" style="margin:4px 0 0">目前尚未正式成立家教合作。家長的聯絡資料尚未開放，後續將由平台處理聯絡資訊解鎖流程。</p>',
+    other_selected:'<p class="notice" style="margin:6px 0">家長已選擇其他老師</p>',
+    cancelled:'<p class="notice" style="margin:6px 0">家長已取消選擇</p>'}[a.selection_state]||'');
+  list=list.slice().sort((x,y)=>(y.selection_state==='selected')-(x.selection_state==='selected'));
   $('#tabBody').innerHTML=`<p class="note">這裡是您接過的案件。目前尚未開放取得家長的聯絡資料。</p>`+list.map(a=>{
     const rs=RS[a.request_status]||[a.request_status,'pending'],active=a.application_status==='active';
     return `<article class="card" style="margin-bottom:12px" data-rid="${Number(a.request_id)}">
       <h3 style="margin:0 0 4px">${esc(a.level)}／${esc(a.subject)}　<span class="badge ${active?'approved':'suspended'}">${active?'已接單':'已取消接單'}</span></h3>
+      ${selBanner(a)}
       <p style="margin:0">${esc(a.district)}｜${esc(a.mode)}｜預算 ${Number(a.budget)} 元／小時｜${esc(a.frequency)}</p>
       <p class="note" style="margin:0">需求狀態：${esc(rs[0])}｜希望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
       ${a.public_note?`<p style="margin:6px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
@@ -551,7 +573,10 @@ async function renderDashboard(seq){
   const t=me.teacher;
   if(!t){v.innerHTML='<div class="notice">您還沒有建立教師履歷。</div><p><a class="btn cta" href="#become">建立教師履歷</a></p>';return;}
   const tab=location.hash.replace(/^#/,'').split('?')[0].split('/')[1]||'profile';
-  const tabsHTML=`<nav class="tabs" aria-label="教師管理選單">${[['profile','我的履歷','#dashboard'],['requests','公開課程需求','#dashboard/requests'],['applications','我的接單','#dashboard/applications']].map(x=>`<a href="${x[2]}" class="${tab===x[0]?'active':''}"${tab===x[0]?' aria-current="page"':''}>${x[1]}</a>`).join('')}</nav>`;
+  let selN=0;  // 被家長選擇的案件數（讓老師登入後一眼看到）
+  if(t.status==='approved'){try{selN=(await Store.listMyApplications()).filter(a=>a.selection_state==='selected').length;}catch(e){}}
+  if(seq!==navSeq)return;
+  const tabsHTML=`<nav class="tabs" aria-label="教師管理選單">${[['profile','我的履歷','#dashboard'],['requests','公開課程需求','#dashboard/requests'],['applications','我的接單','#dashboard/applications']].map(x=>`<a href="${x[2]}" class="${tab===x[0]?'active':''}"${tab===x[0]?' aria-current="page"':''}>${x[1]}${x[0]==='applications'&&selN?`<span class="count" aria-label="${selN} 筆案件被家長選擇">${selN}</span>`:''}</a>`).join('')}</nav>`;
   if(tab==='requests'){v.innerHTML=tabsHTML+'<div id="tabBody"></div>';renderBoard(t,seq);return;}
   if(tab==='applications'){v.innerHTML=tabsHTML+'<div id="tabBody"></div>';renderMyApps(t,seq);return;}
   const ST={
@@ -561,7 +586,8 @@ async function renderDashboard(seq){
     suspended:['已停權','suspended','您的帳號已被停權，目前無法修改資料。如有疑問請聯絡平台管理者。']
   }[t.status]||[t.status,'pending',''];
   const p=me.private;
-  v.innerHTML=`${tabsHTML}${flash?`<div class="ok" role="status">${esc(flash)}</div>`:''}
+  const selTop=selN?`<div class="ok" role="status">有 ${selN} 筆需求的家長選擇了您，<a href="#dashboard/applications">到「我的接單」查看</a>。</div>`:'';
+  v.innerHTML=`${tabsHTML}${selTop}${flash?`<div class="ok" role="status">${esc(flash)}</div>`:''}
     <div class="card"><h2>審核狀態　<span class="badge ${ST[1]}">${esc(ST[0])}</span></h2><p>${esc(ST[2])}</p>
     ${t.status==='approved'?`<a class="btn ghost" href="#teacher/${t.id}">查看我的公開頁面</a>`:''}</div>
     <p class="note">修改姓名、學校、科系、年級、家教經驗、自我介紹、教學理念後，需要重新審核，審核期間不會出現在搜尋結果；修改時薪、教學階段、科目與授課地區會立即生效。電話與 Email 不會公開。</p>
@@ -605,22 +631,42 @@ async function renderRequest(seq){
   },'發布需求','',{demo:false,values:{startMode:'盡快開始',maxT:'3',email:Auth.user.email||'',parent:Auth.displayName()}});
   loadMyRequests(seq);
 }
-const applicantsHTML=(list,failed)=>{
+const avatarHTML=a=>/^https:\/\//.test(a.photo_url||'')?`<img class="avs" src="${esc(a.photo_url)}" alt="${esc(a.name)} 的照片" loading="lazy">`:`<span class="av" aria-hidden="true">${esc((a.name||'?')[0])}</span>`;
+const ratingText=a=>Number(a.review_count)>0?`★ ${Number(a.rating).toFixed(1)}（${Number(a.review_count)} 則評價）`:'尚無評價';
+const expText=a=>{const x=String(a.exp||'').trim();return x?(x.length>80?x.slice(0,80)+'…':x):'未填寫';};
+// 一位家長對一筆需求只能選一位老師：沒選時顯示「選擇這位老師」；已選時，被選者可「取消選擇」，其他人顯示「目前未選擇」並可「改選」
+function applicantsHTML(r,list,sels,failed){
   if(failed)return '<p class="note" style="margin:6px 0 0">接單老師名單暫時無法載入。</p>';
-  if(!list.length)return '<p class="note" style="margin:6px 0 0">目前還沒有老師表達接單意願。</p>';
-  return `<p style="margin:8px 0 2px"><strong>已有 ${list.length} 位老師表達接單意願</strong></p><ul class="applicants">${list.map(a=>
-    `<li><a href="#teacher/${Number(a.teacher_id)}">${esc(a.name)}</a>　${esc(a.university)}／${esc(a.dept)}（${esc(a.grade)}）｜${Number(a.rate)} 元／小時</li>`).join('')}</ul><p class="note" style="margin:2px 0 0">點老師姓名可查看公開履歷。目前尚未開放老師取得您的聯絡資料。</p>`;
-};
+  const active=sels.find(x=>x.status==='active');
+  let head='';
+  if(active)head=`<div class="ok selbanner" role="status">已選擇老師：${esc(active.teacher_name)}</div><p class="note" style="margin:4px 0 0">目前尚未正式成立家教合作，您的聯絡資料也不會公開；後續將由平台處理聯絡資訊解鎖流程。</p>`;
+  else if(sels[0]&&['teacher_withdrew','teacher_unavailable'].includes(sels[0].cancel_reason))
+    head=`<p class="notice" style="margin:6px 0">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'已取消接單':'目前無法被選擇'}，請重新選擇。</p>`;
+  if(!list.length)return head+'<p class="note" style="margin:6px 0 0">目前還沒有老師表達接單意願。</p>';
+  const open=r.status==='open';
+  return head+`<p style="margin:8px 0 2px"><strong>已有 ${list.length} 位老師表達接單意願</strong></p><ul class="applicants">${list.map(a=>{
+    const tid=Number(a.teacher_id),isSel=!!active&&Number(active.teacher_id)===tid;
+    let action='';
+    if(open){
+      if(!active)action=`<button class="btn cta" type="button" data-act="select" data-tid="${tid}" data-tname="${esc(a.name)}">選擇這位老師</button>`;
+      else if(isSel)action=`<span class="badge approved">已選擇</span> <button class="btn ghost" type="button" data-act="cancelsel">取消選擇</button>`;
+      else action=`<span class="note">目前未選擇</span> <button class="btn ghost" type="button" data-act="change" data-tid="${tid}" data-tname="${esc(a.name)}">改選這位老師</button>`;
+    }
+    return `<li class="appl${isSel?' picked':''}"><div class="applhead">${avatarHTML(a)}<div><a class="applname" href="#teacher/${tid}">${esc(a.name)}</a>　<span class="star">${esc(ratingText(a))}</span><br><span class="note">${esc(a.university)}／${esc(a.dept)}（${esc(a.grade)}）｜${Number(a.rate)} 元／小時</span></div></div>
+      <p class="note" style="margin:4px 0 0">教學科目：${arr(a.subjects).map(esc).join('、')||'未填寫'}</p><p class="note" style="margin:2px 0 0">教學經驗：${esc(expText(a))}</p>
+      <div class="row" style="margin-top:6px;align-items:center"><a class="btn ghost" href="#teacher/${tid}">查看完整履歷</a>${action}</div></li>`;}).join('')}</ul><p class="note" style="margin:2px 0 0">目前尚未開放老師取得您的聯絡資料。</p>`;
+}
+let lastReqMsg=null;
 async function loadMyRequests(seq){
   const box=$('#myRequests');if(!box)return;
   let list;
   try{list=await Store.listMyRequests();}catch(e){if(seq===navSeq&&$('#myRequests'))$('#myRequests').innerHTML=errorHTML(e);return;}
   if(seq!==navSeq||!$('#myRequests'))return;
   if(!list.length){$('#myRequests').innerHTML='<p class="note">您還沒有發布過需求。</p>';return;}
-  let apps=[],appsErr=false;
-  try{apps=await Store.listApplicants();}catch(e){appsErr=true;}
+  let apps=[],sels=[],appsErr=false;
+  try{[apps,sels]=await Promise.all([Store.listApplicants(),Store.listSelections()]);}catch(e){appsErr=true;}
   if(seq!==navSeq||!$('#myRequests'))return;
-  const byReq={};apps.forEach(a=>{(byReq[a.request_id]=byReq[a.request_id]||[]).push(a);});
+  const byReq={},selReq={};apps.forEach(a=>{(byReq[a.request_id]=byReq[a.request_id]||[]).push(a);});sels.forEach(x=>{(selReq[x.request_id]=selReq[x.request_id]||[]).push(x);});
   $('#myRequests').innerHTML=list.map(r=>{
     const st=REQ_ST[r.status]||[r.status,'pending'];
     const start=r.start_asap?'盡快開始':(r.start_date||'');
@@ -628,11 +674,26 @@ async function loadMyRequests(seq){
       <h3 style="margin:0 0 4px">${esc(r.level)}／${esc(r.subject)}　<span class="badge ${st[1]}">${esc(st[0])}</span></h3>
       <p style="margin:0">${esc(r.district)}｜${esc(r.mode)}｜${r.budget} 元／小時｜${esc(r.frequency)}</p>
       <p class="note" style="margin:0">開始：${esc(start)}｜教師人數上限：${r.max_teachers}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
-      ${applicantsHTML(byReq[r.id]||[],appsErr)}
+      ${applicantsHTML(r,byReq[r.id]||[],selReq[r.id]||[],appsErr)}
       ${r.status==='hidden'?'<p class="note">這筆需求已被管理者下架，如有疑問請聯絡平台。</p>':`<div class="row" style="margin-top:8px">${r.status==='open'?'<button class="btn ghost" type="button" data-act="close">關閉需求</button>':''}<button class="btn ghost" type="button" data-act="delete">刪除</button></div>`}
       <div class="rmsg" role="status"></div></article>`;}).join('');
+  if(lastReqMsg){const c=$(`#myRequests [data-rid="${lastReqMsg.id}"] .rmsg`);if(c)c.innerHTML=lastReqMsg.html;lastReqMsg=null;}
   $$('#myRequests [data-act]').forEach(b=>{b.onclick=async()=>{
     const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card);
+    if(['select','change','cancelsel'].includes(b.dataset.act)){
+      const act=b.dataset.act,tid=Number(b.dataset.tid||0),tname=b.dataset.tname||'';
+      const text={
+        select:`確定選擇「${tname}」嗎？\n\n• 選擇老師代表希望與該老師進一步洽談。\n• 目前尚未正式成立家教合作。\n• 您的聯絡資訊不會立即公開。\n• 後續將由平台處理聯絡資訊解鎖流程。`,
+        change:`確定要改選「${tname}」嗎？\n\n目前選擇的老師會被取消，並看到「家長已選擇其他老師」。\n（目前尚未正式成立家教合作，您的聯絡資訊也不會公開。）`,
+        cancelsel:'確定要取消目前選擇的老師嗎？該老師會看到「家長已取消選擇」。'}[act];
+      if(!window.confirm(text))return;
+      b.disabled=true;
+      try{
+        await (act==='select'?Store.selectTeacher(id,tid):act==='change'?Store.changeSelection(id,tid):Store.cancelSelection(id));
+        lastReqMsg={id,html:`<p class="ok">${act==='select'?'已選擇這位老師。':act==='change'?'已改選這位老師。':'已取消選擇。'}</p>`};
+      }catch(e){lastReqMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
+      loadMyRequests(navSeq);return;
+    }
     const close=b.dataset.act==='close';
     if(!window.confirm(close?'關閉後，老師就不會再看到這筆需求。確定要關閉嗎？':'刪除後無法復原，這筆需求與您的聯絡資料都會被刪除。確定要刪除嗎？'))return;
     b.disabled=true;
