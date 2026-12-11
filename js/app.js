@@ -890,6 +890,7 @@ function fillDeptList(all){
 }
 async function runSearch(){
   const f=$('#filterForm'),g=n=>f.elements[n].value.trim();
+  $$('#levelBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('level'))));
   const box=$('#results'),cnt=$('#resultCount');
   if(!Store._cache.p)box.innerHTML=loadingHTML;
   let all;
@@ -911,11 +912,15 @@ function initStatic(){
   $('#hotSubjects').innerHTML=CONFIG.subjects.map(s=>`<a href="#search?subject=${encodeURIComponent(s)}">${s}</a>`).join('');
   $('#uniList').innerHTML=CONFIG.universities.map(u=>`<span>${u}</span>`).join('');
   const f=$('#filterForm').elements;
-  f.level.innerHTML=opts(CONFIG.levels,'不限');f.subject.innerHTML=opts(CONFIG.subjects,'不限');f.district.innerHTML=opts(DISTRICTS,'不限');
+  // 學生就讀階段：按鈕式（單選；再按一次已選的按鈕＝回到「不限」）。實際值放在隱藏欄位 level，搜尋邏輯不變
+  $('#levelBtns').innerHTML=['不限'].concat(CONFIG.levels).map(v=>`<button type="button" class="segbtn" data-val="${v==='不限'?'':esc(v)}" aria-pressed="false">${esc(v)}</button>`).join('');
+  $('#levelBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;
+    f.level.value=(b.dataset.val&&f.level.value===b.dataset.val)?'':b.dataset.val;f.level.dispatchEvent(new Event('change',{bubbles:true}));});
+  f.subject.innerHTML=opts(CONFIG.subjects,'不限');f.district.innerHTML=opts(DISTRICTS,'不限');
   f.university.innerHTML=opts(CONFIG.universities,'不限');f.grade.innerHTML=opts(CONFIG.grades,'不限');
   $('#filterForm').addEventListener('submit',e=>{e.preventDefault();runSearch();});
   $('#filterForm').addEventListener('change',runSearch);
-  $('#clearBtn').onclick=()=>{$('#filterForm').reset();runSearch();};
+  $('#clearBtn').onclick=()=>{$('#filterForm').reset();$('#filterForm').elements.level.value='';runSearch();};  // 隱藏欄位的 value 會變成預設值，reset 無法還原，所以手動清空
   $('#quickForm').addEventListener('submit',e=>{e.preventDefault();
     location.hash=`#search?district=${encodeURIComponent($('#quickDistrict').value)}&subject=${encodeURIComponent($('#quickSubject').value)}`;});
   document.addEventListener('click',e=>{if(e.target.closest('[data-retry]')){Store._cache.p=null;route();}});
@@ -939,7 +944,7 @@ async function route(){
   if(name==='request')renderRequest(seq);
   if(name==='admin')renderAdmin(seq);
   if(name==='teacher')await renderTeacher(+arg);
-  if(name==='search'){const f=$('#filterForm');f.reset();new URLSearchParams(qs||'').forEach((v,k)=>{if(f.elements[k])f.elements[k].value=v;});await runSearch();}
+  if(name==='search'){const f=$('#filterForm');f.reset();f.elements.level.value='';new URLSearchParams(qs||'').forEach((v,k)=>{if(f.elements[k])f.elements[k].value=v;});await runSearch();}
   const t={home:'',search:'找家教｜',teacher:'教師介紹｜',login:'登入／註冊｜',become:'我要當家教｜',dashboard:'教師管理｜',request:'家教需求｜',admin:'管理員後台｜',about:'關於我們｜'}[name];
   document.title=(t||(name==='home'?'':'快跑家教｜'))+(name==='home'?'快跑家教 FastRunTutor｜台北市大學生面對面家教媒合平台':'快跑家教');
   window.scrollTo(0,0);$('#main').focus({preventScroll:true});
