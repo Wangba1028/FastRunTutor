@@ -19,7 +19,7 @@
   <nav id="navLinks" class="links" aria-label="主要導覽">
     <a href="#home" data-nav="home">首頁</a><a href="#search" data-nav="search">找家教</a>
     <a href="#become" data-nav="become">我要當家教</a><a href="#request" data-nav="request">家教需求</a>
-    <a href="#about" data-nav="about">關於我們</a><a class="btn ghost" id="navLogin" href="#login" data-nav="login">登入／註冊</a>
+    <a href="#about" data-nav="about">關於我們</a><a id="navAdmin" href="#admin" data-nav="admin" hidden>管理員後台</a><a class="btn ghost" id="navLogin" href="#login" data-nav="login">登入／註冊</a>
   </nav>
 </div></header>
 <main id="main" tabindex="-1">
@@ -73,10 +73,11 @@
   <h1>我要當家教</h1><p class="note">所有大學在校學生都能免費登記。送出後會進入審核，通過後才會公開在搜尋結果。</p>
   <div id="becomeView"></div></div></section>
 
+<section data-page="admin" hidden><div class="wrap sect narrow"><h1>管理員後台</h1><div id="adminView"></div></div></section>
 <section data-page="dashboard" hidden><div class="wrap sect narrow"><h1>教師管理</h1><div id="dashboardView"></div></div></section>
 
 <section data-page="request" hidden><div class="wrap sect narrow">
-  <h1>家教需求</h1><p class="note">登入 Google 帳號後，可以免費發布家教需求。需求摘要（年級、科目、地區、預算等）只會顯示給通過審核的老師；您的姓名、電話、Email、LINE ID 與其他說明是私人資料，不會公開。通過審核的老師可以看到需求摘要與您的公開說明，並向您表達接單意願，您可以在下方「我發布的需求」看到這些老師的公開履歷，並從中選擇一位希望洽談的老師；老師只會看到自己是否被選擇，看不到其他老師是誰。目前平台尚未開放老師取得聯絡資料，開放前老師無法直接聯絡您。平台也不保證媒合、不安排上課、不代收學費。</p>
+  <h1>家教需求</h1><p class="note">登入 Google 帳號後，可以免費發布家教需求。需求摘要（年級、科目、地區、預算等）只會顯示給通過審核的老師；您的姓名、電話、Email、LINE ID 與其他說明是私人資料，不會公開。通過審核的老師可以看到需求摘要與您的公開說明，並向您表達接單意願，您可以在下方「我發布的需求」看到這些老師的公開履歷，並從中選擇一位希望洽談的老師；老師只會看到自己是否被選擇，看不到其他老師是誰。只有被您選擇、並在平台確認解鎖的老師，才能看到您留下的聯絡資料（家長完全免費）；沒有被選擇的老師看不到。老師解鎖後，已取得的資料不會因為您之後取消選擇或關閉需求而收回。平台也不保證媒合、不安排上課、不代收學費。</p>
   <div id="requestView"></div></div></section>
 
 <section data-page="about" hidden><div class="wrap sect narrow"><h1>關於我們</h1>
@@ -98,7 +99,7 @@
 <section data-page="contact" hidden><div class="wrap sect narrow"><h1>聯絡我們</h1>
   <p class="notice">聯絡管道尚未開放。目前為展示版本，請待平台正式營運後使用。</p></div></section>
 <section data-page="privacy" hidden><div class="wrap sect narrow"><h1>隱私權政策</h1>
-  <p>目前為試營運版本。教師登記時填寫的資料會儲存在平台資料庫：姓名、學校、科系與教學資料會在審核通過後公開；電話與 Email 不會公開，僅供平台聯絡。家長發布的家教需求分成兩部分：需求摘要（年級、科目、地區、預算等）只會顯示給通過審核的老師；姓名、電話、Email、LINE ID 與其他說明屬於私人資料，不會公開，只有在家長同意且老師取得該需求的聯絡資料後，才會提供給該位老師（目前尚未開放），並由平台管理者管理。老師可以向需求表達接單意願，家長能看到表達意願的老師的公開履歷（不含老師的電話與 Email），並從中選擇一位老師；老師只會看到自己是否被家長選擇。家長可以隨時關閉或刪除自己的需求。評價老師需要登入 Google 帳號，評價內容會公開顯示為「家長／學生」，不會顯示評價者的姓名或 Email。完整隱私權政策將在正式營運前公布。</p></div></section>
+  <p>目前為試營運版本。教師登記時填寫的資料會儲存在平台資料庫：姓名、學校、科系與教學資料會在審核通過後公開；電話與 Email 不會公開，僅供平台聯絡。家長發布的家教需求分成兩部分：需求摘要（年級、科目、地區、預算等）只會顯示給通過審核的老師；姓名、電話、Email、LINE ID 與其他說明屬於私人資料，不會公開，只有在家長同意、且家長選擇該位老師、老師在平台確認解鎖該需求之後，才會提供給該位老師（目前解鎖不收費，平台未來可能調整為固定費用，不會影響已解鎖的案件；家長端始終免費），並由平台管理者管理。老師可以向需求表達接單意願，家長能看到表達意願的老師的公開履歷（不含老師的電話與 Email），並從中選擇一位老師；老師只會看到自己是否被家長選擇。家長可以隨時關閉或刪除自己的需求。評價老師需要登入 Google 帳號，評價內容會公開顯示為「家長／學生」，不會顯示評價者的姓名或 Email。完整隱私權政策將在正式營運前公布。</p></div></section>
 <section data-page="terms" hidden><div class="wrap sect narrow"><h1>服務條款</h1>
   <p>目前為展示版本。正式營運前將補上完整條款。平台僅提供資訊刊登與搜尋，不介入教學安排與付款。</p></div></section>
 <section data-page="login" hidden><div class="wrap sect narrow"><h1>登入／註冊</h1><div id="loginView"></div></div></section>
