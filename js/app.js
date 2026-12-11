@@ -16,7 +16,9 @@ const subjOpts=(level,first)=>(first!==undefined?`<option value="">${first}</opt
   :CONFIG.levels.map(l=>`<optgroup label="${esc(l)}">${SBL[l].map(n=>`<option value="${esc(l+n)}">${esc(n)}</option>`).join('')}</optgroup>`).join(''));
 // 讓「科目」下拉跟著「階段」變動；原本選的科目若不屬於新階段就清掉
 // 找家教「教學科目」：國／英／數用按鈕（對應各階段的國語・國文／英文／數學・數學A・B），其餘科目放下拉選單
-const CORE=[['國','國文'],['英','英文'],['數','數學']];
+const CORE=[['國','國文'],['英','英文'],['數','數學']],CORE_HS=[['國','國文'],['英','英文'],['數A','數學A'],['數B','數學B']];  // 選了高中：數學拆成 A／B
+const subjCore=n=>n==='數學A'?'數A':n==='數學B'?'數B':coreOf(n);
+const coreMatch=(core,n)=>core==='數A'||core==='數B'?n.startsWith('數學'+core.slice(1)):coreOf(n)===core;
 const coreOf=n=>/^(國語|國文)/.test(n)?'國':/^英文/.test(n)?'英':/^數學/.test(n)?'數':'';
 const nameOf=v=>subjLabel(v);
 const otherOpts=(level,first)=>{const keep=n=>!coreOf(n),o=n=>`<option value="${esc(n[0])}">${esc(n[1])}</option>`;
@@ -913,7 +915,12 @@ async function runSearch(){
   if(['grade','university','min','max'].some(n=>g(n)))$('#moreFilters').open=true; // 有套用隱藏中的條件時自動展開，避免看不出為何結果變少
   $$('#levelBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('level'))));
   syncOther(g('level'),f.elements.subject,'其他科目');   // 其他科目選項跟著階段變動
-  $$('#coreBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('core'))));
+  { // 科目按鈕：選高中時「數學」換成「數學A／數學B」
+    const hs=g('level')==='高中';if(hs&&f.elements.core.value==='數')f.elements.core.value='';if(!hs&&/^數[AB]$/.test(f.elements.core.value))f.elements.core.value='數';
+    const cb=$('#coreBtns');if(cb.dataset.hs!==String(hs)){cb.dataset.hs=String(hs);cb.innerHTML=(hs?CORE_HS:CORE).map(([v,t])=>`<button type="button" class="segbtn" data-val="${v}" aria-pressed="false">${t}</button>`).join('');}
+    $$('#coreBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('core'))));
+    $$('#distBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(!g('district'))));
+  }
   const box=$('#results'),cnt=$('#resultCount');
   if(!Store._cache.p)box.innerHTML=loadingHTML;
   let all;
@@ -922,7 +929,7 @@ async function runSearch(){
   const note=$('#searchNote');note.hidden=!all.some(t=>t.is_demo);
   let list=all.filter(t=>
     (!g('level')||t.levels.includes(g('level')))&&(!g('subject')||t.subjects.includes(g('subject')))&&
-    (!g('core')||t.subjects.some(x=>coreOf(subjLabel(x))===g('core')&&(!g('level')||x.startsWith(g('level')))))&&
+    (!g('core')||t.subjects.some(x=>coreMatch(g('core'),subjLabel(x))&&(!g('level')||x.startsWith(g('level')))))&&
     (!g('district')||t.districts.includes(g('district')))&&(!g('university')||t.university===g('university'))&&
     (!g('grade')||t.grade===g('grade'))&&
     (!g('min')||t.rate>=+g('min'))&&(!g('max')||t.rate<=+g('max')));
@@ -943,7 +950,9 @@ function initStatic(){
   $('#coreBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;
     f.core.value=f.core.value===b.dataset.val?'':b.dataset.val;f.subject.value='';f.core.dispatchEvent(new Event('change',{bubbles:true}));});  // 按鈕與下拉二選一
   f.subject.addEventListener('change',()=>{if(f.subject.value)f.core.value='';});
-  f.subject.innerHTML=otherOpts('','其他科目');f.district.innerHTML=opts(DISTRICTS,'不限');
+  f.subject.innerHTML=otherOpts('','其他科目');f.district.innerHTML=opts(DISTRICTS,'選擇行政區');
+  $('#distBtns').innerHTML='<button type="button" class="segbtn" aria-pressed="true">不限</button>';
+  $('#distBtns').addEventListener('click',e=>{if(!e.target.closest('.segbtn'))return;f.district.value='';f.district.dispatchEvent(new Event('change',{bubbles:true}));});
   f.university.innerHTML=opts(CONFIG.universities,'不限');f.grade.innerHTML=opts(CONFIG.grades,'不限');
   $('#filterForm').addEventListener('submit',e=>{e.preventDefault();runSearch();});
   $('#filterForm').addEventListener('change',runSearch);
@@ -974,7 +983,7 @@ async function route(){
   if(name==='search'){const f=$('#filterForm');f.reset();f.elements.level.value='';f.elements.core.value='';syncOther('',f.elements.subject,'其他科目');const qp=new URLSearchParams(qs||'');
     let sv=qp.get('subject')||'',lv=qp.get('level')||'';const m=sv.match(/^(國小|國中|高中)(.+)$/);   // 連結帶「階段＋科目」時，同步階段；國／英／數改按對應按鈕
     if(m&&!lv)lv=m[1];if(lv)f.elements.level.value=lv;
-    if(sv&&coreOf(subjLabel(sv))){f.elements.core.value=coreOf(subjLabel(sv));sv='';}
+    if(sv&&subjCore(subjLabel(sv))){const c=subjCore(subjLabel(sv));f.elements.core.value=c==='數A'||c==='數B'?(lv==='高中'?c:'數'):c;sv='';}
     else if(!qp.has('subject'))f.elements.core.value='國';   // 沒指定科目時，預設先選「國文」
     syncOther(f.elements.level.value,f.elements.subject,'其他科目');
     qp.forEach((v,k)=>{if(k!=='level'&&k!=='subject'&&f.elements[k])f.elements[k].value=v;});if(sv)f.elements.subject.value=sv;await runSearch();}
