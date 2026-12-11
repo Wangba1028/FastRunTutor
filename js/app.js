@@ -923,7 +923,7 @@ async function runSearch(){
     (!g('level')||t.levels.includes(g('level')))&&(!g('subject')||t.subjects.includes(g('subject')))&&
     (!g('district')||t.districts.includes(g('district')))&&(!g('university')||t.university===g('university'))&&
     (!g('dept')||t.dept.includes(g('dept')))&&(!g('grade')||t.grade===g('grade'))&&
-    (!g('min')||t.rate>=+g('min'))&&(!g('max')||t.rate<=+g('max'))&&(!g('gender')||t.gender===g('gender')));
+    (!g('min')||t.rate>=+g('min'))&&(!g('max')||t.rate<=+g('max')));
   const s=g('sort');list.sort((a,b)=>s==='rateAsc'?a.rate-b.rate:s==='rateDesc'?b.rate-a.rate:avg(b)-avg(a));
   cnt.textContent=`共找到 ${list.length} 位老師（${CITY.name}）`;
   box.innerHTML=list.length?list.map(cardHTML).join(''):(all.length?emptyHTML:'<div class="card empty"><h3>目前還沒有老師</h3><p>老師審核通過後會顯示在這裡。</p></div>');
