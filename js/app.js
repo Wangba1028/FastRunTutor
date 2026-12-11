@@ -581,13 +581,13 @@ async function renderBoard(t,seq){
       <div class="rmsg" role="status"></div></article>`).join(''):(list.length?emptyHTML:'<div class="card empty"><h3>目前沒有開放中的需求</h3><p>有新的需求時會顯示在這裡。</p></div>');
     $$('#boardList [data-act]').forEach(b=>{b.onclick=async()=>{
       const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card),apply=b.dataset.act==='apply';
-      if(!apply&&!window.confirm('確定要取消對這筆需求的接單意願嗎？\n\n取消後，本週已使用的接單次數不會退還。'))return;
+      if(!apply&&!await askConfirm('確定要取消對這筆需求的接單意願嗎？\n\n取消後，本週已使用的接單次數不會退還。'))return;
       if(apply){
         b.disabled=true;let q=null;try{q=await Store.myApplyQuota();}catch(e){}
         b.disabled=false;if(q)showQuota(q);
         if(q&&q.remaining<=0){msg.innerHTML=`<p class="err">本週接單次數已用完（每週 ${q.limit} 次），下週一會重新計算。</p>`;return;}
         const info=$('h3',card).textContent.replace(/\s*開放中\s*$/,'').trim();
-        if(!window.confirm(`確定要接這筆需求嗎？\n\n${info}\n\n${q?`本週剩餘接單次數：${q.remaining}／${q.limit} 次\n確認後會扣 1 次，之後取消接單也不會退還。`:'目前無法讀取本週剩餘次數。'}`))return;
+        if(!await askConfirm(`${info}\n\n${q?`本週剩餘接單次數：${q.remaining}／${q.limit} 次\n確認後會扣 1 次，之後取消接單也不會退還。`:'目前無法讀取本週剩餘次數。'}`,{title:'確定要接這筆需求嗎？',ok:'確定接單'}))return;
       }
       b.disabled=true;
       try{await (apply?Store.applyToRequest(id):Store.withdrawApplication(id));}
@@ -666,7 +666,7 @@ async function renderMyApps(t,seq){
     if(b.dataset.act==='unlock'){
       const shown=Number(b.dataset.fee);
       const text=`確定要解鎖這位家長的聯絡資料嗎？\n\n• 本次解鎖費用：${ntd(shown)}\n• 解鎖後可取得家長提供的姓名、電話、Email 與 LINE ID。\n• 這些資料僅限用於與這筆需求相關的聯絡，請勿轉傳、公開或用於其他用途。\n• 同一筆需求只能解鎖一次；解鎖後會留下解鎖紀錄與當時的費用。\n\n按「確定」＝確認解鎖；按「取消」＝不解鎖。`;
-      if(!window.confirm(text))return;
+      if(!await askConfirm(text))return;
       b.disabled=true;
       try{
         const r=await Store.unlockRequest(id,shown);
@@ -674,7 +674,7 @@ async function renderMyApps(t,seq){
       }catch(e){lastAppMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
       renderMyApps(t,navSeq);return;
     }
-    if(!window.confirm('確定要取消對這筆需求的接單意願嗎？'))return;
+    if(!await askConfirm('確定要取消對這筆需求的接單意願嗎？'))return;
     b.disabled=true;
     try{await Store.withdrawApplication(id);renderMyApps(t,navSeq);}
     catch(e){b.disabled=false;msg.innerHTML=`<p class="err">${esc(friendlyWriteError(e))}</p>`;}
@@ -713,7 +713,7 @@ async function renderAdmin(seq,flashMsg){
     if(!/^\d{1,5}$/.test(raw)||Number(raw)>10000){msg.innerHTML='<p class="err">請輸入 0 到 10000 之間的整數。</p>';return;}
     const n=Number(raw);
     if(n===Number(fee.fee)){msg.innerHTML='<p class="note">費用沒有變更。</p>';return;}
-    if(!window.confirm(`確定將教師解鎖費用從 ${ntd(fee.fee)} 改為 ${ntd(n)} 嗎？\n\n只影響之後的解鎖；已解鎖的案件保留當時的費用。`))return;
+    if(!await askConfirm(`確定將教師解鎖費用從 ${ntd(fee.fee)} 改為 ${ntd(n)} 嗎？\n\n只影響之後的解鎖；已解鎖的案件保留當時的費用。`))return;
     const btn=ev.target.querySelector('button');btn.disabled=true;
     try{await Store.setUnlockFee(n);renderAdmin(navSeq,`解鎖費用已更新為 ${ntd(n)}。`);}
     catch(e){btn.disabled=false;msg.innerHTML=`<p class="err">${esc(friendlyWriteError(e))}</p>`;}
@@ -756,7 +756,7 @@ async function renderDashboard(seq){
   setupForm($('#dashForm'),TUTOR_FIELDS,async d=>{
     const ch=diffTeacher(t,d),pc=!p||d.email!==p.email||d.phone!==p.phone;
     if(!Object.keys(ch).length&&!pc)return {saved:true,message:'沒有任何變更。'};
-    if(t.status==='approved'&&REVIEW_FIELDS.some(k=>k in ch)&&!window.confirm('您修改了需要審核的履歷內容。儲存後會重新進入「審核中」，審核通過前不會出現在搜尋結果。確定要儲存嗎？'))return {cancelled:true};
+    if(t.status==='approved'&&REVIEW_FIELDS.some(k=>k in ch)&&!await askConfirm('您修改了需要審核的履歷內容。儲存後會重新進入「審核中」，審核通過前不會出現在搜尋結果。確定要儲存嗎？'))return {cancelled:true};
     let status=t.status;
     if(Object.keys(ch).length)status=(await Store.updateMyTeacher(t.id,ch)).status;
     if(pc)await Store.savePrivate(t.id,{email:d.email,phone:d.phone});
@@ -853,7 +853,7 @@ async function loadMyRequests(seq){
         select:`確定選擇「${tname}」嗎？\n\n• 選擇老師代表希望與該老師進一步洽談，尚未正式成立家教合作。\n• 被選擇的老師可以申請解鎖，並取得您留下的姓名、電話、Email 與 LINE ID（家長完全免費）。\n• 沒有被選擇的老師看不到您的聯絡資料。\n• 老師解鎖前，您可以取消或改選；老師一旦解鎖，已取得的資料無法收回。`,
         change:`確定要改選「${tname}」嗎？\n\n目前選擇的老師會被取消，並看到「家長已選擇其他老師」。${b.dataset.unl==='1'?'\n\n⚠ 目前選擇的老師已經取得您的聯絡資料，改選也無法收回。':''}\n新選擇的老師可以申請解鎖並取得您的聯絡資料。`,
         cancelsel:b.dataset.unl==='1'?'確定要取消目前選擇的老師嗎？\n\n⚠ 這位老師已經取得您的聯絡資料，取消選擇也無法收回。':'確定要取消目前選擇的老師嗎？該老師會看到「家長已取消選擇」，並且無法再解鎖您的聯絡資料。'}[act];
-      if(!window.confirm(text))return;
+      if(!await askConfirm(text))return;
       b.disabled=true;
       try{
         await (act==='select'?Store.selectTeacher(id,tid):act==='change'?Store.changeSelection(id,tid):Store.cancelSelection(id));
@@ -862,7 +862,7 @@ async function loadMyRequests(seq){
       loadMyRequests(navSeq);return;
     }
     const close=b.dataset.act==='close';
-    if(!window.confirm(close?'關閉後，老師就不會再看到這筆需求。確定要關閉嗎？':'刪除後無法復原，這筆需求與您的聯絡資料都會被刪除。確定要刪除嗎？'))return;
+    if(!await askConfirm(close?'關閉後，老師就不會再看到這筆需求。確定要關閉嗎？':'刪除後無法復原，這筆需求與您的聯絡資料都會被刪除。確定要刪除嗎？'))return;
     b.disabled=true;
     try{await (close?Store.closeRequest(id):Store.deleteRequest(id));loadMyRequests(navSeq);}
     catch(e){b.disabled=false;msg.innerHTML=`<p class="err">${esc(e&&e.code==='BLOCKED'?(close?'無法關閉這筆需求，請重新整理頁面。':'無法刪除：可能已有老師取得這筆需求的聯絡資料，或需求已被下架。您可以先關閉需求。'):friendlyWriteError(e))}</p>`;}
@@ -978,6 +978,18 @@ function initStatic(){
 }
 
 /* ---------- 路由 ---------- */
+/* ---------- 站內確認視窗（取代瀏覽器內建的 confirm，不會顯示網址）---------- */
+function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
+  return new Promise(res=>{
+    const d=document.createElement('dialog');d.className='cfm';
+    d.innerHTML=`<h2>${esc(title)}</h2><p class="cfm-text"></p><div class="cfm-btns"><button type="button" class="btn ghost" value="0">${esc(cancel)}</button><button type="button" class="btn cta" value="1">${esc(ok)}</button></div>`;
+    $('.cfm-text',d).textContent=text;
+    const done=v=>{d.close();d.remove();res(v);};
+    d.addEventListener('cancel',e=>{e.preventDefault();done(false);});
+    d.addEventListener('click',e=>{const b=e.target.closest('button');if(b)done(b.value==='1');else if(e.target===d)done(false);});
+    document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
+  });
+}
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

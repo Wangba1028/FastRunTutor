@@ -93,3 +93,4 @@ small.note{display:block;margin-top:2px;font-weight:400}
 .filters select.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}.filters select.on option,.filters select.on optgroup{background:#fff;color:var(--ink)}#distBtns .segbtn{flex:0 0 calc((100% - 12px)/3)}
 
 .founder-wrap{padding-bottom:0}.founder{border-left:6px solid var(--blue);background:linear-gradient(135deg,#f3f7ff,#fff)}.founder h2{margin-top:0}.founder .btn{margin-top:6px}
+.cfm{border:0;border-radius:16px;padding:22px;width:min(92vw,420px);box-shadow:0 12px 40px rgba(0,0,0,.25)}.cfm::backdrop{background:rgba(15,23,42,.5)}.cfm h2{margin:0 0 10px;font-size:1.2rem}.cfm-text{white-space:pre-line;margin:0 0 18px;line-height:1.7}.cfm-btns{display:flex;gap:10px;justify-content:flex-end}
