@@ -920,6 +920,7 @@ async function runSearch(){
     const cb=$('#coreBtns');if(cb.dataset.hs!==String(hs)){cb.dataset.hs=String(hs);cb.innerHTML=(hs?CORE_HS:CORE).map(([v,t])=>`<button type="button" class="segbtn" data-val="${v}" aria-pressed="false">${t}</button>`).join('');}
     $$('#coreBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('core'))));
     $$('#distBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(!g('district'))));
+    $$('#filterForm select').forEach(el=>el.classList.toggle('on',el.selectedIndex>0));   // 已選擇的下拉選單變色
   }
   const box=$('#results'),cnt=$('#resultCount');
   if(!Store._cache.p)box.innerHTML=loadingHTML;
