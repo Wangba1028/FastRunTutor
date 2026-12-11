@@ -90,4 +90,4 @@ small.note{display:block;margin-top:2px;font-weight:400}
 
 .filters details.morefilters{background:none;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:8px 0;margin:0}.morefilters summary{cursor:pointer;font-weight:600;font-size:.92rem;color:var(--blue)}.morebody{display:grid;gap:14px;margin-top:12px}
 .filters fieldset>select{margin-top:8px}
-.filters select.on{background:var(--blue-l);border-color:var(--blue);color:var(--blue);font-weight:600}#distBtns .segbtn{flex:0 0 calc((100% - 12px)/3)}
+.filters select.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}.filters select.on option,.filters select.on optgroup{background:#fff;color:var(--ink)}#distBtns .segbtn{flex:0 0 calc((100% - 12px)/3)}
