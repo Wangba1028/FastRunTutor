@@ -518,7 +518,7 @@ function renderLogin(){
 function renderLoginPrompt(box,msg){
   box.innerHTML=`<div class="card form"><h2>請先使用 Google 登入</h2><p>${esc(msg)}</p>
     <button class="btn cta" type="button" id="promptLogin">使用 Google 登入</button><div id="promptMsg" role="alert"></div>
-    <p class="note">Google 登入只代表帳號登入成功，不代表已驗證大學生身分，教師履歷仍需經平台審核後才會公開。</p></div>`;
+    <p class="note">Google 登入只代表帳號登入成功，不代表已驗證身分，教師所刊登之個人履歷、學歷、經歷、教學專長、證照及其他相關資訊，均由教師自行填寫及提供。</p></div>`;
   $('#promptLogin').onclick=async e=>{
     const b=e.currentTarget;b.disabled=true;b.textContent='前往 Google…';
     try{await Auth.signIn();}
