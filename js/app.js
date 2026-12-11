@@ -538,7 +538,7 @@ async function renderBecome(seq){
   if(seq!==navSeq)return;
   if(me.teacher){location.hash='#dashboard';return;}  // 已有履歷：直接進管理頁
   v.innerHTML='<form class="card form" id="tutorForm" novalidate></form>';
-  const toDash=()=>{location.hash='#dashboard';};
+  const toDash=()=>{location.hash='#dashboard/profile';};  // 剛送出登記：先看自己的履歷與審核狀態
   setupForm($('#tutorForm'),TUTOR_FIELDS,async d=>{
     try{await Store.createTeacher(d);}
     catch(e){
@@ -730,11 +730,11 @@ async function renderDashboard(seq){
   if(seq!==navSeq)return;
   const t=me.teacher;
   if(!t){v.innerHTML='<div class="notice">您還沒有建立教師履歷。</div><p><a class="btn cta" href="#become">建立教師履歷</a></p>';return;}
-  const tab=location.hash.replace(/^#/,'').split('?')[0].split('/')[1]||'profile';
+  const tab=location.hash.replace(/^#/,'').split('?')[0].split('/')[1]||(t.status==='approved'?'applications':'profile');  // 預設：審核通過→我的接單；尚未通過→我的履歷
   let selN=0;  // 被家長選擇的案件數（讓老師登入後一眼看到）
   if(t.status==='approved'){try{selN=(await Store.listMyApplications()).filter(a=>a.selection_state==='selected'&&!a.unlocked_at).length;}catch(e){}}
   if(seq!==navSeq)return;
-  const tabsHTML=`<nav class="tabs" aria-label="教師管理選單">${[['applications','我的接單','#dashboard/applications'],['requests','找學生','#dashboard/requests'],['profile','我的履歷','#dashboard']].map(x=>`<a href="${x[2]}" class="${tab===x[0]?'active':''}"${tab===x[0]?' aria-current="page"':''}>${x[1]}${x[0]==='applications'&&selN?`<span class="count" aria-label="${selN} 筆案件被家長選擇">${selN}</span>`:''}</a>`).join('')}</nav>`;
+  const tabsHTML=`<nav class="tabs" aria-label="教師管理選單">${[['applications','我的接單','#dashboard/applications'],['requests','找學生','#dashboard/requests'],['profile','我的履歷','#dashboard/profile']].map(x=>`<a href="${x[2]}" class="${tab===x[0]?'active':''}"${tab===x[0]?' aria-current="page"':''}>${x[1]}${x[0]==='applications'&&selN?`<span class="count" aria-label="${selN} 筆案件被家長選擇">${selN}</span>`:''}</a>`).join('')}</nav>`;
   if(tab==='requests'){v.innerHTML=tabsHTML+'<div id="tabBody"></div>';renderBoard(t,seq);return;}
   if(tab==='applications'){v.innerHTML=tabsHTML+'<div id="tabBody"></div>';renderMyApps(t,seq);return;}
   const ST={
@@ -990,7 +990,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-11 21:16';
+const APP_VERSION='2026-12-11 21:18';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
