@@ -50,7 +50,7 @@ const friendlyError=e=>/fetch|network|failed|load/i.test((e&&e.message)||'')
 const REVIEW_FIELDS=['name','university','dept','grade','exp','intro','philosophy']; // 修改後需重新審核（由資料庫觸發器實際執行）
 const sameSet=(a,b)=>arr(a).slice().sort().join('\u0001')===arr(b).slice().sort().join('\u0001');
 /* ---------- 教師大頭照：資料庫只存 Storage 路徑，畫面組成公開網址；沒有照片時顯示姓名首字（預設頭像）---------- */
-const AVATAR_BUCKET='teacher-photos',AVATAR_MAX=5*1024*1024,AVATAR_TYPES=['image/jpeg','image/png','image/webp'],AVATAR_SIZE=512;
+const AVATAR_BUCKET='teacher-photos',AVATAR_MAX=2*1024*1024,AVATAR_TYPES=['image/jpeg','image/png','image/webp'],AVATAR_SIZE=512;
 const avatarSrc=path=>{
   if(!/^[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,100}$/.test(path||'')||/\.\./.test(path))return null;
   const base=((window.SUPABASE_CONFIG||{}).url||'').replace(/\/$/,'');
@@ -86,7 +86,7 @@ async function prepareAvatar(file){
 }
 const avatarError=e=>{const m=(e&&e.message)||'';
   if(/ERR_AVATAR_TYPE|mime/i.test(m))return '只能上傳 JPG、PNG 或 WebP 圖片。';
-  if(/ERR_AVATAR_SIZE|size|too large|413/i.test(m))return '圖片太大了，單張最大 5MB。';
+  if(/ERR_AVATAR_SIZE|size|too large|413/i.test(m))return '圖片太大了，單張最大 2MB。';
   if(/ERR_AVATAR_READ/.test(m))return '這張圖片無法讀取，請換一張試試。';
   if(/ERR_AVATAR_PATH|row-level|policy|403|Unauthorized/i.test(m))return '沒有權限修改這張照片，請重新登入後再試。';
   return friendlyError(e);};
@@ -812,7 +812,7 @@ async function renderDashboard(seq){
     <p class="note">修改姓名、學校、科系、身分、家教經驗、自我介紹、教學理念後，需要重新審核，審核期間不會出現在搜尋結果；修改時薪、教學階段、科目與授課地區會立即生效。電話與 Email 不會公開。</p>
     <div class="card avcard" id="avatarCard"><h2>大頭照</h2>
       <div class="avrow"><div id="avPreview">${avatarTag(t,'av lg')}</div>
-        <div><p class="note" style="margin:0 0 8px">支援 JPG、PNG、WebP，單張最大 5MB。上傳前會自動裁成正方形並壓縮。更換照片不需要重新審核。</p>
+        <div><p class="note" style="margin:0 0 8px">支援 JPG、PNG、WebP，單張最大 2MB。上傳前會自動裁成正方形並壓縮。更換照片不需要重新審核。</p>
         <div class="row" id="avBtns">${t.status==='suspended'?'':`<label class="btn cta" for="avFile">${t.avatar_url?'更換照片':'上傳照片'}</label>${t.avatar_url?'<button type="button" class="btn ghost" id="avDel">刪除照片</button>':''}`}</div>
         <div class="row" id="avConfirm" hidden><button type="button" class="btn cta" id="avSave">使用這張照片</button><button type="button" class="btn ghost" id="avCancel">取消</button></div>
         <input type="file" id="avFile" accept="image/jpeg,image/png,image/webp" hidden></div></div>
@@ -1090,7 +1090,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-11 21:46';
+const APP_VERSION='2026-12-11 21:48';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

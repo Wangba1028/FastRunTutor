@@ -4,10 +4,10 @@
 -- 1. 新欄位
 alter table public.teachers add column if not exists avatar_url text;
 
--- 2. Bucket：已存在則只更新設定（公開讀取、JPG/PNG/WebP、單張 5MB）
+-- 2. Bucket：已存在則只更新設定（公開讀取、JPG/PNG/WebP、單張 2MB）
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('teacher-photos', 'teacher-photos', true, 5242880, array['image/jpeg','image/png','image/webp'])
-on conflict (id) do update set public = true, file_size_limit = 5242880,
+values ('teacher-photos', 'teacher-photos', true, 2097152, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do update set public = true, file_size_limit = 2097152,
   allowed_mime_types = array['image/jpeg','image/png','image/webp'];
 
 -- 3. Storage 權限：任何人可讀；登入者只能在「自己的使用者ID/」資料夾新增、修改、刪除
