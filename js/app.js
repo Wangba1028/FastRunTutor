@@ -900,14 +900,6 @@ async function renderTeacher(id){
   $('#contactBtn').onclick=()=>{$('#contactMsg').innerHTML='<p class="notice">聯絡功能尚未開放。之後會提供安全的聯絡方式，老師的電話與 Email 不會公開顯示。</p>';};
   renderReviewBox(t);
 }
-let deptFilled=false;
-function fillDeptList(all){
-  if(deptFilled||!all.length)return;deptFilled=true;
-  { // 科系：一般下拉選單（選項來自目前老師資料）；選項沒變就不重建，避免打斷操作
-    const sel=$('#filterForm').elements.dept,list=[...new Set(all.map(t=>t.dept).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
-    if(sel.dataset.sig!==list.join('|')){const cur=sel.value;sel.innerHTML='<option value="">不限</option>'+list.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');sel.dataset.sig=list.join('|');sel.value=cur;if(sel.value!==cur)sel.value='';}
-  }
-}
 async function runSearch(){
   const f=$('#filterForm'),g=n=>f.elements[n].value.trim();
   $$('#levelBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('level'))));
@@ -917,12 +909,11 @@ async function runSearch(){
   let all;
   try{all=await Store.listTeachers();}
   catch(e){cnt.textContent='';box.innerHTML=errorHTML(e);return;}
-  fillDeptList(all);
   const note=$('#searchNote');note.hidden=!all.some(t=>t.is_demo);
   let list=all.filter(t=>
     (!g('level')||t.levels.includes(g('level')))&&(!g('subject')||t.subjects.includes(g('subject')))&&
     (!g('district')||t.districts.includes(g('district')))&&(!g('university')||t.university===g('university'))&&
-    (!g('dept')||t.dept.includes(g('dept')))&&(!g('grade')||t.grade===g('grade'))&&
+    (!g('grade')||t.grade===g('grade'))&&
     (!g('min')||t.rate>=+g('min'))&&(!g('max')||t.rate<=+g('max')));
   const s=g('sort');list.sort((a,b)=>s==='rateAsc'?a.rate-b.rate:s==='rateDesc'?b.rate-a.rate:avg(b)-avg(a));
   cnt.textContent=`共找到 ${list.length} 位老師（${CITY.name}）`;
