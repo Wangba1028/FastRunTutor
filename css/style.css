@@ -79,3 +79,9 @@ small.note{display:block;margin-top:2px;font-weight:400}
 .appl.picked{border-color:#9AD4B1;background:#F2FBF6}
 .applhead{display:flex;gap:12px;align-items:center}.applname{font-weight:700}
 .selbanner{margin:6px 0}
+
+.contactbox{margin:8px 0;padding:12px;border:1px solid #9AD4B1;border-radius:12px;background:#F2FBF6}
+.stats{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.stats li{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);display:flex;flex-direction:column;gap:2px}
+.stats span{font-size:.85rem;color:var(--muted,#555)}.stats strong{font-size:1.25rem}
+.hist{margin:6px 0 0;padding-left:18px}
