@@ -546,7 +546,7 @@ function setupForm(form,fields,submit,label,done,opts){
 const cardHTML=t=>{
   // 精簡卡片：大頭照＋評分最顯眼；階段、科目數、地區縮成一行，整張卡片可點
   const lv=['國小','國中','高中'].filter(x=>t.subjects.some(s=>String(s).startsWith(x)));
-  const dist=t.districts.length>=12?'台北市全區':t.districts.length>1?t.districts[0]+` 等 ${t.districts.length} 區`:t.districts.join('、');
+  const dist=t.districts.length>=12?'全台北':t.districts.length>1?t.districts[0]+` 等 ${t.districts.length} 區`:t.districts.join('、');
   const n=t.reviews.length;
   const rating=n?`<span class="tcstar">★ ${avg(t).toFixed(1)}</span><span class="tcrev">${n} 則評價</span>`:'<span class="tcnone">尚無評價</span>';
   return `<a class="card tc" href="#teacher/${t.id}" aria-label="查看 ${esc(t.name)} 的介紹">
@@ -1328,7 +1328,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-13 00:09';
+const APP_VERSION='2026-12-13 00:10';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
