@@ -1089,7 +1089,7 @@ function setupContact(t){
       return;}
     box.innerHTML=`<div class="invitebox"><p style="margin:0 0 6px"><strong>要用哪一筆需求邀請「${esc(t.name)}」？</strong></p>
       ${reqs.map((r,i)=>`<label class="invpick"><input type="radio" name="invReq" value="${Number(r.id)}"${i?'':' checked'}> ${esc(r.level)}／${esc(subjLabel(r.subject))}｜${esc(r.district)}｜${Number(r.budget)} 元／時</label>`).join('')}
-      <p class="note" style="margin:6px 0">邀請後就等於選擇這位老師；同一筆需求原本選擇的老師會被取消。老師解鎖後才能看到您的聯絡資料。</p>
+      <p class="note" style="margin:6px 0">邀請後就等於選擇這位老師；同一筆需求原本選擇的老師會被取消。</p>
       <button type="button" class="btn cta sm" id="sendInvite">送出邀請</button> <a class="btn ghost sm" href="#request/new" id="inviteNewReq">用新需求邀請</a><div id="inviteMsg" role="status"></div></div>`;
     $('#inviteNewReq').onclick=()=>{pendingInvite={tid:Number(t.id),name:t.name};};
     $('#sendInvite').onclick=async e=>{
