@@ -918,13 +918,11 @@ function applicantsHTML(r,list,sels,failed){
     const tid=Number(a.teacher_id),isSel=!!active&&Number(active.teacher_id)===tid;
     let action='';
     if(open){
-      if(!active)action=`<button class="btn cta" type="button" data-act="select" data-tid="${tid}" data-tname="${esc(a.name)}">選擇這位老師</button>`;
-      else if(isSel)action=`<span class="badge approved">已選擇</span> <button class="btn ghost" type="button" data-act="cancelsel" data-unl="${activeUnl?1:0}">取消選擇</button>`;
-      else action=`<span class="note">目前未選擇</span> <button class="btn ghost" type="button" data-act="change" data-tid="${tid}" data-tname="${esc(a.name)}" data-unl="${activeUnl?1:0}">改選這位老師</button>`;
+      if(!active)action=`<button class="btn cta sm" type="button" data-act="select" data-tid="${tid}" data-tname="${esc(a.name)}">選擇</button>`;
+      else if(isSel)action=`<button class="btn ghost sm" type="button" data-act="cancelsel" data-unl="${activeUnl?1:0}">取消</button>`;
+      else action=`<button class="btn ghost sm" type="button" data-act="change" data-tid="${tid}" data-tname="${esc(a.name)}" data-unl="${activeUnl?1:0}">改選</button>`;
     }
-    return `<li class="appl${isSel?' picked':''}"><div class="applhead">${avatarHTML(a)}<div><a class="applname" href="#teacher/${tid}">${esc(a.name)}</a>　<span class="star">${esc(ratingText(a))}</span>${a.unlocked?' <span class="badge approved">已取得您的聯絡資料</span>':''}<br><span class="note">${esc(a.university)}／${esc(a.dept)}（${esc(a.grade)}）｜${Number(a.rate)} 元／小時</span></div></div>
-      <p class="note" style="margin:4px 0 0">教學科目：${arr(a.subjects).map(esc).join('、')||'未填寫'}</p><p class="note" style="margin:2px 0 0">教學經驗：${esc(expText(a))}</p>
-      <div class="row" style="margin-top:6px;align-items:center"><a class="btn ghost" href="#teacher/${tid}">查看完整履歷</a>${action}</div></li>`;}).join('')}</ul><p class="note" style="margin:2px 0 0">只有被您選擇、且確認解鎖的老師，才能看到您留下的聯絡資料；其他老師看不到。老師解鎖後，已取得的資料無法收回。</p>`;
+    return `<li class="appl${isSel?' picked':''}">${avatarHTML(a)}<div class="applinfo"><div class="appltop"><a class="applname" href="#teacher/${tid}">${esc(a.name)} ›</a> <span class="star">${Number(a.review_count)>0?`★ ${Number(a.rating).toFixed(1)}（${Number(a.review_count)}）`:'尚無評價'}</span></div><div class="applmeta">${esc(a.university)}｜${Number(a.rate)} 元／時</div>${isSel?'<span class="badge approved">已選擇</span> ':''}${a.unlocked?'<span class="badge approved">已取得聯絡資料</span>':''}</div><div class="applact">${action}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></div></li>`;}).join('')}</ul><p class="note" style="margin:2px 0 0">只有被您選擇、且確認解鎖的老師，才能看到您留下的聯絡資料；其他老師看不到。老師解鎖後，已取得的資料無法收回。</p>`;
 }
 let lastReqMsg=null;
 async function loadMyRequests(seq){

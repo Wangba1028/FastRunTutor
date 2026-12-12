@@ -79,7 +79,14 @@ small.note{display:block;margin-top:2px;font-weight:400}
 .tabs .count{display:inline-block;margin-left:6px;min-width:1.4em;padding:0 6px;border-radius:999px;background:var(--orange);color:#fff;font-size:.8rem;text-align:center}
 .avs{flex:none;width:56px;height:56px;border-radius:50%;object-fit:cover}
 .applicants{list-style:none;padding:0}
-.appl{border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0;background:var(--bg)}
+.appl{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0;background:var(--bg)}
+.appl .av{flex:none;width:40px;height:40px;font-size:1rem}
+.applinfo{flex:1;min-width:0;line-height:1.35}
+.appltop{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.appltop .star{font-size:.85rem}
+.applmeta{font-size:.85rem;color:var(--muted,#555);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.applinfo .badge{margin-top:2px;font-size:.75rem}
+.applact{flex:none;display:flex;flex-direction:column;gap:4px;align-items:stretch}
+.btn.sm{padding:4px 12px;font-size:.85rem;border-width:1.5px}.applact .badge{text-align:center}
 .appl.picked{border-color:#9AD4B1;background:#F2FBF6}
 .applhead{display:flex;gap:12px;align-items:center}.applname{font-weight:700}
 .selbanner{margin:6px 0}
