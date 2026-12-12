@@ -421,7 +421,10 @@ const Validate={
     fields.forEach(f=>{
       const box=$(`[data-f="${f.name}"]`,form);let msg='';
       let val;
-      if(f.type==='checks'){val=$$(`input[name="${f.name}"]:checked`,form);if(!val.length)msg=`請至少選擇一項${f.label}`;}
+      if(f.type==='checks'){val=$$(`input[name="${f.name}"]:checked`,form);if(!val.length)msg=f.name==='levels'?'請至少選擇一個教授階段':`請至少選擇一項${f.label}`;
+        else if(f.name==='subjects'&&form.querySelector('input[name="levels"]')){   // 有勾的階段，每個至少勾一科
+          const miss=$$('input[name="levels"]:checked',form).map(i=>i.value).filter(l=>!val.some(x=>x.value.startsWith(l)));
+          if(miss.length)msg=`${miss.join('、')}至少勾選一科，或取消勾選「${miss.join('、')}」`;}}
       else if(f.type==='agree'){val=form.elements[f.name].checked;if(f.required&&!val)msg='請勾選同意後才能送出';}
       else{const el=form.elements[f.name];val=(el.value||'').trim();
         const req=f.required||(f.requiredIf&&form.elements[f.requiredIf.name].value===f.requiredIf.value);
@@ -503,6 +506,7 @@ function collect(form,fields){
   const d={};
   fields.forEach(f=>{
     if(f.type==='checks')d[f.name]=$$(`input[name="${f.name}"]:checked`,form).map(i=>i.value);
+    if(f.name==='subjects'&&form.querySelector('input[name="levels"]')){const lv=$$('input[name="levels"]:checked',form).map(i=>i.value);d.subjects=d.subjects.filter(x=>lv.some(l=>x.startsWith(l)));}
     else if(f.type==='agree')d[f.name]=form.elements[f.name].checked;
     else{const v=(form.elements[f.name].value||'').trim();d[f.name]=f.type==='number'?(v===''?null:Number(v)):v;}
   });
@@ -519,12 +523,31 @@ function fillForm(form,fields,values){
 }
 // opts：demo（預設 true，顯示展示模式提示）、values（預填）、disabled（唯讀）
 // submit(data) 回傳 {saved,message,after} 或 {cancelled:true}；丟出錯誤時顯示友善訊息
+// 階段與科目連動：取消階段→該階段科目全部取消（同一次編輯內重新勾回會還原）；勾科目→自動勾該階段
+function linkLevels(form){
+  if(!form.querySelector('input[name="levels"]')||!form.querySelector('input[name="subjects"]'))return;
+  const memo={},subs=l=>$$('input[name="subjects"]',form).filter(i=>i.value.startsWith(l));
+  // 舊資料若有「科目有勾、階段沒勾」，載入時把階段補勾，讓畫面一致
+  $$('input[name="levels"]',form).forEach(lv=>{if(!lv.checked&&subs(lv.value).some(x=>x.checked))lv.checked=true;});
+  form.addEventListener('change',e=>{
+    const i=e.target;if(!i||i.type!=='checkbox')return;
+    if(i.name==='levels'){
+      const l=i.value;
+      if(!i.checked){memo[l]=subs(l).filter(x=>x.checked).map(x=>x.value);subs(l).forEach(x=>{x.checked=false;});}
+      else if(memo[l]&&!subs(l).some(x=>x.checked))subs(l).forEach(x=>{x.checked=memo[l].includes(x.value);});
+    }else if(i.name==='subjects'&&i.checked){
+      const lv=$$('input[name="levels"]',form).find(x=>i.value.startsWith(x.value));
+      if(lv&&!lv.checked){lv.checked=true;delete memo[lv.value];}
+    }
+  });
+}
 function setupForm(form,fields,submit,label,done,opts){
   opts=opts||{};
   const notice=opts.demo===false?'':'<div class="notice">展示模式：目前尚未串接資料庫，送出後資料不會被儲存。</div>';
   const trap=opts.honeypot?'<div style="position:absolute;left:-9999px" aria-hidden="true"><label>請勿填寫<input name="website" tabindex="-1" autocomplete="off"></label></div>':'';
   form.innerHTML=fields.map(field).join('')+trap+notice+`<button class="btn cta" type="submit">${label}</button><div id="${form.id}Msg" role="status" aria-live="polite"></div>`;
   if(opts.values)fillForm(form,fields,opts.values);
+  linkLevels(form);
   if(opts.disabled)$$('input,select,textarea,button',form).forEach(el=>{el.disabled=true;});
   form.addEventListener('submit',async e=>{
     e.preventDefault();const msg=$(`#${form.id}Msg`),btn=$('button[type=submit]',form);
@@ -1328,7 +1351,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-13 00:10';
+const APP_VERSION='2026-12-13 00:24';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
