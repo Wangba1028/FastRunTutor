@@ -849,8 +849,7 @@ async function renderDashboard(seq){
     suspended:['已停權','suspended','您的帳號已被停權，目前無法修改資料。如有疑問請聯絡平台管理者。']
   }[t.status]||[t.status,'pending',''];
   const p=me.private;
-  const selTop=selN?`<div class="ok" role="status">有 ${selN} 筆需求的家長選擇了您，<a href="#dashboard/applications">到「我的接單」解鎖家長聯絡資料</a>。</div>`:'';
-  v.innerHTML=`${tabsHTML}<h2>我的履歷</h2>${selTop}${flash?`<div class="ok" role="status">${esc(flash)}</div>`:''}
+  v.innerHTML=`${tabsHTML}<h2>我的履歷</h2>${flash?`<div class="ok" role="status">${esc(flash)}</div>`:''}
     <div class="card"><h2>審核狀態　<span class="badge ${ST[1]}">${esc(ST[0])}</span></h2><p>${esc(ST[2])}</p>
     ${t.status==='approved'?`<a class="btn ghost" href="#teacher/${t.id}">查看我的公開頁面</a>`:''}</div>
     <p class="note">修改姓名、學校、科系、身分、家教經驗、自我介紹、教學理念後，需要重新審核，審核期間不會出現在搜尋結果；修改時薪、教學階段、科目與授課地區會立即生效。電話與 Email 不會公開。</p>
@@ -1136,7 +1135,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-12 18:29';
+const APP_VERSION='2026-12-12 19:31';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
