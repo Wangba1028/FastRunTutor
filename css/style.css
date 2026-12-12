@@ -128,3 +128,18 @@ small.note{display:block;margin-top:2px;font-weight:400}
 .admreason-title{font-weight:700}
 .admlog{margin-top:8px}
 .admmeta{flex:1;min-width:0;font-weight:600}
+/* 找家教精簡卡片：照片＋評分優先 */
+a.card.tc{flex-direction:row;align-items:center;gap:14px;padding:14px;text-decoration:none;color:inherit;transition:box-shadow .15s,border-color .15s}
+a.card.tc:hover,a.card.tc:focus-visible{border-color:var(--blue);box-shadow:0 4px 14px rgba(29,78,216,.12)}
+.tc .tcav{flex:none;width:76px;height:76px;font-size:1.8rem;object-fit:cover}
+.tcbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tchead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tchead h3{margin:0;font-size:1.1rem}
+.tcrate{display:flex;align-items:baseline;gap:6px;margin:1px 0 2px}
+.tcstar{color:#C27700;font-weight:800;font-size:1.15rem}
+.tcrev{font-size:.82rem;color:var(--mute)}
+.tcnone{font-size:.85rem;color:var(--mute)}
+.tc p.tcline{font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcprice{flex:none;text-align:right;line-height:1.1}
+.tcprice strong{display:block;font-size:1.25rem;color:var(--ink)}
+.tcprice span{font-size:.75rem;color:var(--mute)}
