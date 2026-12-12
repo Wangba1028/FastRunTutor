@@ -884,7 +884,7 @@ async function renderRequest(seq,arg){
   if(!Auth.user){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div id="reqLogin"></div>';renderLoginPrompt($('#reqLogin'),'發布家教需求前，請先使用 Google 帳號登入。');return;}
   v.innerHTML=`${reqFlash?`<div class="ok" role="status">${esc(reqFlash)}</div>`:''}
     ${parentTabsHTML(reqTab)}
-    <div data-rpane="mine"${reqTab==='mine'?'':' hidden'}><div id="myRequests">${loadingHTML}</div></div>
+    <div data-rpane="mine"${reqTab==='mine'?'':' hidden'}><h2>我的發布</h2><p class="note">這裡列出您發布過的家教需求與目前狀態。通過審核的老師表達接單意願後，會顯示在該需求下方；您可以查看老師的公開履歷，並選擇一位希望洽談的老師。只有被您選擇的老師可以解鎖您的聯絡資料，其他老師看不到（家長完全免費）。需要新的家教，請按「發布新需求」。</p><div id="myRequests">${loadingHTML}</div></div>
     <div data-rpane="new"${reqTab==='new'?'':' hidden'}>${intro}<form class="card form" id="requestForm" novalidate></form></div>`;
   reqFlash='';
   setupForm($('#requestForm'),reqFields(),async d=>{
@@ -1093,7 +1093,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-12 13:37';
+const APP_VERSION='2026-12-12 13:40';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
