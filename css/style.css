@@ -73,8 +73,8 @@ small.note{display:block;margin-top:2px;font-weight:400}
 .agree{display:flex;gap:10px;align-items:flex-start;font-weight:500;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px}
 .agree input{width:auto;margin-top:6px;flex:none}
 .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
-.tabs a{padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;font-weight:600}
-.tabs a.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.tabs a,.tabs button{font:inherit;cursor:pointer;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;font-weight:600}
+.tabs a.active,.tabs button.active{background:var(--blue);border-color:var(--blue);color:#fff}
 .applicants{margin:4px 0 0;padding-left:18px}.applicants li{margin:2px 0;overflow-wrap:anywhere}
 .tabs .count{display:inline-block;margin-left:6px;min-width:1.4em;padding:0 6px;border-radius:999px;background:var(--orange);color:#fff;font-size:.8rem;text-align:center}
 .avs{flex:none;width:56px;height:56px;border-radius:50%;object-fit:cover}

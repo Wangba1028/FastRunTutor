@@ -870,7 +870,7 @@ function setupAvatarCard(t){
   };};
   bindDel();
 }
-let reqFlash='';
+let reqFlash='',reqTab='mine';
 const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
 async function renderRequest(seq){
   const v=$('#requestView');if(!v)return;
@@ -880,14 +880,24 @@ async function renderRequest(seq){
   await Auth.whenReady;if(seq!==navSeq)return;
   if(!Auth.user){v.innerHTML=intro+'<div id="reqLogin"></div>';renderLoginPrompt($('#reqLogin'),'發布家教需求前，請先使用 Google 帳號登入。');return;}
   v.innerHTML=`${reqFlash?`<div class="ok" role="status">${esc(reqFlash)}</div>`:''}
-    <h2>我發布的需求</h2><div id="myRequests">${loadingHTML}</div>
-    <div style="margin-top:28px">${intro}</div>
-    <form class="card form" id="requestForm" novalidate></form>`;
+    <nav class="tabs" role="tablist" aria-label="家教需求選單">
+      <button type="button" role="tab" data-rtab="mine">我發布的需求</button>
+      <button type="button" role="tab" data-rtab="new">發布新需求</button>
+    </nav>
+    <div data-rpane="mine"><div id="myRequests">${loadingHTML}</div></div>
+    <div data-rpane="new" hidden>${intro}<form class="card form" id="requestForm" novalidate></form></div>`;
   reqFlash='';
+  { // 分頁按鈕：我發布的需求／發布新需求
+    const show=t=>{reqTab=t;
+      v.querySelectorAll('[data-rtab]').forEach(b=>{const on=b.dataset.rtab===t;b.classList.toggle('active',on);b.setAttribute('aria-selected',on);});
+      v.querySelectorAll('[data-rpane]').forEach(x=>x.hidden=x.dataset.rpane!==t);};
+    v.querySelectorAll('[data-rtab]').forEach(b=>b.onclick=()=>show(b.dataset.rtab));
+    show(reqTab);
+  }
   setupForm($('#requestForm'),reqFields(),async d=>{
     await Store.submitRequest(d);
     const msg='需求已發布！您的聯絡資料不會公開。目前尚未開放老師取得聯絡資料，開放前不會有老師聯絡您。';
-    return {saved:true,message:msg,after:()=>{reqFlash=msg;renderRequest(++navSeq);}};
+    return {saved:true,message:msg,after:()=>{reqFlash=msg;reqTab='mine';renderRequest(++navSeq);}};
   },'發布需求','',{demo:false,values:{startMode:'盡快開始',maxT:'3',email:Auth.user.email||'',parent:Auth.displayName()}});
   { // 科目跟著學生年級變動
     const rf=$('#requestForm');
@@ -929,7 +939,7 @@ async function loadMyRequests(seq){
   let list;
   try{list=await Store.listMyRequests();}catch(e){if(seq===navSeq&&$('#myRequests'))$('#myRequests').innerHTML=errorHTML(e);return;}
   if(seq!==navSeq||!$('#myRequests'))return;
-  if(!list.length){$('#myRequests').innerHTML='<p class="note">您還沒有發布過需求。</p>';return;}
+  if(!list.length){$('#myRequests').innerHTML='<p class="note">您還沒有發布過需求。</p><button type="button" class="btn cta" id="goNewReq">發布新需求</button>';$('#goNewReq').onclick=()=>{const b=document.querySelector('[data-rtab="new"]');if(b)b.click();};return;}
   let apps=[],sels=[],appsErr=false;
   try{[apps,sels]=await Promise.all([Store.listApplicants(),Store.listSelections()]);}catch(e){appsErr=true;}
   if(seq!==navSeq||!$('#myRequests'))return;
@@ -1090,7 +1100,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-12 07:55';
+const APP_VERSION='2026-12-12 08:29';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
