@@ -102,6 +102,9 @@ function diffTeacher(t,d){
 function friendlyWriteError(e){
   const code=e&&e.code,m=(e&&e.message)||'';
   if(/ERR_AUTH/.test(m))return '請先使用 Google 登入。';
+  if(/ERR_INVITE_WAIT/.test(m))return '這筆需求已選擇一位老師，對方還在 3 天的回覆期內；請等老師解鎖、婉拒或超過 3 天後再改邀。';
+  if(/ERR_INVITE_LIMIT/.test(m))return '24 小時內最多邀請 5 次，請稍後再試。';
+  if(/ERR_DEMO_TEACHER/.test(m))return '示範老師不開放聯絡。';
   if(/ERR_CONSENT/.test(m))return '請勾選同意聯絡資料提供的說明。';
   if(/ERR_DATE/.test(m))return '開始日期不正確，需在今天起 180 天內。';
   if(/ERR_RATE/.test(m))return '請稍候一分鐘再發布下一筆需求。';
@@ -242,6 +245,7 @@ const Store={
     return arr(data);
   },
   // 選擇、改選、取消：只能透過資料庫函式（只有需求發布者可以；被選的老師必須是有效接單且已審核）
+  async inviteTeacher(requestId,teacherId){const {error}=await DB.rpc('invite_teacher',{p_request_id:requestId,p_teacher_id:teacherId});if(error)throw error;},
   async selectTeacher(requestId,teacherId){const {error}=await DB.rpc('select_teacher',{p_request_id:requestId,p_teacher_id:teacherId});if(error)throw error;},
   async changeSelection(requestId,teacherId){const {error}=await DB.rpc('change_selection',{p_request_id:requestId,p_teacher_id:teacherId});if(error)throw error;},
   async cancelSelection(requestId){const {error}=await DB.rpc('cancel_selection',{p_request_id:requestId});if(error)throw error;},
@@ -722,6 +726,7 @@ async function renderMyApps(t,seq,opt={}){
   };
   const G=[['todo','待解鎖'],['unl','已解鎖'],['wait','等待家長'],['done','已結束']];
   const by={todo:[],unl:[],wait:[],done:[]};list.forEach(a=>by[grp(a)].push(a));
+  by.todo.sort((x,y)=>(y.source==='parent_invite')-(x.source==='parent_invite'));
   by.unl.sort((x,y)=>String(y.unlocked_at).localeCompare(String(x.unlocked_at)));
   if(lastAppMsg){const hit=list.find(a=>Number(a.request_id)===Number(lastAppMsg.id));if(hit)appTab=grp(hit);}
   if(!appTab||!by[appTab])appTab=(G.find(([k])=>by[k].length)||G[0])[0];
@@ -730,12 +735,12 @@ async function renderMyApps(t,seq,opt={}){
   // 待解鎖：科目地區 → 來源 → 解鎖 → 需求細節
   const todoCard=a=>{
     const btn=fee?`<button class="btn cta sm" type="button" data-act="unlock" data-fee="${Number(fee.fee)}">解鎖 ${esc(ntd(fee.fee))}</button>`:'<span class="note">費用載入失敗</span>';
-    return `<div class="unlrow todorow" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><span class="unlsub"><span class="srctag">您接的公告</span> 家長已選擇您</span></div>${btn}</div>
+    return `<div class="unlrow todorow" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><span class="unlsub">${a.source==='parent_invite'?'<span class="srctag inv">家長主動邀請</span> 家長邀請您':'<span class="srctag">您接的公告</span> 家長已選擇您'}</span></div>${btn}</div>
       <details><summary class="todomore">詳細內容</summary>
       <p class="note" style="margin:4px 0 0">預算 ${Number(a.budget)} 元／時｜${esc(a.mode)}｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
       ${a.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
       <p class="note" style="margin:2px 0 0">尚未正式成立家教合作，解鎖後才能取得家長的聯絡資料。</p>
-      ${a.application_status==='active'?'<div class="row" style="margin-top:6px"><button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button></div>':''}</details>
+      ${a.application_status==='active'?`<div class="row" style="margin-top:6px"><button class="btn ghost sm" type="button" data-act="withdraw">${a.source==='parent_invite'?'婉拒邀請':'取消接單'}</button></div>`:''}</details>
       <div class="rmsg" role="status"></div></div>`;};
   // 已解鎖：精簡一列，點開才看到聯絡資料
   const unlRow=a=>{
@@ -755,7 +760,7 @@ async function renderMyApps(t,seq,opt={}){
       <p class="note" style="margin:4px 0 0">這些聯絡資料僅限用於與這筆需求相關的聯絡，請勿轉傳、公開或用於其他用途。</p>
       <div class="rmsg" role="status"></div></details>`;};
   // 等待家長／已結束：同樣用可展開的精簡列
-  const endWhy=a=>a.application_status!=='active'?'您已取消接單':a.selection_state==='other_selected'?'家長已選擇其他老師':a.selection_state==='cancelled'?'家長已取消選擇':a.request_status==='hidden'?'需求已被下架':a.request_status==='closed'?'家長已關閉需求':'已結束';
+  const endWhy=a=>a.application_status!=='active'?(a.source==='parent_invite'?'您已婉拒邀請':'您已取消接單'):a.selection_state==='other_selected'?'家長已選擇其他老師':a.selection_state==='cancelled'?'家長已取消選擇':a.request_status==='hidden'?'需求已被下架':a.request_status==='closed'?'家長已關閉需求':'已結束';
   const smallRow=a=>{
     const wait=appTab==='wait',active=a.application_status==='active';
     return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}｜${Number(a.budget)} 元／時</span><span class="unlsub">接單於 ${esc(dateText(a.applied_at))}${wait?'':`｜<span class="warn">${esc(endWhy(a))}</span>`}</span></summary>
@@ -783,7 +788,8 @@ async function renderMyApps(t,seq,opt={}){
       }catch(e){lastAppMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
       renderMyApps(t,navSeq);return;
     }
-    if(!await askConfirm('確定要取消對這筆需求的接單意願嗎？'))return;
+    {const ap=(appCache&&appCache.list||[]).find(x=>Number(x.request_id)===id);
+    if(!await askConfirm(ap&&ap.source==='parent_invite'?'確定要婉拒這位家長的邀請嗎？婉拒後家長可以改邀其他老師。':'確定要取消對這筆需求的接單意願嗎？'))return;}
     b.disabled=true;
     try{await Store.withdrawApplication(id);renderMyApps(t,navSeq);}
     catch(e){b.disabled=false;msg.innerHTML=`<p class="err">${esc(friendlyWriteError(e))}</p>`;}
@@ -918,7 +924,7 @@ function setupAvatarCard(t){
   };};
   bindDel();
 }
-let reqFlash='',reqTab='mine';
+let reqFlash='',reqTab='mine',pendingInvite=null;  // pendingInvite：從老師頁按「聯絡老師」但還沒有需求時，發布後自動邀請
 // 「我有家教需求」底下的三顆分頁按鈕：我發布的需求／找家教／發布新需求
 const parentTabsHTML=cur=>`<nav class="tabs" aria-label="家教需求選單">${[['mine','我的發布','#request'],['search','找家教','#search'],['new','發布新需求','#request/new']].map(x=>`<a href="${x[2]}" class="${cur===x[0]?'active':''}"${cur===x[0]?' aria-current="page"':''}>${x[1]}</a>`).join('')}</nav>`;
 const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
@@ -933,11 +939,15 @@ async function renderRequest(seq,arg){
   v.innerHTML=`${reqFlash?`<div class="ok" role="status">${esc(reqFlash)}</div>`:''}
     ${parentTabsHTML(reqTab)}
     <div data-rpane="mine"${reqTab==='mine'?'':' hidden'}><h2>我的發布</h2><p class="note">這裡列出您發布過的家教需求與目前狀態。通過審核的老師表達接單意願後，會顯示在該需求下方；您可以查看老師的公開履歷，並選擇一位希望洽談的老師。只有被您選擇的老師可以解鎖您的聯絡資料，其他老師看不到（家長完全免費）。需要新的家教，請按「發布新需求」。</p><div id="myRequests">${loadingHTML}</div></div>
-    <div data-rpane="new"${reqTab==='new'?'':' hidden'}>${intro}<form class="card form" id="requestForm" novalidate></form></div>`;
+    <div data-rpane="new"${reqTab==='new'?'':' hidden'}>${pendingInvite?`<div class="ok invitebar" role="status">發布這筆需求後，會自動邀請「${esc(pendingInvite.name)}」。<button type="button" class="btn ghost sm" id="dropInvite">不邀請了</button></div>`:''}${intro}<form class="card form" id="requestForm" novalidate></form></div>`;
   reqFlash='';
+  if($('#dropInvite'))$('#dropInvite').onclick=()=>{pendingInvite=null;$('.invitebar').remove();};
   setupForm($('#requestForm'),reqFields(),async d=>{
-    await Store.submitRequest(d);
-    const msg='需求已發布！您的聯絡資料不會公開。目前尚未開放老師取得聯絡資料，開放前不會有老師聯絡您。';
+    const rid=await Store.submitRequest(d);
+    let msg='需求已發布！您的聯絡資料不會公開，只有您選擇的老師可以解鎖。';
+    if(pendingInvite&&rid){const pi=pendingInvite;pendingInvite=null;
+      try{await Store.inviteTeacher(Number(rid),pi.tid);msg=`需求已發布，並已邀請「${pi.name}」。老師登入後會看到邀請，解鎖後就能和您聯絡。`;}
+      catch(e){msg='需求已發布，但邀請老師失敗：'+friendlyWriteError(e);}}
     return {saved:true,message:msg,after:()=>{reqFlash=msg;if(location.hash==='#request')renderRequest(++navSeq);else location.hash='#request';}};
   },'發布需求','',{demo:false,values:{startMode:'盡快開始',maxT:'3',email:Auth.user.email||'',parent:Auth.displayName()}});
   { // 科目跟著學生年級變動
@@ -959,7 +969,7 @@ function applicantsHTML(r,list,sels,failed){
   const activeUnl=!!(activeApp&&activeApp.unlocked);
   if(active)head=`<div class="ok selbanner" role="status">已選擇老師：${esc(active.teacher_name)}</div><p class="note" style="margin:4px 0 0">${activeUnl?'這位老師已解鎖並取得您留下的聯絡資料，之後取消選擇也無法收回。':'目前尚未正式成立家教合作。被您選擇的老師可以申請解鎖並取得您留下的聯絡資料（家長完全免費）；其他老師看不到。'}</p>`;
   else if(sels[0]&&['teacher_withdrew','teacher_unavailable'].includes(sels[0].cancel_reason))
-    head=`<p class="notice" style="margin:6px 0">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'已取消接單':'目前無法被選擇'}，請重新選擇。</p>`;
+    head=`<p class="notice" style="margin:6px 0">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'已取消接單或婉拒邀請':'目前無法被選擇'}，請重新選擇。</p>`;
   if(!list.length)return head+'<p class="note" style="margin:6px 0 0">目前還沒有老師表達接單意願。</p>';
   const open=r.status==='open';
   return head+`<p style="margin:8px 0 2px"><strong>已有 ${list.length} 位老師表達接單意願</strong></p><ul class="applicants">${list.map(a=>{
@@ -970,7 +980,7 @@ function applicantsHTML(r,list,sels,failed){
       else if(isSel)action=`<button class="btn ghost sm" type="button" data-act="cancelsel" data-unl="${activeUnl?1:0}">取消</button>`;
       else action=`<button class="btn ghost sm" type="button" data-act="change" data-tid="${tid}" data-tname="${esc(a.name)}" data-unl="${activeUnl?1:0}">改選</button>`;
     }
-    return `<li class="appl${isSel?' picked':''}">${avatarHTML(a)}<div class="applinfo"><div class="appltop"><a class="applname" href="#teacher/${tid}">${esc(a.name)} ›</a> <span class="star">${Number(a.review_count)>0?`★ ${Number(a.rating).toFixed(1)}（${Number(a.review_count)}）`:'尚無評價'}</span></div><div class="applmeta">${esc(a.university)}｜${Number(a.rate)} 元／時</div>${isSel?'<span class="badge approved">已選擇</span> ':''}${a.unlocked?'<span class="badge approved">已取得聯絡資料</span>':''}</div><div class="applact">${action}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></div></li>`;}).join('')}</ul><p class="note" style="margin:2px 0 0">只有被您選擇、且確認解鎖的老師，才能看到您留下的聯絡資料；其他老師看不到。老師解鎖後，已取得的資料無法收回。</p>`;
+    return `<li class="appl${isSel?' picked':''}">${avatarHTML(a)}<div class="applinfo"><div class="appltop"><a class="applname" href="#teacher/${tid}">${esc(a.name)} ›</a> ${a.source==='parent_invite'?'<span class="srctag inv">您邀請的</span> ':''}<span class="star">${Number(a.review_count)>0?`★ ${Number(a.rating).toFixed(1)}（${Number(a.review_count)}）`:'尚無評價'}</span></div><div class="applmeta">${esc(a.university)}｜${Number(a.rate)} 元／時</div>${isSel?'<span class="badge approved">已選擇</span> ':''}${a.unlocked?'<span class="badge approved">已取得聯絡資料</span>':''}</div><div class="applact">${action}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></div></li>`;}).join('')}</ul><p class="note" style="margin:2px 0 0">只有被您選擇、且確認解鎖的老師，才能看到您留下的聯絡資料；其他老師看不到。老師解鎖後，已取得的資料無法收回。</p>`;
 }
 let lastReqMsg=null;
 async function loadMyRequests(seq){
@@ -1053,6 +1063,38 @@ async function renderReviewBox(t){
     return {saved:true,message:'謝謝您的評價！',after:()=>renderTeacher(t.id)};
   },'送出評價','',{demo:false});
 }
+/* ---------- 聯絡老師＝家長主動邀請：選一筆開放中的需求送出邀請；沒有需求就先發布 ---------- */
+function setupContact(t){
+  const btn=$('#contactBtn');if(!btn)return;
+  btn.onclick=async()=>{
+    const box=$('#contactMsg');
+    if(!DB){box.innerHTML='<p class="notice">目前無法連線到資料庫，請稍後再試。</p>';return;}
+    btn.disabled=true;box.innerHTML=loadingHTML;
+    await Auth.whenReady;
+    if(!Auth.user){btn.disabled=false;renderLoginPrompt(box,'聯絡老師前，請先使用 Google 登入（家長完全免費）。');return;}
+    let reqs;
+    try{reqs=(await Store.listMyRequests()).filter(r=>r.status==='open');}catch(e){btn.disabled=false;box.innerHTML=errorHTML(e);return;}
+    btn.disabled=false;
+    if(!reqs.length){
+      box.innerHTML=`<div class="invitebox"><p style="margin:0 0 8px">您還沒有開放中的家教需求。先發布一筆需求（免費），發布後會自動邀請「${esc(t.name)}」。</p><button type="button" class="btn cta sm" id="goInviteNew">發布需求並邀請</button></div>`;
+      $('#goInviteNew').onclick=()=>{pendingInvite={tid:Number(t.id),name:t.name};location.hash='#request/new';};
+      return;}
+    box.innerHTML=`<div class="invitebox"><p style="margin:0 0 6px"><strong>要用哪一筆需求邀請「${esc(t.name)}」？</strong></p>
+      ${reqs.map((r,i)=>`<label class="invpick"><input type="radio" name="invReq" value="${Number(r.id)}"${i?'':' checked'}> ${esc(r.level)}／${esc(subjLabel(r.subject))}｜${esc(r.district)}｜${Number(r.budget)} 元／時</label>`).join('')}
+      <p class="note" style="margin:6px 0">邀請後就等於選擇這位老師；同一筆需求原本選擇的老師會被取消。老師解鎖後才能看到您的聯絡資料。</p>
+      <button type="button" class="btn cta sm" id="sendInvite">送出邀請</button> <a class="btn ghost sm" href="#request/new" id="inviteNewReq">用新需求邀請</a><div id="inviteMsg" role="status"></div></div>`;
+    $('#inviteNewReq').onclick=()=>{pendingInvite={tid:Number(t.id),name:t.name};};
+    $('#sendInvite').onclick=async e=>{
+      const b=e.currentTarget,rid=Number((box.querySelector('input[name=invReq]:checked')||{}).value);
+      if(!rid)return;
+      if(!await askConfirm(`確定要邀請「${t.name}」嗎？\n\n• 邀請後就等於選擇這位老師，這筆需求原本選擇的老師會被取消。\n• 老師解鎖後，可以取得您在需求裡留下的姓名、電話、Email 與 LINE ID（家長完全免費）。\n• 老師 3 天內沒有回應或婉拒，您可以改邀其他老師。`))return;
+      b.disabled=true;
+      try{await Store.inviteTeacher(rid,Number(t.id));
+        box.innerHTML=`<p class="ok">已邀請「${esc(t.name)}」。老師登入後會看到邀請，解鎖後就會和您聯絡。您可以在 <a href="#request">我的發布</a> 查看狀態。</p>`;}
+      catch(err){b.disabled=false;$('#inviteMsg').innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;}
+    };
+  };
+}
 async function renderTeacher(id){
   const v=$('#teacherView');v.innerHTML=loadingHTML;
   let t;
@@ -1067,10 +1109,10 @@ async function renderTeacher(id){
   <h2 style="margin-top:20px">基本資料</h2><div class="bars"><b>性別</b><span>${esc(t.gender)}</span><b>就讀／畢業大學</b><span>${esc(t.university)}</span><b>科系</b><span>${esc(t.dept)}</span><b>身分</b><span>${esc(t.grade)}</span><b>教學經驗</b><span>${esc(t.exp)}</span><b>教學科目</b><span>${t.subjects.map(esc).join('、')}</span><b>教學對象</b><span>${t.levels.join('、')}</span><b>可授課行政區</b><span>${t.districts.map(esc).join('、')}</span><b>鐘點費</b><span>${t.rate} 元／小時</span></div>
   <h2 style="margin-top:20px">自我介紹</h2><p>${esc(t.intro)}</p><h2>教學理念</h2><p>${esc(t.philosophy)}</p>
   <h2>學生公開評價</h2>${t.reviews.length?'':'<p class="note">目前還沒有評價。</p>'}${t.reviews.map(r=>`<div class="rev"><b>${esc(r.from)}　★ ${r.overall}</b><div class="bars">${keys.map(k=>`<span>${k}</span><span>${r.scores[k]} / 5</span>`).join('')}</div><p>${esc(r.text)}</p></div>`).join('')}</div>
-  <aside class="card"><h2>聯絡老師</h2><p class="note">教師與家長自行聯絡，協調上課時間、地點與費用。平台不代收學費。</p>
-  <button class="btn cta" id="contactBtn" type="button">聯絡老師</button><div id="contactMsg" role="status" aria-live="polite"></div>
+  <aside class="card"><h2>聯絡老師</h2><p class="note">按「聯絡老師」並選擇您的家教需求，老師就會收到邀請。老師解鎖後，會用您在需求裡留下的方式聯絡您（家長完全免費）；老師的電話與 Email 不會公開。平台不代收學費。</p>
+  ${t.is_demo?'<p class="notice">示範老師不開放聯絡。</p>':'<button class="btn cta" id="contactBtn" type="button">聯絡老師</button>'}<div id="contactMsg" role="status" aria-live="polite"></div>
   <hr><h2>評價這位老師</h2><div id="reviewBox" data-tid="${t.id}"></div></aside></div>`;
-  $('#contactBtn').onclick=()=>{$('#contactMsg').innerHTML='<p class="notice">聯絡功能尚未開放。之後會提供安全的聯絡方式，老師的電話與 Email 不會公開顯示。</p>';};
+  setupContact(t);
   renderReviewBox(t);
 }
 async function runSearch(){
@@ -1140,7 +1182,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-12 20:04';
+const APP_VERSION='2026-12-12 20:55';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
