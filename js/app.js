@@ -750,11 +750,20 @@ async function renderMyApps(t,seq){
       ${gone?'<p class="note" style="margin:2px 0 0">您解鎖時取得的聯絡資料授權仍保留，但請先確認家長仍有意願再聯絡。</p>':''}
       <p class="note" style="margin:4px 0 0">這些聯絡資料僅限用於與這筆需求相關的聯絡，請勿轉傳、公開或用於其他用途。</p>
       <div class="rmsg" role="status"></div></details>`;};
-  const hint={todo:'家長已選擇您，解鎖後才能取得家長的聯絡資料。',unl:'點一下案件即可看到家長聯絡資料；電話、LINE、Email 可直接點開聯絡。',wait:'您已表達接單意願，正在等家長選擇。',done:'已關閉、家長選擇其他老師、取消選擇或您取消接單的案件。'};
+  // 等待家長／已結束：同樣用可展開的精簡列
+  const endWhy=a=>a.application_status!=='active'?'您已取消接單':a.selection_state==='other_selected'?'家長已選擇其他老師':a.selection_state==='cancelled'?'家長已取消選擇':a.request_status==='hidden'?'需求已被下架':a.request_status==='closed'?'家長已關閉需求':'已結束';
+  const smallRow=a=>{
+    const wait=appTab==='wait',active=a.application_status==='active';
+    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}｜${Number(a.budget)} 元／時</span><span class="unlsub">接單於 ${esc(dateText(a.applied_at))}${wait?'':`｜<span class="warn">${esc(endWhy(a))}</span>`}</span></summary>
+      <p class="note" style="margin:4px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}</p>
+      ${a.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
+      ${wait&&active?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button></div>':''}
+      <div class="rmsg" role="status"></div></details>`;};
+  const hint={todo:'家長已選擇您，解鎖後才能取得家長的聯絡資料。',unl:'點一下案件即可看到家長聯絡資料；電話、LINE、Email 可直接點開聯絡。',wait:'您已表達接單意願，正在等家長選擇。點一下案件可看詳細內容或取消接單。',done:'已關閉、家長選擇其他老師、取消選擇或您取消接單的案件。'};
   const empty={todo:'目前沒有待解鎖的案件。',unl:'您還沒有解鎖過案件。',wait:'目前沒有等待中的案件。',done:'目前沒有已結束的案件。'};
   const cur=by[appTab];
   $('#tabBody').innerHTML=`<div class="tabs subtabs" role="tablist">${G.map(([k,n])=>`<button type="button" role="tab" data-atab="${k}" class="${k===appTab?'active':''}" aria-selected="${k===appTab}">${n}${by[k].length?`<span class="count"${k==='todo'?'':' style="background:#94a3b8"'}>${by[k].length}</span>`:''}</button>`).join('')}</div>
-    <p class="note">${hint[appTab]}</p>${cur.length?cur.map(appTab==='unl'?unlRow:fullCard).join(''):`<p class="note">${empty[appTab]}</p>`}`;
+    <p class="note">${hint[appTab]}</p>${cur.length?cur.map(appTab==='unl'?unlRow:appTab==='todo'?fullCard:smallRow).join(''):`<p class="note">${empty[appTab]}</p>`}`;
   $$('#tabBody [data-atab]').forEach(b=>{b.onclick=()=>{appTab=b.dataset.atab;renderMyApps(t,navSeq);};});
   if(lastAppMsg){const d=$(`#tabBody details[data-rid="${lastAppMsg.id}"]`);if(d)d.open=true;const c=$(`#tabBody [data-rid="${lastAppMsg.id}"] .rmsg`);if(c)c.innerHTML=lastAppMsg.html;lastAppMsg=null;}
   $$('#tabBody [data-act]').forEach(b=>{b.onclick=async()=>{
@@ -1127,7 +1136,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-12 17:58';
+const APP_VERSION='2026-12-12 18:03';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
