@@ -725,18 +725,14 @@ async function renderMyApps(t,seq){
   const telUrl=p=>'tel:'+String(p).replace(/[^\d+]/g,'');
   // 待解鎖：科目地區 → 來源 → 解鎖 → 需求細節
   const todoCard=a=>{
-    const selAt=a.selected_at||a.selection_at||a.selection_created_at;
-    const btn=fee?`<p style="margin:8px 0 4px">解鎖費用：<strong>${esc(ntd(fee.fee))}</strong></p><button class="btn cta" type="button" data-act="unlock" data-fee="${Number(fee.fee)}">解鎖家長聯絡資料</button>`
-      :'<p class="notice" style="margin:6px 0">目前無法取得解鎖費用，請重新整理頁面。</p>';
-    return `<article class="card" style="margin-bottom:12px" data-rid="${Number(a.request_id)}">
-      <h3 style="margin:0 0 6px">${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}</h3>
-      <div class="srcflow"><span class="srctag">您接的公告</span><span>您於 ${esc(dateText(a.applied_at))} 接單</span><span class="arr">→</span><strong>家長${selAt?`於 ${esc(dateText(selAt))} `:'已'}選擇您</strong></div>
-      <p class="note" style="margin:6px 0 0">目前尚未正式成立家教合作，解鎖後才能取得家長的聯絡資料。</p>
-      ${btn}
-      <p class="note" style="margin:10px 0 0">${esc(a.mode)}｜預算 ${Number(a.budget)} 元／小時｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}</p>
+    const btn=fee?`<button class="btn cta sm" type="button" data-act="unlock" data-fee="${Number(fee.fee)}">解鎖 ${esc(ntd(fee.fee))}</button>`:'<span class="note">費用載入失敗</span>';
+    return `<div class="unlrow todorow" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><span class="unlsub"><span class="srctag">您接的公告</span> 家長已選擇您</span></div>${btn}</div>
+      <details><summary class="todomore">詳細內容</summary>
+      <p class="note" style="margin:4px 0 0">預算 ${Number(a.budget)} 元／時｜${esc(a.mode)}｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
       ${a.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
-      ${a.application_status==='active'?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button></div>':''}
-      <div class="rmsg" role="status"></div></article>`;};
+      <p class="note" style="margin:2px 0 0">尚未正式成立家教合作，解鎖後才能取得家長的聯絡資料。</p>
+      ${a.application_status==='active'?'<div class="row" style="margin-top:6px"><button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button></div>':''}</details>
+      <div class="rmsg" role="status"></div></div>`;};
   // 已解鎖：精簡一列，點開才看到聯絡資料
   const unlRow=a=>{
     const u=unlMap[a.request_id],gone=a.selection_state==='cancelled'||a.selection_state==='other_selected';
@@ -763,7 +759,7 @@ async function renderMyApps(t,seq){
       ${a.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
       ${wait&&active?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button></div>':''}
       <div class="rmsg" role="status"></div></details>`;};
-  const hint={todo:'家長已選擇您，解鎖後才能取得家長的聯絡資料。',unl:'點一下案件即可看到家長聯絡資料；電話、LINE、Email 可直接點開聯絡。',wait:'您已表達接單意願，正在等家長選擇。點一下案件可看詳細內容或取消接單。',done:'已關閉、家長選擇其他老師、取消選擇或您取消接單的案件。'};
+  const hint={todo:'家長已選擇您，按「解鎖」取得家長聯絡資料。',unl:'點一下案件即可看到家長聯絡資料；電話、LINE、Email 可直接點開聯絡。',wait:'您已表達接單意願，正在等家長選擇。點一下案件可看詳細內容或取消接單。',done:'已關閉、家長選擇其他老師、取消選擇或您取消接單的案件。'};
   const empty={todo:'目前沒有待解鎖的案件。',unl:'您還沒有解鎖過案件。',wait:'目前沒有等待中的案件。',done:'目前沒有已結束的案件。'};
   const cur=by[appTab];
   $('#tabBody').innerHTML=`<div class="tabs subtabs" role="tablist">${G.map(([k,n])=>`<button type="button" role="tab" data-atab="${k}" class="${k===appTab?'active':''}" aria-selected="${k===appTab}">${n}${by[k].length?`<span class="count"${k==='todo'?'':' style="background:#94a3b8"'}>${by[k].length}</span>`:''}</button>`).join('')}</div>
@@ -1140,7 +1136,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-12 18:26';
+const APP_VERSION='2026-12-12 18:29';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
