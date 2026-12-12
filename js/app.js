@@ -872,12 +872,12 @@ function setupAvatarCard(t){
 }
 let reqFlash='',reqTab='mine';
 // 「我有家教需求」底下的三顆分頁按鈕：我發布的需求／找家教／發布新需求
-const parentTabsHTML=cur=>`<nav class="tabs" aria-label="家教需求選單">${[['mine','我發布的需求','#request'],['search','找家教','#search'],['new','發布新需求','#request/new']].map(x=>`<a href="${x[2]}" class="${cur===x[0]?'active':''}"${cur===x[0]?' aria-current="page"':''}>${x[1]}</a>`).join('')}</nav>`;
+const parentTabsHTML=cur=>`<nav class="tabs" aria-label="家教需求選單">${[['mine','我的發布','#request'],['search','找家教','#search'],['new','發布新需求','#request/new']].map(x=>`<a href="${x[2]}" class="${cur===x[0]?'active':''}"${cur===x[0]?' aria-current="page"':''}>${x[1]}</a>`).join('')}</nav>`;
 const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
 async function renderRequest(seq,arg){
   reqTab=arg==='new'?'new':'mine';
   const v=$('#requestView');if(!v)return;
-  const intro=`<h1>家教需求</h1><p class="note">登入 Google 帳號後，可以免費發布家教需求。需求摘要（年級、科目、地區、預算等）只會顯示給通過審核的老師；您的姓名、電話、Email、LINE ID 與其他說明是私人資料，不會公開。通過審核的老師可以看到需求摘要與您的公開說明，並向您表達接單意願，您可以在「我發布的需求」分頁看到這些老師的公開履歷，並從中選擇一位希望洽談的老師；老師只會看到自己是否被選擇，看不到其他老師是誰。只有被您選擇、並在平台確認解鎖的老師，才能看到您留下的聯絡資料（家長完全免費）；沒有被選擇的老師看不到。老師解鎖後，已取得的資料不會因為您之後取消選擇或關閉需求而收回。平台也不保證媒合、不安排上課、不代收學費。</p>`;
+  const intro=`<h1>家教需求</h1><p class="note">登入 Google 帳號後，可以免費發布家教需求。需求摘要（年級、科目、地區、預算等）只會顯示給通過審核的老師；您的姓名、電話、Email、LINE ID 與其他說明是私人資料，不會公開。通過審核的老師可以看到需求摘要與您的公開說明，並向您表達接單意願，您可以在「我的發布」分頁看到這些老師的公開履歷，並從中選擇一位希望洽談的老師；老師只會看到自己是否被選擇，看不到其他老師是誰。只有被您選擇、並在平台確認解鎖的老師，才能看到您留下的聯絡資料（家長完全免費）；沒有被選擇的老師看不到。老師解鎖後，已取得的資料不會因為您之後取消選擇或關閉需求而收回。平台也不保證媒合、不安排上課、不代收學費。</p>`;
   if(!DB){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div class="notice" role="alert">目前無法連線到資料庫，暫時無法發布需求。</div>';return;}
   v.innerHTML=loadingHTML;
   await Auth.whenReady;if(seq!==navSeq)return;
@@ -1093,7 +1093,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-12 08:34';
+const APP_VERSION='2026-12-12 13:33';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
