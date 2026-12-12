@@ -505,8 +505,10 @@ const reqFields=()=>{
 function collect(form,fields){
   const d={};
   fields.forEach(f=>{
-    if(f.type==='checks')d[f.name]=$$(`input[name="${f.name}"]:checked`,form).map(i=>i.value);
-    if(f.name==='subjects'&&form.querySelector('input[name="levels"]')){const lv=$$('input[name="levels"]:checked',form).map(i=>i.value);d.subjects=d.subjects.filter(x=>lv.some(l=>x.startsWith(l)));}
+    if(f.type==='checks'){
+      d[f.name]=$$(`input[name="${f.name}"]:checked`,form).map(i=>i.value);
+      if(f.name==='subjects'&&form.querySelector('input[name="levels"]')){const lv=$$('input[name="levels"]:checked',form).map(i=>i.value);d.subjects=d.subjects.filter(x=>lv.some(l=>x.startsWith(l)));}
+    }
     else if(f.type==='agree')d[f.name]=form.elements[f.name].checked;
     else{const v=(form.elements[f.name].value||'').trim();d[f.name]=f.type==='number'?(v===''?null:Number(v)):v;}
   });
@@ -1351,7 +1353,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-13 00:24';
+const APP_VERSION='2026-12-13 00:35';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
