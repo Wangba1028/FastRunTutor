@@ -278,6 +278,12 @@ const Store={
     if(error)throw error;
     return data;
   },
+  async adminListTeachers(){const {data,error}=await DB.rpc('admin_list_teachers');if(error)throw error;return arr(data);},
+  async adminSetTeacherStatus(id,status,reason){const {data,error}=await DB.rpc('admin_set_teacher_status',{p_teacher_id:id,p_status:status,p_reason:reason||''});if(error)throw error;return data;},
+  async adminTeacherLog(id){
+    const {data,error}=await DB.from('admin_actions').select('action,from_status,to_status,reason,created_at').eq('teacher_id',id).order('created_at',{ascending:false}).limit(20);
+    if(error)throw error;return arr(data);
+  },
   async adminSummary(){const {data,error}=await DB.rpc('admin_unlock_summary');if(error)throw error;return data||{};},
   async listFeeHistory(){
     const {data,error}=await DB.from('unlock_fee_history').select('*').order('changed_at',{ascending:false}).limit(10);
@@ -796,7 +802,18 @@ async function renderMyApps(t,seq,opt={}){
     catch(e){b.disabled=false;msg.innerHTML=`<p class="err">${esc(friendlyWriteError(e))}</p>`;}
   };});
 }
-/* ---------- 管理員後台：媒合收費設定（權限由資料庫的 is_admin() 與 set_unlock_fee 把關，前端只負責畫面）---------- */
+/* ---------- 管理員後台：老師審核／老師管理／收費設定（權限全部由資料庫的 is_admin() 與各函式把關，前端只負責畫面）---------- */
+const ADM_TABS=[['review','老師審核'],['teachers','老師管理'],['fee','收費設定']];
+const ADM_FILTERS=[['all','全部'],['approved','已通過'],['pending','審核中'],['rejected','未通過'],['suspended','已停權']];
+let admFilter='all',admQuery='';
+const ADM_ACT={approve:'通過審核',reject:'退回',suspend:'停權',restore:'恢復'};
+function admError(e){const m=(e&&e.message)||'';
+  if(/ERR_REASON_REQUIRED/.test(m))return '請填寫原因。';
+  if(/ERR_REASON_LONG/.test(m))return '原因最多 200 字。';
+  if(/ERR_BAD_TRANSITION/.test(m))return '這位老師的狀態剛剛已被變更，請重新整理後再試。';
+  if(/ERR_STATUS_BLOCKED/.test(m))return '狀態沒有更新成功（被資料庫規則擋下），請回報給開發者。';
+  if(/ERR_NOT_FOUND/.test(m))return '找不到這位老師，請重新整理頁面。';
+  return friendlyWriteError(e);}
 async function renderAdmin(seq,flashMsg){
   const v=$('#adminView');if(!v)return;
   if(!DB){v.innerHTML='<div class="notice" role="alert">目前無法連線到資料庫。</div>';return;}
@@ -805,12 +822,124 @@ async function renderAdmin(seq,flashMsg){
   if(!Auth.user){renderLoginPrompt(v,'管理員後台需要先使用 Google 登入。');return;}
   const ok=await Store.isAdmin();if(seq!==navSeq)return;
   if(!ok){v.innerHTML='<div class="notice" role="alert">您沒有管理員權限。</div>';return;}
-  let fee,sum,hist;
-  try{[fee,sum,hist]=await Promise.all([Store.getUnlockFee(),Store.adminSummary(),Store.listFeeHistory()]);}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}
+  let tab=location.hash.replace(/^#/,'').split('?')[0].split('/')[1]||'review';
+  if(!ADM_TABS.some(x=>x[0]===tab))tab='review';
+  let list;
+  try{list=await Store.adminListTeachers();}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}
   if(seq!==navSeq)return;
+  const pendingN=list.filter(t=>t.status==='pending').length;
+  v.innerHTML=`<nav class="tabs" aria-label="管理員後台選單">${ADM_TABS.map(([k,n])=>`<a href="#admin/${k}" class="${tab===k?'active':''}"${tab===k?' aria-current="page"':''}>${n}${k==='review'&&pendingN?`<span class="count" aria-label="${pendingN} 位老師待審核">${pendingN}</span>`:''}</a>`).join('')}</nav>
+    ${flashMsg?`<div class="ok" role="status">${esc(flashMsg)}</div>`:''}<div id="admBody"></div>`;
+  if(tab==='fee')return renderAdminFee(seq);
+  renderAdminTeachers(list,tab);
+}
+// 老師一列：精簡顯示，點開看完整履歷、聯絡資料與操作
+function admTeacherRow(t){
+  const st=TSTATUS[t.status]||t.status;
+  const subj=arr(t.subjects).join('、')||'—',dist=arr(t.districts).join('、')||'—';
+  const acts={
+    pending:[['approve','通過','cta'],['reject','退回','ghost']],
+    approved:[['suspend','停權','ghost']],
+    rejected:[['approve','改為通過','cta'],['suspend','停權','ghost']],
+    suspended:[['restore','恢復','cta']]
+  }[t.status]||[];
+  return `<details class="unlrow admrow" data-tid="${Number(t.id)}"><summary><span class="unlmain"><strong>${esc(t.name||'（未填姓名）')}</strong>｜${esc(t.university||'')}${t.dept?' '+esc(t.dept):''} <span class="badge ${esc(t.status)}">${esc(st)}</span>${t.is_demo?' <span class="badge suspended">示範</span>':''}</span>
+      <span class="unlsub">建立於 ${esc(dateText(t.created_at))}｜接單 ${Number(t.apply_count)}｜解鎖 ${Number(t.unlock_count)}${t.searchable===false?'｜不公開':''}</span></summary>
+    <div class="admhead">${avatarTag(t)}<div class="admmeta">${[t.grade,t.gender,Number(t.rate)?Number(t.rate)+' 元／小時':''].filter(Boolean).map(esc).join('｜')||'—'}</div></div>
+    <div class="contactbox" style="margin-top:6px">
+      ${t.phone?`<div class="ctrow"><span>電話</span><a href="${esc('tel:'+String(t.phone).replace(/[^\d+]/g,''))}">${esc(t.phone)}</a></div>`:''}
+      ${t.email?`<div class="ctrow"><span>Email</span><a href="mailto:${esc(t.email)}">${esc(t.email)}</a></div>`:''}
+      ${!t.phone&&!t.email?'<p class="note" style="margin:0">沒有私人聯絡資料。</p>':''}</div>
+    <p class="note" style="margin:8px 0 0"><strong>科目：</strong>${esc(subj)}</p>
+    <p class="note" style="margin:2px 0 0"><strong>地區：</strong>${esc(dist)}</p>
+    ${t.exp?`<p class="note admtext"><strong>經歷：</strong>${esc(t.exp)}</p>`:''}
+    ${t.intro?`<p class="note admtext"><strong>自我介紹：</strong>${esc(t.intro)}</p>`:''}
+    ${t.philosophy?`<p class="note admtext"><strong>教學理念：</strong>${esc(t.philosophy)}</p>`:''}
+    ${t.status==='rejected'&&t.reject_reason?`<p class="warn" style="margin:6px 0 0">退回原因：${esc(t.reject_reason)}</p>`:''}
+    <div class="row" style="margin-top:10px">${acts.map(([a,n,c])=>`<button class="btn ${c} sm" type="button" data-adm="${a}">${n}</button>`).join('')}
+      ${t.status==='approved'?`<a class="btn ghost sm" href="#teacher/${Number(t.id)}">公開頁面</a>`:''}
+      <button class="btn ghost sm" type="button" data-adm="log">操作紀錄</button></div>
+    <form class="admreason" hidden novalidate><label><span class="admreason-title"></span><textarea maxlength="200" rows="3"></textarea></label>
+      <p class="note admreason-hint" style="margin:2px 0 6px"></p>
+      <div class="row"><button class="btn cta sm" type="submit">確認</button><button class="btn ghost sm" type="button" data-adm="cancel">取消</button></div></form>
+    <div class="admlog" hidden></div>
+    <div class="rmsg" role="status"></div></details>`;
+}
+function renderAdminTeachers(list,tab){
+  const body=$('#admBody');if(!body)return;
+  if(tab==='review'){
+    const pend=list.filter(t=>t.status==='pending').sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+    body.innerHTML=`<h2>老師審核</h2><p class="note" style="margin:0 0 10px">新註冊或修改了履歷重點內容的老師會出現在這裡，先送審的排前面。點一下可看完整履歷後再決定通過或退回；退回原因會顯示給老師看。</p>
+      <div id="admList">${pend.length?pend.map(admTeacherRow).join(''):'<div class="card empty"><h3>目前沒有待審核的老師</h3><p>有新的申請時會顯示在這裡。</p></div>'}</div>`;
+  }else{
+    const cnt=k=>k==='all'?list.length:list.filter(t=>t.status===k).length;
+    body.innerHTML=`<h2>老師管理</h2><p class="note" style="margin:0 0 10px">搜尋老師、查看聯絡資料與接單紀錄；可以停權或恢復。</p>
+      <input id="admSearch" type="search" placeholder="搜尋姓名、學校、Email 或電話" value="${esc(admQuery)}" style="width:100%;margin-bottom:10px" aria-label="搜尋老師">
+      <div class="tabs subtabs" role="tablist">${ADM_FILTERS.map(([k,n])=>`<button type="button" role="tab" data-afil="${k}" class="${k===admFilter?'active':''}" aria-selected="${k===admFilter}">${n}<span class="count" style="background:#94a3b8">${cnt(k)}</span></button>`).join('')}</div>
+      <p class="note" id="admCount" role="status" style="margin:6px 0"></p><div id="admList"></div>`;
+    const draw=()=>{
+      const q=admQuery.trim().toLowerCase();
+      const shown=list.filter(t=>(admFilter==='all'||t.status===admFilter)&&(!q||[t.name,t.university,t.dept,t.email,t.phone].some(x=>String(x||'').toLowerCase().includes(q))))
+        .sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
+      $('#admCount').textContent=`共 ${shown.length} 位`;
+      $('#admList').innerHTML=shown.length?shown.map(admTeacherRow).join(''):'<div class="card empty"><h3>沒有符合的老師</h3></div>';
+    };
+    draw();
+    $('#admSearch').oninput=e=>{admQuery=e.target.value;draw();};
+    $$('#admBody [data-afil]').forEach(b=>{b.onclick=()=>{admFilter=b.dataset.afil;$$('#admBody [data-afil]').forEach(x=>{const on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-selected',on);});draw();};});
+  }
+  // 所有按鈕用事件委派（老師管理的清單會重畫）
+  body.onclick=async e=>{
+    const b=e.target.closest('[data-adm]');if(!b)return;
+    const row=b.closest('.admrow'),id=Number(row.dataset.tid),t=list.find(x=>Number(x.id)===id);if(!t)return;
+    const act=b.dataset.adm,msg=$('.rmsg',row),form=$('.admreason',row);
+    msg.innerHTML='';
+    if(act==='cancel'){form.hidden=true;return;}
+    if(act==='log'){
+      const box=$('.admlog',row);
+      if(!box.hidden){box.hidden=true;return;}
+      box.hidden=false;box.innerHTML='<p class="note">載入中…</p>';
+      try{const log=await Store.adminTeacherLog(id);
+        box.innerHTML=log.length?`<ul class="hist">${log.map(x=>`<li>${esc(timeText(x.created_at))}　${esc(ADM_ACT[x.action]||x.action)}${x.reason?'：'+esc(x.reason):''}</li>`).join('')}</ul>`:'<p class="note">還沒有管理操作紀錄。</p>';}
+      catch(err){box.innerHTML=`<p class="err">${esc(friendlyError(err))}</p>`;}
+      return;
+    }
+    if(act==='reject'||act==='suspend'){
+      form.hidden=false;form.dataset.act=act;
+      $('.admreason-title',form).textContent=act==='reject'?'退回原因（必填，會顯示給老師看）':'停權原因（必填，只記錄在後台）';
+      $('.admreason-hint',form).textContent=act==='reject'?'例如：自我介紹內容太少，請補充教學經驗與可教科目的細節。':'停權後老師不會出現在搜尋結果，也不能接單或修改履歷。';
+      $('textarea',form).value='';$('textarea',form).focus();
+      return;
+    }
+    const name=t.name||'這位老師';
+    const q=act==='approve'?`確定讓「${name}」通過審核嗎？\n\n通過後，老師會出現在找家教（若老師有設定公開），並可以開始接單。`:`確定恢復「${name}」嗎？\n\n恢復後狀態會回到「已通過」。`;
+    if(!await askConfirm(q))return;
+    await admApply(b,msg,t,'approved','');
+  };
+  body.onsubmit=async e=>{
+    const form=e.target.closest('.admreason');if(!form)return;e.preventDefault();
+    const row=form.closest('.admrow'),id=Number(row.dataset.tid),t=list.find(x=>Number(x.id)===id),msg=$('.rmsg',row);
+    const why=$('textarea',form).value.trim(),act=form.dataset.act;
+    if(!why){msg.innerHTML='<p class="err">請填寫原因。</p>';return;}
+    if(act==='suspend'&&!await askConfirm(`確定將「${t.name||'這位老師'}」停權嗎？\n\n原因：${why}`))return;
+    await admApply($('button[type=submit]',form),msg,t,act==='reject'?'rejected':'suspended',why);
+  };
+}
+async function admApply(btn,msg,t,status,why){
+  btn.disabled=true;
+  try{await Store.adminSetTeacherStatus(t.id,status,why);Store._cache.p=null;
+    const word={approved:t.status==='suspended'?'已恢復':'已通過審核',rejected:'已退回',suspended:'已停權'}[status];
+    renderAdmin(navSeq,`「${t.name||'老師'}」${word}。`);}
+  catch(e){btn.disabled=false;msg.innerHTML=`<p class="err">${esc(admError(e))}</p>`;}
+}
+async function renderAdminFee(seq){
+  const v=$('#admBody');if(!v)return;
+  v.innerHTML=loadingHTML;
+  let fee,sum,hist;
+  try{[fee,sum,hist]=await Promise.all([Store.getUnlockFee(),Store.adminSummary(),Store.listFeeHistory()]);}catch(e){if(seq===navSeq&&$('#admBody'))v.innerHTML=errorHTML(e);return;}
+  if(seq!==navSeq||!$('#admBody'))return;
   const rate=Number(sum.selections)>0?Math.round(Number(sum.unlocks)/Number(sum.selections)*100)+'%':'—';
-  v.innerHTML=`${flashMsg?`<div class="ok" role="status">${esc(flashMsg)}</div>`:''}
-    <div class="card"><h2>媒合收費設定</h2>
+  v.innerHTML=`<div class="card"><h2>媒合收費設定</h2>
       <p>目前教師解鎖費用：<strong>${esc(ntd(fee.fee))}</strong>（新台幣，固定費用，每位老師每筆需求解鎖一次）</p>
       <form id="feeForm" class="row" style="align-items:flex-end" novalidate>
         <label>新的解鎖費用（NT$，0 到 10000 的整數）<br><input id="feeInput" type="number" inputmode="numeric" min="0" max="10000" step="1" value="${Number(fee.fee)}" required></label>
@@ -1190,7 +1319,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-12 21:03';
+const APP_VERSION='2026-12-12 22:02';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
