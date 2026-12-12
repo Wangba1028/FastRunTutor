@@ -723,15 +723,19 @@ async function renderMyApps(t,seq){
   if(!appTab||!by[appTab])appTab=(G.find(([k])=>by[k].length)||G[0])[0];
   const lineUrl=id=>'https://line.me/ti/p/~'+encodeURIComponent(String(id).trim());
   const telUrl=p=>'tel:'+String(p).replace(/[^\d+]/g,'');
-  const fullCard=a=>{
-    const rs=RS[a.request_status]||[a.request_status,'pending'],active=a.application_status==='active';
+  // 待解鎖：科目地區 → 來源 → 解鎖 → 需求細節
+  const todoCard=a=>{
+    const selAt=a.selected_at||a.selection_at||a.selection_created_at;
+    const btn=fee?`<p style="margin:8px 0 4px">解鎖費用：<strong>${esc(ntd(fee.fee))}</strong></p><button class="btn cta" type="button" data-act="unlock" data-fee="${Number(fee.fee)}">解鎖家長聯絡資料</button>`
+      :'<p class="notice" style="margin:6px 0">目前無法取得解鎖費用，請重新整理頁面。</p>';
     return `<article class="card" style="margin-bottom:12px" data-rid="${Number(a.request_id)}">
-      <h3 style="margin:0 0 4px">${esc(a.level)}／${esc(subjLabel(a.subject))}　<span class="badge ${active?'approved':'suspended'}">${active?'已接單':'已取消接單'}</span></h3>
-      ${unlockHTML(a)}
-      <p style="margin:6px 0 0">${esc(a.district)}｜${esc(a.mode)}｜預算 ${Number(a.budget)} 元／小時｜${esc(a.frequency)}</p>
-      <p class="note" style="margin:0">需求狀態：${esc(rs[0])}｜希望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
-      ${a.public_note?`<p style="margin:6px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
-      ${active&&!a.unlocked_at?'<div class="row" style="margin-top:8px"><button class="btn ghost" type="button" data-act="withdraw">取消接單</button></div>':''}
+      <h3 style="margin:0 0 6px">${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}</h3>
+      <div class="srcflow"><span class="srctag">您接的公告</span><span>您於 ${esc(dateText(a.applied_at))} 接單</span><span class="arr">→</span><strong>家長${selAt?`於 ${esc(dateText(selAt))} `:'已'}選擇您</strong></div>
+      <p class="note" style="margin:6px 0 0">目前尚未正式成立家教合作，解鎖後才能取得家長的聯絡資料。</p>
+      ${btn}
+      <p class="note" style="margin:10px 0 0">${esc(a.mode)}｜預算 ${Number(a.budget)} 元／小時｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}</p>
+      ${a.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
+      ${a.application_status==='active'?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button></div>':''}
       <div class="rmsg" role="status"></div></article>`;};
   // 已解鎖：精簡一列，點開才看到聯絡資料
   const unlRow=a=>{
@@ -763,7 +767,7 @@ async function renderMyApps(t,seq){
   const empty={todo:'目前沒有待解鎖的案件。',unl:'您還沒有解鎖過案件。',wait:'目前沒有等待中的案件。',done:'目前沒有已結束的案件。'};
   const cur=by[appTab];
   $('#tabBody').innerHTML=`<div class="tabs subtabs" role="tablist">${G.map(([k,n])=>`<button type="button" role="tab" data-atab="${k}" class="${k===appTab?'active':''}" aria-selected="${k===appTab}">${n}${by[k].length?`<span class="count"${k==='todo'?'':' style="background:#94a3b8"'}>${by[k].length}</span>`:''}</button>`).join('')}</div>
-    <p class="note">${hint[appTab]}</p>${cur.length?cur.map(appTab==='unl'?unlRow:appTab==='todo'?fullCard:smallRow).join(''):`<p class="note">${empty[appTab]}</p>`}`;
+    <p class="note">${hint[appTab]}</p>${cur.length?cur.map(appTab==='unl'?unlRow:appTab==='todo'?todoCard:smallRow).join(''):`<p class="note">${empty[appTab]}</p>`}`;
   $$('#tabBody [data-atab]').forEach(b=>{b.onclick=()=>{appTab=b.dataset.atab;renderMyApps(t,navSeq);};});
   if(lastAppMsg){const d=$(`#tabBody details[data-rid="${lastAppMsg.id}"]`);if(d)d.open=true;const c=$(`#tabBody [data-rid="${lastAppMsg.id}"] .rmsg`);if(c)c.innerHTML=lastAppMsg.html;lastAppMsg=null;}
   $$('#tabBody [data-act]').forEach(b=>{b.onclick=async()=>{
@@ -1136,7 +1140,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-12 18:03';
+const APP_VERSION='2026-12-12 18:26';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

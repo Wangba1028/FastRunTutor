@@ -114,3 +114,4 @@ small.note{display:block;margin-top:2px;font-weight:400}
 .unlrow>summary::after{content:'展開 ▾';font-size:.8rem;color:var(--blue);align-self:flex-end;margin-top:-1.4em}.unlrow[open]>summary::after{content:'收合 ▴'}
 .unlmain{padding-right:4em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unlsub{font-size:.85rem;color:var(--muted,#555)}.unlsub .warn{color:#9A4A00}
 .unlrow[open]{padding-bottom:10px}.ctrow{display:flex;gap:10px;padding:4px 0}.ctrow span{flex:none;width:3.5em;color:var(--muted,#555)}.ctrow a{font-weight:700;overflow-wrap:anywhere}
+.srcflow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:.9rem;padding:8px 10px;border-radius:10px;background:#F2FBF6;border:1px solid #9AD4B1}.srcflow .arr{color:var(--muted,#555)}.srctag{background:var(--blue);color:#fff;border-radius:999px;padding:1px 10px;font-size:.8rem;font-weight:700}
