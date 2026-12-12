@@ -668,7 +668,7 @@ async function renderBoard(t,seq){
   $('#boardFilter').addEventListener('change',draw);$('#boardFilter').addEventListener('submit',e=>e.preventDefault());
   draw();
 }
-let lastAppMsg=null;
+let lastAppMsg=null,appTab=null;
 const timeText=v=>{try{return new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});}catch(e){return String(v||'').slice(0,16);}};
 const ntd=n=>'NT$'+Number(n);
 async function renderMyApps(t,seq){
@@ -709,9 +709,21 @@ async function renderMyApps(t,seq){
     }
     return selBanner(a);
   };
-  const rank=a=>a.selection_state==='selected'&&!a.unlocked_at?0:(a.unlocked_at?1:2);
-  list=list.slice().sort((x,y)=>rank(x)-rank(y));
-  $('#tabBody').innerHTML=`<p class="note">這裡是您接過的案件。只有家長選擇您之後，才能解鎖家長的聯絡資料；其他案件看不到任何聯絡資料。</p>`+list.map(a=>{
+  // 分組：待解鎖｜已解鎖｜等待家長｜已結束
+  const grp=a=>{
+    if(a.unlocked_at)return 'unl';
+    if(a.selection_state==='selected'&&a.request_status==='open')return 'todo';
+    if(a.application_status==='active'&&a.request_status==='open'&&!['other_selected','cancelled'].includes(a.selection_state))return 'wait';
+    return 'done';
+  };
+  const G=[['todo','待解鎖'],['unl','已解鎖'],['wait','等待家長'],['done','已結束']];
+  const by={todo:[],unl:[],wait:[],done:[]};list.forEach(a=>by[grp(a)].push(a));
+  by.unl.sort((x,y)=>String(y.unlocked_at).localeCompare(String(x.unlocked_at)));
+  if(lastAppMsg){const hit=list.find(a=>Number(a.request_id)===Number(lastAppMsg.id));if(hit)appTab=grp(hit);}
+  if(!appTab||!by[appTab])appTab=(G.find(([k])=>by[k].length)||G[0])[0];
+  const lineUrl=id=>'https://line.me/ti/p/~'+encodeURIComponent(String(id).trim());
+  const telUrl=p=>'tel:'+String(p).replace(/[^\d+]/g,'');
+  const fullCard=a=>{
     const rs=RS[a.request_status]||[a.request_status,'pending'],active=a.application_status==='active';
     return `<article class="card" style="margin-bottom:12px" data-rid="${Number(a.request_id)}">
       <h3 style="margin:0 0 4px">${esc(a.level)}／${esc(subjLabel(a.subject))}　<span class="badge ${active?'approved':'suspended'}">${active?'已接單':'已取消接單'}</span></h3>
@@ -720,8 +732,31 @@ async function renderMyApps(t,seq){
       <p class="note" style="margin:0">需求狀態：${esc(rs[0])}｜希望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
       ${a.public_note?`<p style="margin:6px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
       ${active&&!a.unlocked_at?'<div class="row" style="margin-top:8px"><button class="btn ghost" type="button" data-act="withdraw">取消接單</button></div>':''}
-      <div class="rmsg" role="status"></div></article>`;}).join('');
-  if(lastAppMsg){const c=$(`#tabBody [data-rid="${lastAppMsg.id}"] .rmsg`);if(c)c.innerHTML=lastAppMsg.html;lastAppMsg=null;}
+      <div class="rmsg" role="status"></div></article>`;};
+  // 已解鎖：精簡一列，點開才看到聯絡資料
+  const unlRow=a=>{
+    const u=unlMap[a.request_id],gone=a.selection_state==='cancelled'||a.selection_state==='other_selected';
+    const who=u&&u.parent_name?esc(u.parent_name):'家長';
+    const body=u?`<div class="contactbox" style="margin-top:6px">
+        <div class="ctrow"><span>電話</span><a href="${esc(telUrl(u.phone))}">${esc(u.phone)}</a></div>
+        ${u.line_id?`<div class="ctrow"><span>LINE</span><a href="${esc(lineUrl(u.line_id))}" target="_blank" rel="noopener">${esc(u.line_id)}</a></div>`:''}
+        <div class="ctrow"><span>Email</span><a href="mailto:${esc(u.email)}">${esc(u.email)}</a></div>
+        ${u.parent_note?`<p style="margin:4px 0 0">家長備註：${esc(u.parent_note)}</p>`:''}</div>`
+      :`<p class="notice" style="margin:6px 0">${unlErr?'聯絡資料暫時無法載入，請重新整理頁面。':'聯絡資料目前無法顯示（需求可能已被管理者下架）。'}</p>`;
+    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}｜${who}</span><span class="unlsub">解鎖於 ${esc(dateText(a.unlocked_at))}${gone?'｜<span class="warn">家長已取消選擇或改選</span>':''}</span></summary>
+      ${body}
+      <p class="note" style="margin:6px 0 0">${esc(a.mode)}｜預算 ${Number(a.budget)} 元／小時｜${esc(a.frequency)}｜解鎖費用 ${esc(ntd(a.unlock_fee))}</p>
+      ${a.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
+      ${gone?'<p class="note" style="margin:2px 0 0">您解鎖時取得的聯絡資料授權仍保留，但請先確認家長仍有意願再聯絡。</p>':''}
+      <p class="note" style="margin:4px 0 0">這些聯絡資料僅限用於與這筆需求相關的聯絡，請勿轉傳、公開或用於其他用途。</p>
+      <div class="rmsg" role="status"></div></details>`;};
+  const hint={todo:'家長已選擇您，解鎖後才能取得家長的聯絡資料。',unl:'點一下案件即可看到家長聯絡資料；電話、LINE、Email 可直接點開聯絡。',wait:'您已表達接單意願，正在等家長選擇。',done:'已關閉、家長選擇其他老師、取消選擇或您取消接單的案件。'};
+  const empty={todo:'目前沒有待解鎖的案件。',unl:'您還沒有解鎖過案件。',wait:'目前沒有等待中的案件。',done:'目前沒有已結束的案件。'};
+  const cur=by[appTab];
+  $('#tabBody').innerHTML=`<div class="tabs subtabs" role="tablist">${G.map(([k,n])=>`<button type="button" role="tab" data-atab="${k}" class="${k===appTab?'active':''}" aria-selected="${k===appTab}">${n}${by[k].length?`<span class="count"${k==='todo'?'':' style="background:#94a3b8"'}>${by[k].length}</span>`:''}</button>`).join('')}</div>
+    <p class="note">${hint[appTab]}</p>${cur.length?cur.map(appTab==='unl'?unlRow:fullCard).join(''):`<p class="note">${empty[appTab]}</p>`}`;
+  $$('#tabBody [data-atab]').forEach(b=>{b.onclick=()=>{appTab=b.dataset.atab;renderMyApps(t,navSeq);};});
+  if(lastAppMsg){const d=$(`#tabBody details[data-rid="${lastAppMsg.id}"]`);if(d)d.open=true;const c=$(`#tabBody [data-rid="${lastAppMsg.id}"] .rmsg`);if(c)c.innerHTML=lastAppMsg.html;lastAppMsg=null;}
   $$('#tabBody [data-act]').forEach(b=>{b.onclick=async()=>{
     const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card);
     if(b.dataset.act==='unlock'){
@@ -1092,7 +1127,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-12 17:50';
+const APP_VERSION='2026-12-12 17:58';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
