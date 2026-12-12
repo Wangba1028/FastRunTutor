@@ -42,7 +42,7 @@ const arr=v=>Array.isArray(v)?v:[];
 const normalizeTeacher=r=>({
   id:Number(r.id),name:r.name||'',gender:r.gender||'',university:r.university||'',dept:r.dept||'',grade:r.grade||'',
   exp:r.exp||'',intro:r.intro||'',philosophy:r.philosophy||'',rate:Number(r.rate)||0,photo_url:r.photo_url||null,avatar_url:r.avatar_url||null,
-  levels:arr(r.levels),subjects:arr(r.subjects),districts:arr(r.districts),is_demo:!!r.is_demo,
+  levels:arr(r.levels),subjects:arr(r.subjects),districts:arr(r.districts),is_demo:!!r.is_demo,searchable:r.searchable!==false,
   reviews:arr(r.reviews).map(x=>({from:x.from||'家長／學生',scores:x.scores||{},overall:Number(x.overall)||0,text:x.text||''}))
 });
 const friendlyError=e=>/fetch|network|failed|load/i.test((e&&e.message)||'')
@@ -105,6 +105,7 @@ function friendlyWriteError(e){
   if(/ERR_INVITE_WAIT/.test(m))return '這筆需求已選擇一位老師，對方還在 3 天的回覆期內；請等老師解鎖、婉拒或超過 3 天後再改邀。';
   if(/ERR_INVITE_LIMIT/.test(m))return '24 小時內最多邀請 5 次，請稍後再試。';
   if(/ERR_DEMO_TEACHER/.test(m))return '示範老師不開放聯絡。';
+  if(/ERR_TEACHER_HIDDEN/.test(m))return '這位老師目前不開放邀請。';
   if(/ERR_CONSENT/.test(m))return '請勾選同意聯絡資料提供的說明。';
   if(/ERR_DATE/.test(m))return '開始日期不正確，需在今天起 180 天內。';
   if(/ERR_RATE/.test(m))return '請稍候一分鐘再發布下一筆需求。';
@@ -145,7 +146,7 @@ const Store={
     c.p=(async()=>{
       const {data,error}=await DB.from('teachers_public').select('*').order('id');
       if(error)throw error;
-      return arr(data).map(normalizeTeacher);
+      return arr(data).map(normalizeTeacher).filter(t=>t.searchable);  // 不公開的老師不出現在找家教
     })();
     c.p.catch(()=>{c.p=null;});
     return c.p;
@@ -855,14 +856,16 @@ async function renderDashboard(seq){
   if(tab==='applications'){v.innerHTML=tabsHTML+'<h2>我的接單</h2><div id="tabBody"></div>';renderMyApps(t,seq,{list:myApps||undefined});return;}
   const ST={
     pending:['審核中','pending','您的履歷正在等待平台審核。審核通過後才會出現在家長的搜尋結果。'],
-    approved:['已通過','approved','您的履歷已公開，家長可以在搜尋中找到您。'],
+    approved:['已通過','approved',t.searchable?'您的履歷已公開，家長可以在搜尋中找到您。':'您的履歷已通過審核，目前設定為不公開，家長在「找家教」搜尋不到您。'],
     rejected:['未通過','rejected','審核未通過。'+(t.reject_reason?'原因：'+t.reject_reason+'。':'')+'修改履歷內容後會自動重新送審。'],
     suspended:['已停權','suspended','您的帳號已被停權，目前無法修改資料。如有疑問請聯絡平台管理者。']
   }[t.status]||[t.status,'pending',''];
   const p=me.private;
   v.innerHTML=`${tabsHTML}<h2>我的履歷</h2>${flash?`<div class="ok" role="status">${esc(flash)}</div>`:''}
     <div class="card"><h2>審核狀態　<span class="badge ${ST[1]}">${esc(ST[0])}</span></h2><p>${esc(ST[2])}</p>
-    ${t.status==='approved'?`<a class="btn ghost" href="#teacher/${t.id}">查看我的公開頁面</a>`:''}</div>
+    ${t.status==='approved'&&t.searchable?`<a class="btn ghost" href="#teacher/${t.id}">查看我的公開頁面</a>`:''}</div>
+    ${t.status==='suspended'?'':`<div class="card" id="searchCard"><h2>搜尋設定</h2><label class="agree"><input type="checkbox" id="searchToggle"${t.searchable?' checked':''}> <span>在「找家教」公開我的履歷，讓家長可以搜尋並邀請我</span></label>
+      <p class="note" style="margin:6px 0 0">關閉後：家長搜尋不到您，也無法主動邀請您；您仍然可以在「找學生」接單，被您接單的家長看得到您的履歷。切換不需要重新審核，立即生效。</p><div id="searchMsg" role="status"></div></div>`}
     <p class="note">修改姓名、學校、科系、身分、家教經驗、自我介紹、教學理念後，需要重新審核，審核期間不會出現在搜尋結果；修改時薪、教學階段、科目與授課地區會立即生效。電話與 Email 不會公開。</p>
     <div class="card avcard" id="avatarCard"><h2>大頭照</h2>
       <div class="avrow"><div id="avPreview">${avatarTag(t,'av lg')}</div>
@@ -875,6 +878,11 @@ async function renderDashboard(seq){
     <form class="card form" id="dashForm" novalidate></form>
     <div class="row"><button class="btn ghost" type="button" id="dashLogout">登出</button></div><div id="dashLogoutMsg" role="status"></div>`;
   flash='';
+  if($('#searchToggle'))$('#searchToggle').onchange=async e=>{
+    const cb=e.currentTarget,on=cb.checked;cb.disabled=true;
+    try{await Store.updateMyTeacher(t.id,{searchable:on});Store._cache.p=null;flash=on?'已公開您的履歷，家長可以搜尋到您。':'已設定為不公開，家長在「找家教」搜尋不到您。';renderDashboard(++navSeq);}
+    catch(err){cb.checked=!on;cb.disabled=false;$('#searchMsg').innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;}
+  };
   setupForm($('#dashForm'),TUTOR_FIELDS,async d=>{
     const ch=diffTeacher(t,d),pc=!p||d.email!==p.email||d.phone!==p.phone;
     if(!Object.keys(ch).length&&!pc)return {saved:true,message:'沒有任何變更。'};
@@ -1182,7 +1190,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-12 20:55';
+const APP_VERSION='2026-12-12 21:03';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
