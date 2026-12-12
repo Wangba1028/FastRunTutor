@@ -9,7 +9,7 @@
 <meta property="og:description" content="找到適合你的大學生家教。服務台北市 12 個行政區，創始會員招募中，教師註冊、履歷刊登、家長搜尋及基本媒合現階段皆不收費。">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#1F5FD6">
-<link rel="stylesheet" href="css/style.css?v=202612120829">
+<link rel="stylesheet" href="css/style.css?v=202612120834">
 </head>
 <body>
 <a class="skip" href="#main">跳到主要內容</a>
@@ -17,7 +17,7 @@
   <a class="logo" href="#home" aria-label="快跑家教 首頁"><span class="logo-mark">跑</span>快跑家教<small>FastRunTutor</small></a>
   <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="navLinks">選單</button>
   <nav id="navLinks" class="links" aria-label="主要導覽">
-    <a href="#home" data-nav="home">首頁</a><a href="#search" data-nav="search">找家教</a>
+    <a href="#home" data-nav="home">首頁</a>
     <a href="#request" data-nav="request">我有家教需求</a><a href="#become" data-nav="become">我要當家教</a>
     <a href="#about" data-nav="about">關於我們</a><a id="navAdmin" href="#admin" data-nav="admin" hidden>管理員後台</a><a class="btn ghost" id="navLogin" href="#login" data-nav="login">登入／註冊</a>
   </nav>
@@ -55,7 +55,7 @@
 </section>
 
 <section data-page="search" hidden><div class="wrap sect">
-  <h1>找家教</h1><p class="note" id="searchNote" hidden><span class="tag demo">示範資料</span> 部分老師為虛構的示範資料，已標示「示範資料」，並非真實教師。</p>
+  <div id="parentTabs"></div><h1>找家教</h1><p class="note" id="searchNote" hidden><span class="tag demo">示範資料</span> 部分老師為虛構的示範資料，已標示「示範資料」，並非真實教師。</p>
   <div class="layout"><form class="card filters" id="filterForm" aria-label="篩選條件">
     <fieldset><legend>學生就讀階段</legend><input type="hidden" name="level" value=""><div class="segbtns" id="levelBtns" role="group" aria-label="學生就讀階段"></div></fieldset>
     <fieldset><legend>教學科目</legend><input type="hidden" name="core" value=""><div class="segbtns" id="coreBtns" role="group" aria-label="常用科目"></div><select name="subject" aria-label="其他科目"></select></fieldset>
@@ -116,5 +116,5 @@
 <script src="data/regions.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="js/supabase-config.js"></script>
-<script src="js/app.js?v=202612120829"></script>
+<script src="js/app.js?v=202612120834"></script>
 </body></html>

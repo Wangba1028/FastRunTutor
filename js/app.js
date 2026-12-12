@@ -871,33 +871,26 @@ function setupAvatarCard(t){
   bindDel();
 }
 let reqFlash='',reqTab='mine';
+// 「我有家教需求」底下的三顆分頁按鈕：我發布的需求／找家教／發布新需求
+const parentTabsHTML=cur=>`<nav class="tabs" aria-label="家教需求選單">${[['mine','我發布的需求','#request'],['search','找家教','#search'],['new','發布新需求','#request/new']].map(x=>`<a href="${x[2]}" class="${cur===x[0]?'active':''}"${cur===x[0]?' aria-current="page"':''}>${x[1]}</a>`).join('')}</nav>`;
 const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
-async function renderRequest(seq){
+async function renderRequest(seq,arg){
+  reqTab=arg==='new'?'new':'mine';
   const v=$('#requestView');if(!v)return;
-  const intro=`<h1>家教需求</h1><p class="note">登入 Google 帳號後，可以免費發布家教需求。需求摘要（年級、科目、地區、預算等）只會顯示給通過審核的老師；您的姓名、電話、Email、LINE ID 與其他說明是私人資料，不會公開。通過審核的老師可以看到需求摘要與您的公開說明，並向您表達接單意願，您可以在下方「我發布的需求」看到這些老師的公開履歷，並從中選擇一位希望洽談的老師；老師只會看到自己是否被選擇，看不到其他老師是誰。只有被您選擇、並在平台確認解鎖的老師，才能看到您留下的聯絡資料（家長完全免費）；沒有被選擇的老師看不到。老師解鎖後，已取得的資料不會因為您之後取消選擇或關閉需求而收回。平台也不保證媒合、不安排上課、不代收學費。</p>`;
-  if(!DB){v.innerHTML=intro+'<div class="notice" role="alert">目前無法連線到資料庫，暫時無法發布需求。</div>';return;}
+  const intro=`<h1>家教需求</h1><p class="note">登入 Google 帳號後，可以免費發布家教需求。需求摘要（年級、科目、地區、預算等）只會顯示給通過審核的老師；您的姓名、電話、Email、LINE ID 與其他說明是私人資料，不會公開。通過審核的老師可以看到需求摘要與您的公開說明，並向您表達接單意願，您可以在「我發布的需求」分頁看到這些老師的公開履歷，並從中選擇一位希望洽談的老師；老師只會看到自己是否被選擇，看不到其他老師是誰。只有被您選擇、並在平台確認解鎖的老師，才能看到您留下的聯絡資料（家長完全免費）；沒有被選擇的老師看不到。老師解鎖後，已取得的資料不會因為您之後取消選擇或關閉需求而收回。平台也不保證媒合、不安排上課、不代收學費。</p>`;
+  if(!DB){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div class="notice" role="alert">目前無法連線到資料庫，暫時無法發布需求。</div>';return;}
   v.innerHTML=loadingHTML;
   await Auth.whenReady;if(seq!==navSeq)return;
-  if(!Auth.user){v.innerHTML=intro+'<div id="reqLogin"></div>';renderLoginPrompt($('#reqLogin'),'發布家教需求前，請先使用 Google 帳號登入。');return;}
+  if(!Auth.user){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div id="reqLogin"></div>';renderLoginPrompt($('#reqLogin'),'發布家教需求前，請先使用 Google 帳號登入。');return;}
   v.innerHTML=`${reqFlash?`<div class="ok" role="status">${esc(reqFlash)}</div>`:''}
-    <nav class="tabs" role="tablist" aria-label="家教需求選單">
-      <button type="button" role="tab" data-rtab="mine">我發布的需求</button>
-      <button type="button" role="tab" data-rtab="new">發布新需求</button>
-    </nav>
-    <div data-rpane="mine"><div id="myRequests">${loadingHTML}</div></div>
-    <div data-rpane="new" hidden>${intro}<form class="card form" id="requestForm" novalidate></form></div>`;
+    ${parentTabsHTML(reqTab)}
+    <div data-rpane="mine"${reqTab==='mine'?'':' hidden'}><div id="myRequests">${loadingHTML}</div></div>
+    <div data-rpane="new"${reqTab==='new'?'':' hidden'}>${intro}<form class="card form" id="requestForm" novalidate></form></div>`;
   reqFlash='';
-  { // 分頁按鈕：我發布的需求／發布新需求
-    const show=t=>{reqTab=t;
-      v.querySelectorAll('[data-rtab]').forEach(b=>{const on=b.dataset.rtab===t;b.classList.toggle('active',on);b.setAttribute('aria-selected',on);});
-      v.querySelectorAll('[data-rpane]').forEach(x=>x.hidden=x.dataset.rpane!==t);};
-    v.querySelectorAll('[data-rtab]').forEach(b=>b.onclick=()=>show(b.dataset.rtab));
-    show(reqTab);
-  }
   setupForm($('#requestForm'),reqFields(),async d=>{
     await Store.submitRequest(d);
     const msg='需求已發布！您的聯絡資料不會公開。目前尚未開放老師取得聯絡資料，開放前不會有老師聯絡您。';
-    return {saved:true,message:msg,after:()=>{reqFlash=msg;reqTab='mine';renderRequest(++navSeq);}};
+    return {saved:true,message:msg,after:()=>{reqFlash=msg;if(location.hash==='#request')renderRequest(++navSeq);else location.hash='#request';}};
   },'發布需求','',{demo:false,values:{startMode:'盡快開始',maxT:'3',email:Auth.user.email||'',parent:Auth.displayName()}});
   { // 科目跟著學生年級變動
     const rf=$('#requestForm');
@@ -939,7 +932,7 @@ async function loadMyRequests(seq){
   let list;
   try{list=await Store.listMyRequests();}catch(e){if(seq===navSeq&&$('#myRequests'))$('#myRequests').innerHTML=errorHTML(e);return;}
   if(seq!==navSeq||!$('#myRequests'))return;
-  if(!list.length){$('#myRequests').innerHTML='<p class="note">您還沒有發布過需求。</p><button type="button" class="btn cta" id="goNewReq">發布新需求</button>';$('#goNewReq').onclick=()=>{const b=document.querySelector('[data-rtab="new"]');if(b)b.click();};return;}
+  if(!list.length){$('#myRequests').innerHTML='<p class="note">您還沒有發布過需求。</p><button type="button" class="btn cta" id="goNewReq">發布新需求</button>';$('#goNewReq').onclick=()=>{location.hash='#request/new';};return;}
   let apps=[],sels=[],appsErr=false;
   try{[apps,sels]=await Promise.all([Store.listApplicants(),Store.listSelections()]);}catch(e){appsErr=true;}
   if(seq!==navSeq||!$('#myRequests'))return;
@@ -1100,7 +1093,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-12 08:29';
+const APP_VERSION='2026-12-12 08:34';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
@@ -1109,16 +1102,16 @@ async function route(){
   const name=PAGES.includes(page)?page:'notfound';
   const seq=++navSeq;
   $$('[data-page]').forEach(s=>s.hidden=s.dataset.page!==name);
-  $$('[data-nav]').forEach(a=>a.classList.toggle('active',a.dataset.nav===name||(name==='teacher'&&a.dataset.nav==='search')||(name==='dashboard'&&a.dataset.nav==='become')));
+  $$('[data-nav]').forEach(a=>a.classList.toggle('active',a.dataset.nav===name||((name==='teacher'||name==='search')&&a.dataset.nav==='request')||(name==='dashboard'&&a.dataset.nav==='become')));
   $('#navLinks').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');
   if(name==='home')await renderHome();
   if(name==='login')renderLogin();
   if(name==='become')renderBecome(seq);
   if(name==='dashboard')renderDashboard(seq);
-  if(name==='request')renderRequest(seq);
+  if(name==='request')renderRequest(seq,arg);
   if(name==='admin')renderAdmin(seq);
   if(name==='teacher')await renderTeacher(+arg);
-  if(name==='search'){const f=$('#filterForm');f.reset();f.elements.level.value='';f.elements.core.value='';syncOther('',f.elements.subject,'其他科目');const qp=new URLSearchParams(qs||'');
+  if(name==='search'){$('#parentTabs').innerHTML=parentTabsHTML('search');const f=$('#filterForm');f.reset();f.elements.level.value='';f.elements.core.value='';syncOther('',f.elements.subject,'其他科目');const qp=new URLSearchParams(qs||'');
     let sv=qp.get('subject')||'',lv=qp.get('level')||'';const m=sv.match(/^(國小|國中|高中)(.+)$/);   // 連結帶「階段＋科目」時，同步階段；國／英／數改按對應按鈕
     if(m&&!lv)lv=m[1];if(lv)f.elements.level.value=lv;
     if(sv&&subjCore(subjLabel(sv))){const c=subjCore(subjLabel(sv));f.elements.core.value=c==='數A'||c==='數B'?(lv==='高中'?c:'數'):c;sv='';}
