@@ -65,7 +65,7 @@
     <label>教師就讀／畢業大學<select name="university"></select></label>
     <fieldset><legend>每小時鐘點費（元）</legend><div class="two"><input name="min" type="number" min="0" step="50" placeholder="最低" aria-label="最低鐘點費"><input name="max" type="number" min="0" step="50" placeholder="最高" aria-label="最高鐘點費"></div></fieldset>
     </div></details>
-    <label>排序<select name="sort"><option value="rating">評價由高到低</option><option value="rateAsc">鐘點費由低到高</option><option value="rateDesc">鐘點費由高到低</option></select></label>
+    <label>排序<select name="sort"><option value="rating">綜合評價（推薦）</option><option value="ability">教學能力優先</option><option value="attitude">教學態度優先</option><option value="comm">溝通優先</option><option value="punctual">準時優先</option><option value="rateAsc">鐘點費由低到高</option><option value="rateDesc">鐘點費由高到低</option></select></label>
     <button class="btn cta" type="submit">搜尋</button><button class="btn ghost" type="button" id="clearBtn">清除篩選條件</button>
   </form>
   <div><p id="resultCount" role="status" aria-live="polite"></p><div class="cards" id="results"></div></div></div>

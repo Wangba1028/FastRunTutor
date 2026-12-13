@@ -135,9 +135,11 @@ a.card.tc:hover,a.card.tc:focus-visible{border-color:var(--blue);box-shadow:0 4p
 .tcbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .tchead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .tchead h3{margin:0;font-size:1.1rem}
-.tcrate{display:flex;align-items:baseline;gap:6px;margin:1px 0 2px}
+.tcrate{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin:1px 0 2px}.tcstar,.tcrev{white-space:nowrap}
 .tcstar{color:#C27700;font-weight:800;font-size:1.15rem}
 .tcrev{font-size:.82rem;color:var(--mute)}
+.tcdim{font-size:.8rem;color:#8A5300;background:#FFF4DE;border-radius:999px;padding:1px 8px;white-space:nowrap}
+.subscores{margin:6px 0 0;font-size:.85rem;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px}.subscores span{background:#FFF4DE;border-radius:999px;padding:1px 8px;white-space:nowrap}.subscores b{color:#8A5300}
 .tcnone{font-size:.85rem;color:var(--mute)}
 .tc p.tcline{font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tcprice{flex:none;text-align:right;line-height:1.1}

@@ -443,6 +443,22 @@ const SCHEMA={
   teacherReviewsStudent:['學習態度','配合程度','準時程度','溝通情況','overall','comment']  // 內部，不公開
 };
 const avg=t=>t.reviews.length?t.reviews.reduce((a,r)=>a+r.overall,0)/t.reviews.length:0;
+/* ---------- 評分排序（Bayesian average）與評分細項 ----------
+   只用公開（status='visible'）的家長評價：teachers_public 只帶這些；老師評學生的分數不在這裡。
+   排序分數＝（全站平均 × K ＋ 該老師總分）÷（K ＋ 該老師評價數），K＝CONFIG.ratingPrior。畫面星數仍用實際平均。 */
+const SCORE_DIMS=[['ability','教學能力','能力'],['attitude','教學態度','態度'],['comm','溝通能力','溝通'],['punctual','準時程度','準時']];
+const dimLabel=k=>(SCORE_DIMS.find(d=>d[0]===k)||[])[1];
+const revVals=(t,dim)=>t.reviews.map(r=>Number(dim?r.scores[dimLabel(dim)]:r.overall)).filter(v=>v>=1&&v<=5);
+const dimAvg=(t,dim)=>{const v=revVals(t,dim);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};
+// 全站平均：有真實評價時不算示範老師的假評價
+const siteMean=(list,dim)=>{const real=list.filter(t=>!t.is_demo&&t.reviews.length),src=real.length?real:list;
+  const v=src.flatMap(t=>revVals(t,dim));return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};
+const rankScore=(t,dim,mean)=>{const k=Math.max(0,Number(CONFIG.ratingPrior)||0),v=revVals(t,dim);
+  return (k+v.length)?(mean*k+v.reduce((a,b)=>a+b,0))/(k+v.length):0;};
+// 依評價排序（dim 空白＝總評）；同分時評價多的在前，再依編號
+const sortByRating=(list,dim)=>{const m=siteMean(list,dim),sc=new Map(list.map(t=>[t,rankScore(t,dim,m)]));
+  return list.sort((a,b)=>sc.get(b)-sc.get(a)||revVals(b,dim).length-revVals(a,dim).length||a.id-b.id);};
+const subScoresHTML=t=>t.reviews.length?`<p class="subscores">${SCORE_DIMS.map(([k,,s])=>{const a=dimAvg(t,k);return a?`<span>${s} <b>${a.toFixed(1)}</b></span>`:'';}).join('')}</p>`:'';
 
 /* ---------- 驗證 ---------- */
 const Validate={
@@ -601,12 +617,13 @@ function setupForm(form,fields,submit,label,done,opts){
 }
 
 /* ---------- 畫面 ---------- */
-const cardHTML=t=>{
+const cardHTML=(t,dim)=>{
   // 精簡卡片：大頭照＋評分最顯眼；階段、科目數、地區縮成一行，整張卡片可點
   const lv=['國小','國中','高中'].filter(x=>t.subjects.some(s=>String(s).startsWith(x)));
   const dist=t.districts.length>=12?'全台北':t.districts.length>1?t.districts[0]+` 等 ${t.districts.length} 區`:t.districts.join('、');
   const n=t.reviews.length;
-  const rating=n?`<span class="tcstar">★ ${avg(t).toFixed(1)}</span><span class="tcrev">${n} 則評價</span>`:'<span class="tcnone">尚無評價</span>';
+  const da=dim&&n?dimAvg(t,dim):0;   // 依細項排序時，順便顯示該細項平均
+  const rating=n?`<span class="tcstar">★ ${avg(t).toFixed(1)}</span><span class="tcrev">${n} 則評價</span>${da?`<span class="tcdim">${esc(SCORE_DIMS.find(d=>d[0]===dim)[2])} ${da.toFixed(1)}</span>`:''}`:'<span class="tcnone">尚無評價</span>';
   return `<a class="card tc" href="#teacher/${t.id}" aria-label="查看 ${esc(t.name)} 的介紹">
     ${avatarTag(t,'av tcav')}
     <div class="tcbody">
@@ -624,8 +641,8 @@ const emptyHTML='<div class="card empty"><h3>找不到符合條件的老師</h3>
 async function renderHome(){
   const box=$('#featured');box.innerHTML=loadingHTML;
   try{
-    const list=(await Store.listTeachers()).slice().sort((a,b)=>avg(b)-avg(a)||a.id-b.id).slice(0,4);
-    box.innerHTML=list.length?list.map(cardHTML).join(''):'<div class="card empty"><h3>目前還沒有老師</h3><p>老師審核通過後會顯示在這裡。</p></div>';
+    const list=sortByRating((await Store.listTeachers()).slice()).slice(0,4);
+    box.innerHTML=list.length?list.map(t=>cardHTML(t)).join(''):'<div class="card empty"><h3>目前還沒有老師</h3><p>老師審核通過後會顯示在這裡。</p></div>';
   }catch(e){box.innerHTML=errorHTML(e);}
 }
 function renderLogin(){
@@ -1543,7 +1560,7 @@ async function renderTeacher(id){
   v.innerHTML=`<a href="#search">← 回到搜尋結果</a>
   ${t.is_demo?'<div class="notice" style="margin:12px 0">此為示範資料，並非真實教師或真實評價。</div>':''}
   <div class="detail"><div class="card"><div class="top" style="display:flex;gap:16px;align-items:center">${avatarTag(t,'av lg')}
-  <div><h1 style="margin:0">${esc(t.name)}</h1>${t.is_demo?'<span class="tag demo">示範資料</span>':''}<p class="star" style="margin:0">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則公開評價）`:'尚無評價'}</p></div></div>
+  <div><h1 style="margin:0">${esc(t.name)}</h1>${t.is_demo?'<span class="tag demo">示範資料</span>':''}<p class="star" style="margin:0">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則公開評價）`:'尚無評價'}</p>${subScoresHTML(t)}</div></div>
   <h2 style="margin-top:20px">基本資料</h2><div class="bars"><b>性別</b><span>${esc(t.gender)}</span><b>就讀／畢業大學</b><span>${esc(t.university)}</span><b>科系</b><span>${esc(t.dept)}</span><b>身分</b><span>${esc(t.grade)}</span><b>教學經驗</b><span>${esc(t.exp)}</span><b>教學科目</b><span>${t.subjects.map(esc).join('、')}</span><b>教學對象</b><span>${t.levels.join('、')}</span><b>可授課行政區</b><span>${t.districts.map(esc).join('、')}</span><b>鐘點費</b><span>${t.rate} 元／小時</span></div>
   <h2 style="margin-top:20px">自我介紹</h2><p>${esc(t.intro)}</p><h2>教學理念</h2><p>${esc(t.philosophy)}</p>
   <h2>學生公開評價</h2>${t.reviews.length?'':'<p class="note">目前還沒有評價。</p>'}${t.reviews.map(r=>`<div class="rev"><b>${esc(r.from)}　★ ${r.overall}</b><div class="bars">${keys.map(k=>`<span>${k}</span><span>${r.scores[k]} / 5</span>`).join('')}</div><p>${esc(r.text)}</p></div>`).join('')}</div>
@@ -1577,9 +1594,10 @@ async function runSearch(){
     (!g('district')||t.districts.includes(g('district')))&&(!g('university')||t.university===g('university'))&&
     (!g('grade')||t.grade===g('grade'))&&
     (!g('min')||t.rate>=+g('min'))&&(!g('max')||t.rate<=+g('max')));
-  const s=g('sort');list.sort((a,b)=>s==='rateAsc'?a.rate-b.rate:s==='rateDesc'?b.rate-a.rate:avg(b)-avg(a));
+  const s=g('sort'),dim=SCORE_DIMS.some(d=>d[0]===s)?s:'';
+  if(s==='rateAsc'||s==='rateDesc')list.sort((a,b)=>s==='rateAsc'?a.rate-b.rate:b.rate-a.rate);else sortByRating(list,dim);
   cnt.textContent=`共找到 ${list.length} 位老師（${CITY.name}）`;
-  box.innerHTML=list.length?list.map(cardHTML).join(''):(all.length?emptyHTML:'<div class="card empty"><h3>目前還沒有老師</h3><p>老師審核通過後會顯示在這裡。</p></div>');
+  box.innerHTML=list.length?list.map(t=>cardHTML(t,dim)).join(''):(all.length?emptyHTML:'<div class="card empty"><h3>目前還沒有老師</h3><p>老師審核通過後會顯示在這裡。</p></div>');
 }
 function initStatic(){
   $('#quickDistrict').innerHTML=opts(DISTRICTS,'不限行政區');$('#quickSubject').innerHTML=subjOpts('','不限科目');
