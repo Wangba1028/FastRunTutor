@@ -865,6 +865,7 @@ async function renderAdmin(seq,flashMsg){
   const pendingN=list.filter(t=>t.status==='pending').length;
   v.innerHTML=`<nav class="tabs" aria-label="管理員後台選單">${ADM_TABS.map(([k,n])=>`<a href="#admin/${k}" class="${tab===k?'active':''}"${tab===k?' aria-current="page"':''}>${n}${k==='review'&&pendingN?`<span class="count" aria-label="${pendingN} 位老師待審核">${pendingN}</span>`:''}</a>`).join('')}</nav>
     ${flashMsg?`<div class="ok" role="status">${esc(flashMsg)}</div>`:''}<div id="admBody"></div>`;
+  if(flashMsg){const ok=$('.ok',v);if(ok)ok.scrollIntoView({block:'start'});} // 手機上操作完常已往下捲，把成功提示捲回看得到的位置
   if(tab==='fee')return renderAdminFee(seq);
   if(tab==='stats')return renderAdminStats(seq);
   renderAdminTeachers(list,tab);
@@ -923,8 +924,8 @@ function admTeacherRow(t){
     rejected:[['approve','改為通過','cta'],['suspend','停權','ghost']],
     suspended:[['restore','恢復','cta']]
   }[t.status]||[];
-  return `<details class="unlrow admrow" data-tid="${Number(t.id)}"><summary><span class="unlmain"><strong>${esc(t.name||'（未填姓名）')}</strong>｜${esc(t.university||'')}${t.dept?' '+esc(t.dept):''} <span class="badge ${esc(t.status)}">${esc(st)}</span>${t.is_demo?' <span class="badge suspended">示範</span>':''}</span>
-      <span class="unlsub">建立於 ${esc(dateText(t.created_at))}｜接單 ${Number(t.apply_count)}｜解鎖 ${Number(t.unlock_count)}${t.searchable===false?'｜不公開':''}</span></summary>
+  return `<details class="unlrow admrow" data-tid="${Number(t.id)}"><summary><span class="unlmain"><strong>${esc(t.name||'（未填姓名）')}</strong>｜${esc(t.university||'')}${t.dept?' '+esc(t.dept):''}</span>
+      <span class="unlsub"><span class="badge ${esc(t.status)}">${esc(st)}</span>${t.is_demo?' <span class="badge suspended">示範</span>':''} 建立於 ${esc(dateText(t.created_at))}｜接單 ${Number(t.apply_count)}｜解鎖 ${Number(t.unlock_count)}${t.searchable===false?'｜不公開':''}</span></summary>
     <div class="admhead">${avatarTag(t)}<div class="admmeta">${[t.grade,t.gender,Number(t.rate)?Number(t.rate)+' 元／小時':''].filter(Boolean).map(esc).join('｜')||'—'}</div></div>
     <div class="contactbox" style="margin-top:6px">
       ${t.phone?`<div class="ctrow"><span>電話</span><a href="${esc('tel:'+String(t.phone).replace(/[^\d+]/g,''))}">${esc(t.phone)}</a></div>`:''}

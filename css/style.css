@@ -150,3 +150,6 @@ a.card.tc:hover,a.card.tc:focus-visible{border-color:var(--blue);box-shadow:0 4p
 .hbars .bf{display:block;height:100%;background:var(--blue);border-radius:0 4px 4px 0}
 .hbars li:hover .bf{background:var(--blue-d)}
 .hbars .bn{font-weight:700;min-width:2.5em;text-align:right;font-variant-numeric:tabular-nums}.hbars .bn small{font-weight:500;color:var(--mute);margin-left:6px}
+
+/* 管理員後台：成功提示捲動時避開固定頁首；狀態標籤放第二行，不會被省略號截掉 */
+#adminView .ok{scroll-margin-top:84px}.admrow .unlsub .badge{font-size:.75rem;padding:1px 10px;margin-right:4px}
