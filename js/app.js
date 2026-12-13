@@ -52,6 +52,8 @@ const sameSet=(a,b)=>arr(a).slice().sort().join('\u0001')===arr(b).slice().sort(
 /* ---------- 教師大頭照：資料庫只存 Storage 路徑，畫面組成公開網址；沒有照片時顯示姓名首字（預設頭像）---------- */
 const AVATAR_BUCKET='teacher-photos',AVATAR_MAX=2*1024*1024,AVATAR_TYPES=['image/jpeg','image/png','image/webp'],AVATAR_SIZE=512;
 const avatarSrc=path=>{
+  // 網站內建插畫（由管理員設定）：site:avatars/檔名，對應 img/avatars/檔名
+  const m=/^site:avatars\/([a-z0-9-]{1,40}\.(?:webp|jpg|png))$/.exec(path||'');if(m)return 'img/avatars/'+m[1];
   if(!/^[0-9a-f-]{36}\/[A-Za-z0-9._-]{1,100}$/.test(path||'')||/\.\./.test(path))return null;
   const base=((window.SUPABASE_CONFIG||{}).url||'').replace(/\/$/,'');
   return base?`${base}/storage/v1/object/public/${AVATAR_BUCKET}/${path}`:null;
@@ -1635,7 +1637,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-13 22:11';
+const APP_VERSION='2026-12-13 22:25';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
