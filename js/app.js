@@ -618,21 +618,18 @@ function setupForm(form,fields,submit,label,done,opts){
 
 /* ---------- 畫面 ---------- */
 const cardHTML=(t,dim)=>{
-  // 精簡卡片：大頭照＋評分最顯眼；階段、科目數、地區縮成一行，整張卡片可點
+  // 全版照片卡片：照片鋪滿；右上評價、右中學校、右下價格、左下姓名與教學範圍；整張卡片可點
   const lv=['國小','國中','高中'].filter(x=>t.subjects.some(s=>String(s).startsWith(x)));
   const dist=t.districts.length>=12?'全台北':t.districts.length>1?t.districts[0]+` 等 ${t.districts.length} 區`:t.districts.join('、');
   const n=t.reviews.length;
   const da=dim&&n?dimAvg(t,dim):0;   // 依細項排序時，順便顯示該細項平均
-  const rating=n?`<span class="tcstar">★ ${avg(t).toFixed(1)}</span><span class="tcrev">${n} 則評價</span>${da?`<span class="tcdim">${esc(SCORE_DIMS.find(d=>d[0]===dim)[2])} ${da.toFixed(1)}</span>`:''}`:'<span class="tcnone">尚無評價</span>';
-  return `<a class="card tc" href="#teacher/${t.id}" aria-label="查看 ${esc(t.name)} 的介紹">
-    ${avatarTag(t,'av tcav')}
-    <div class="tcbody">
-      <div class="tchead"><h3>${esc(t.name)}</h3>${t.is_demo?'<span class="tag demo">示範資料</span>':''}</div>
-      <div class="tcrate">${rating}</div>
-      <p class="tcline">${esc(t.university)}${t.grade?'｜'+esc(t.grade):''}</p>
-      <p class="tcline">${lv.length?esc(lv.join('・'))+'｜':''}${t.subjects.length} 科｜${esc(dist)}</p>
-    </div>
-    <div class="tcprice"><strong>${Number(t.rate)}</strong><span>元／時</span></div></a>`;
+  const rating=n?`<b>★ ${avg(t).toFixed(1)}</b><small>${n} 則評價</small>${da?`<small class="tcxdim">${esc(SCORE_DIMS.find(d=>d[0]===dim)[2])} ${da.toFixed(1)}</small>`:''}`:'<small>尚無評價</small>';
+  return `<a class="card tcx" href="#teacher/${t.id}" style="--h:${(Number(t.id)*47)%360}" aria-label="查看 ${esc(t.name)} 的介紹">
+    ${avatarTag(t,'tcxphoto')}<span class="tcxshade" aria-hidden="true"></span>
+    <span class="tcxchip tcxrate">${rating}</span>
+    <span class="tcxchip tcxschool"><b>${esc(t.university)}</b>${t.grade?`<small>${esc(t.grade)}</small>`:''}</span>
+    <span class="tcxname"><strong>${esc(t.name)}</strong>${t.is_demo?' <span class="tag demo">示範資料</span>':''}<small>${lv.length?esc(lv.join('・'))+'｜':''}${t.subjects.length} 科｜${esc(dist)}</small></span>
+    <span class="tcxprice"><strong>${Number(t.rate)}</strong><small>元／時</small></span></a>`;
 };
 const loadingHTML='<p class="note" role="status">載入中…</p>';
 const errorHTML=e=>`<div class="card empty" role="alert"><h3>資料載入失敗</h3><p>${esc(friendlyError(e))}</p><button class="btn cta" type="button" data-retry>重新載入</button></div>`;
@@ -1638,7 +1635,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-13 17:09';
+const APP_VERSION='2026-12-13 22:11';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

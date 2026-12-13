@@ -158,3 +158,22 @@ a.card.tc:hover,a.card.tc:focus-visible{border-color:var(--blue);box-shadow:0 4p
 /* 待評價提醒 */
 .reviewbar{background:#fff7e6;border-bottom:1px solid #f5c26b;padding:8px 0;font-weight:700;font-size:.92rem}.reviewbar a{color:var(--blue)}
 .reviewdue{margin:0 0 12px}.tsrbox{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.tsrform form{margin-top:8px}
+/* 找家教全版照片卡片：照片鋪滿，資訊浮在照片上 */
+a.card.tcx{position:relative;display:block;aspect-ratio:4/3;padding:0;overflow:hidden;border:0;border-radius:18px;text-decoration:none;color:#fff;
+  background:linear-gradient(135deg,hsl(var(--h,220) 65% 50%),hsl(calc(var(--h,220) + 40) 60% 32%));box-shadow:0 6px 18px rgba(15,23,42,.14);transition:transform .15s,box-shadow .15s}
+a.card.tcx:hover,a.card.tcx:focus-visible{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,.22)}
+.tcx .tcxphoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;border-radius:0;display:flex;align-items:center;justify-content:center;
+  font-size:6rem;font-weight:800;color:rgba(255,255,255,.9);background:transparent}
+.tcx .tcxshade{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.25) 0,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 45%,rgba(0,0,0,.72) 100%)}
+.tcx .tcxchip{position:absolute;right:12px;display:flex;flex-direction:column;align-items:flex-end;gap:1px;max-width:62%;padding:6px 11px;border-radius:12px;
+  background:rgba(15,23,42,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);line-height:1.25;text-align:right}
+.tcx .tcxchip b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tcx .tcxchip small{font-size:.75rem;opacity:.9;white-space:nowrap}
+.tcx .tcxrate{top:12px}.tcx .tcxrate b{color:#FFD166;font-size:1.25rem}
+.tcx .tcxxdim,.tcx .tcxdim{color:#FFD166}
+.tcx .tcxschool{top:50%;transform:translateY(-50%)}.tcx .tcxschool b{font-size:.9rem}
+.tcx .tcxname{position:absolute;left:14px;bottom:12px;right:110px;display:flex;flex-direction:column;gap:2px;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+.tcx .tcxname strong{font-size:1.35rem;line-height:1.2}
+.tcx .tcxname small{font-size:.8rem;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcx .tcxprice{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;align-items:flex-end;line-height:1;padding:8px 12px;border-radius:12px;background:#F97316;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+.tcx .tcxprice strong{font-size:1.45rem}.tcx .tcxprice small{font-size:.72rem;margin-top:2px;opacity:.95}
