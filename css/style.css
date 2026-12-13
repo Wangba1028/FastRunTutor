@@ -159,7 +159,7 @@ a.card.tc:hover,a.card.tc:focus-visible{border-color:var(--blue);box-shadow:0 4p
 .reviewbar{background:#fff7e6;border-bottom:1px solid #f5c26b;padding:8px 0;font-weight:700;font-size:.92rem}.reviewbar a{color:var(--blue)}
 .reviewdue{margin:0 0 12px}.tsrbox{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.tsrform form{margin-top:8px}
 /* 找家教全版照片卡片：照片鋪滿，資訊浮在照片上 */
-a.card.tcx{position:relative;display:block;aspect-ratio:4/3;padding:0;overflow:hidden;border:0;border-radius:18px;text-decoration:none;color:#fff;
+a.card.tcx{position:relative;display:block;aspect-ratio:5/3;padding:0;overflow:hidden;border:0;border-radius:18px;text-decoration:none;color:#fff;
   background:linear-gradient(135deg,hsl(var(--h,220) 65% 50%),hsl(calc(var(--h,220) + 40) 60% 32%));box-shadow:0 6px 18px rgba(15,23,42,.14);transition:transform .15s,box-shadow .15s}
 a.card.tcx:hover,a.card.tcx:focus-visible{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,.22)}
 .tcx .tcxphoto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;border-radius:0;display:flex;align-items:center;justify-content:center;
