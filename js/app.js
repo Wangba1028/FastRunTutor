@@ -284,6 +284,7 @@ const Store={
     const {data,error}=await DB.from('admin_actions').select('action,from_status,to_status,reason,created_at').eq('teacher_id',id).order('created_at',{ascending:false}).limit(20);
     if(error)throw error;return arr(data);
   },
+  async adminDashboard(days){const {data,error}=await DB.rpc('admin_dashboard',{p_days:days});if(error)throw error;return data||{};},
   async adminSummary(){const {data,error}=await DB.rpc('admin_unlock_summary');if(error)throw error;return data||{};},
   async listFeeHistory(){
     const {data,error}=await DB.from('unlock_fee_history').select('*').order('changed_at',{ascending:false}).limit(10);
@@ -837,7 +838,7 @@ async function renderMyApps(t,seq,opt={}){
   };});
 }
 /* ---------- 管理員後台：老師審核／老師管理／收費設定（權限全部由資料庫的 is_admin() 與各函式把關，前端只負責畫面）---------- */
-const ADM_TABS=[['review','老師審核'],['teachers','老師管理'],['fee','收費設定']];
+const ADM_TABS=[['review','老師審核'],['teachers','老師管理'],['stats','數據'],['fee','收費設定']];
 const ADM_FILTERS=[['all','全部'],['approved','已通過'],['pending','審核中'],['rejected','未通過'],['suspended','已停權']];
 let admFilter='all',admQuery='';
 const ADM_ACT={approve:'通過審核',reject:'退回',suspend:'停權',restore:'恢復'};
@@ -865,7 +866,52 @@ async function renderAdmin(seq,flashMsg){
   v.innerHTML=`<nav class="tabs" aria-label="管理員後台選單">${ADM_TABS.map(([k,n])=>`<a href="#admin/${k}" class="${tab===k?'active':''}"${tab===k?' aria-current="page"':''}>${n}${k==='review'&&pendingN?`<span class="count" aria-label="${pendingN} 位老師待審核">${pendingN}</span>`:''}</a>`).join('')}</nav>
     ${flashMsg?`<div class="ok" role="status">${esc(flashMsg)}</div>`:''}<div id="admBody"></div>`;
   if(tab==='fee')return renderAdminFee(seq);
+  if(tab==='stats')return renderAdminStats(seq);
   renderAdminTeachers(list,tab);
+}
+/* 數據儀表板：所有數字由資料庫函式 admin_dashboard 計算（僅管理員可呼叫）；時間以台灣時間的日期為界 */
+const ADM_RANGES=[[7,'近 7 天'],[30,'近 30 天'],[0,'全部']];
+let admDays=30;
+const pct=(a,b)=>Number(b)>0?Math.round(Number(a)/Number(b)*100)+'%':'—';
+// 橫條圖：一列一個項目，數值寫在條的右邊；條長以最大值為 100%
+function admBars(rows,unit){
+  const max=Math.max(1,...rows.map(r=>r[1]));
+  return `<ul class="hbars">${rows.map(([k,n,sub])=>`<li title="${esc(k)}：${n} ${unit}${sub?'（'+esc(sub)+'）':''}"><span class="bk">${esc(k)}</span><span class="bt"><span class="bf" style="width:${n?Math.max(2,n/max*100):0}%"></span></span><span class="bn">${n}${sub?`<small>${esc(sub)}</small>`:''}</span></li>`).join('')}</ul>`;
+}
+async function renderAdminStats(seq){
+  const v=$('#admBody');if(!v)return;
+  v.innerHTML=`<div class="segbtns" role="group" aria-label="統計期間" style="margin-bottom:12px">${ADM_RANGES.map(([d,n])=>`<button type="button" class="segbtn" data-days="${d}" aria-pressed="${d===admDays}">${n}</button>`).join('')}</div><div id="admStats">${loadingHTML}</div>`;
+  $$('#admBody [data-days]').forEach(b=>{b.onclick=()=>{admDays=Number(b.dataset.days);renderAdminStats(navSeq);};});
+  const box=$('#admStats');
+  let d;
+  try{d=await Store.adminDashboard(admDays);}catch(e){if(seq===navSeq&&$('#admStats'))box.innerHTML=errorHTML(e);return;}
+  if(seq!==navSeq||!$('#admStats'))return;
+  const N=k=>Number(d[k])||0,obj=k=>d[k]&&typeof d[k]==='object'?d[k]:{};
+  const range=N('days')?`${dateText(d.since)} 起（台灣時間，含今天）`:'網站上線至今';
+  const ts=obj('teachers_by_status');
+  const req=N('requests'),ap=N('requests_applied'),se=N('requests_selected'),un=N('requests_unlocked');
+  const funnel=[['發布需求',req,''],['有老師接單',ap,pct(ap,req)],['已選定老師',se,pct(se,req)],['老師已解鎖',un,pct(un,req)]];
+  const dist=obj('by_district'),subj=obj('by_subject');
+  const distRows=DISTRICTS.map(x=>[x,Number(dist[x])||0]).concat(Object.keys(dist).filter(x=>!DISTRICTS.includes(x)).map(x=>[x||'（未填）',Number(dist[x])||0]))
+    .sort((a,b)=>b[1]-a[1]);
+  const subjByLevel=CONFIG.levels.map(l=>{const rows=Object.keys(subj).filter(k=>k.startsWith(l)).map(k=>[subjLabel(k),Number(subj[k])||0]).sort((a,b)=>b[1]-a[1]);
+    return [l,rows,rows.reduce((t,r)=>t+r[1],0)];});
+  const otherSubj=Object.keys(subj).filter(k=>!CONFIG.levels.some(l=>k.startsWith(l)));
+  const none='<p class="note">這段期間還沒有需求。</p>';
+  box.innerHTML=`<p class="note" style="margin:0 0 10px">統計期間：${esc(range)}</p>
+    <div class="card"><h2>新註冊</h2><ul class="stats">
+      <li><span>新帳號</span><strong>${N('new_users')}</strong></li><li><span>新老師</span><strong>${N('new_teachers')}</strong></li>
+      <li><span>新需求</span><strong>${req}</strong></li><li><span>老師接單次數</span><strong>${N('applications')}</strong></li>
+      <li><span>解鎖次數</span><strong>${N('unlocks')}</strong></li></ul>
+      <p class="note">目前老師總數（不限期間）：已通過 ${Number(ts.approved)||0}｜審核中 ${Number(ts.pending)||0}｜未通過 ${Number(ts.rejected)||0}｜已停權 ${Number(ts.suspended)||0}</p></div>
+    <div class="card"><h2>媒合轉換率</h2><ul class="stats">
+      <li><span>接單率</span><strong>${pct(ap,req)}</strong></li><li><span>選定率</span><strong>${pct(se,ap)}</strong></li>
+      <li><span>解鎖率</span><strong>${pct(un,se)}</strong></li></ul>
+      <h3 style="margin-top:14px;font-size:1rem">媒合漏斗（期間內發布的需求）</h3>${admBars(funnel,'筆需求')}
+      <p class="note">接單率＝有老師接單的需求 ÷ 全部需求；選定率＝已選定老師的需求 ÷ 有人接單的需求；解鎖率＝老師已解鎖的需求 ÷ 已選定老師的需求。接單、選定後就算撤回或取消也照算。漏斗右側小字是占全部需求的比例。</p></div>
+    <div class="card"><h2>各區需求量</h2>${req?admBars(distRows,'筆需求'):none}</div>
+    <div class="card"><h2>各科需求量</h2>${req?subjByLevel.map(([l,rows,t])=>`<h3 style="font-size:1rem;margin-top:10px">${esc(l)}　<span style="font-weight:500;color:var(--mute);font-size:.9rem">${t} 筆</span></h3>${rows.length?admBars(rows,'筆需求'):'<p class="note">沒有需求。</p>'}`).join('')
+      +(otherSubj.length?`<h3 style="font-size:1rem;margin-top:10px">其他</h3>${admBars(otherSubj.map(k=>[k,Number(subj[k])||0]),'筆需求')}`:''):none}</div>`;
 }
 // 老師一列：精簡顯示，點開看完整履歷、聯絡資料與操作
 function admTeacherRow(t){

@@ -143,3 +143,10 @@ a.card.tc:hover,a.card.tc:focus-visible{border-color:var(--blue);box-shadow:0 4p
 .tcprice{flex:none;text-align:right;line-height:1.1}
 .tcprice strong{display:block;font-size:1.25rem;color:var(--ink)}
 .tcprice span{font-size:.75rem;color:var(--mute)}
+.hbars{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.hbars li{display:grid;grid-template-columns:5.5em 1fr auto;align-items:center;gap:8px;font-size:.92rem}
+.hbars .bk{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbars .bt{height:14px;background:var(--bg);border-radius:4px;overflow:hidden}
+.hbars .bf{display:block;height:100%;background:var(--blue);border-radius:0 4px 4px 0}
+.hbars li:hover .bf{background:var(--blue-d)}
+.hbars .bn{font-weight:700;min-width:2.5em;text-align:right;font-variant-numeric:tabular-nums}.hbars .bn small{font-weight:500;color:var(--mute);margin-left:6px}
