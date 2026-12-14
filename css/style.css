@@ -250,3 +250,12 @@ html{scrollbar-gutter:stable}
 .fblabel{font-size:.85rem;color:var(--muted,#64748b);margin-right:2px}
 .fbbtn.on[data-fb="ok"]{background:#ECFDF5;border-color:#10B981;color:#047857}
 .fbbtn.on[data-fb="unreachable"]{background:#FEF2F2;border-color:#EF4444;color:#B91C1C}
+/* 手機版再縮小一級：整體 15px、按鈕與首頁大圖區更緊湊（輸入框維持 16px，避免 iPhone 自動放大） */
+@media(max-width:600px){
+ html{font-size:15px}
+ input,select,textarea{font-size:16px}
+ h1{font-size:1.35rem}.hero h1{font-size:1.6rem}h2{font-size:1.1rem}h3{font-size:1rem}
+ .sub{font-size:1rem}
+ .hero{padding:28px 0}.pill{font-size:.82rem;padding:3px 12px}
+ .btn{padding:9px 20px}
+}
