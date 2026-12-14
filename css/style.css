@@ -194,3 +194,5 @@ a.card.tcx:hover,a.card.tcx:focus-visible{transform:translateY(-2px);box-shadow:
 .reqpage #requestView{max-width:760px}
 /* 我要當家教、教師管理：跟家長管理一樣，標題靠左對齊 Logo，內容維持易讀寬度 */
 .leftnarrow>*{max-width:760px}
+/* 主分頁（教師管理、家長管理、管理員後台）下方加分隔線，與下面的內容分開 */
+nav.tabs{max-width:760px;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:20px}
