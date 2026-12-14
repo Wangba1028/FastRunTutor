@@ -178,6 +178,6 @@ a.card.tcx:hover,a.card.tcx:focus-visible{transform:translateY(-2px);box-shadow:
 .tcx .tcxprice{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;align-items:flex-end;line-height:1;padding:8px 12px;border-radius:12px;background:#F97316;box-shadow:0 3px 10px rgba(0,0,0,.25)}
 .tcx .tcxprice strong{font-size:1.45rem}.tcx .tcxprice small{font-size:.72rem;margin-top:2px;opacity:.95}
 
-/* 老師身分標籤（卡片右側學校下方）：大學生＝藍、社會人士＝綠 */
-.tcx .tcxchip small.idtag{opacity:1;font-weight:700;padding:1px 8px;border-radius:999px;margin-top:2px;color:#fff}
-.tcx .tcxchip small.idstu{background:#2563EB}.tcx .tcxchip small.idpro{background:#059669}
+/* 老師身分標籤（卡片左下、老師姓名上方）：大學生＝藍、社會人士＝綠 */
+.tcx .tcxname small.idtag{align-self:flex-start;opacity:1;font-size:.75rem;font-weight:700;padding:2px 9px;border-radius:999px;color:#fff;text-shadow:none;overflow:visible}
+.tcx small.idstu{background:#2563EB}.tcx small.idpro{background:#059669}

@@ -631,8 +631,8 @@ const cardHTML=(t,dim)=>{
   return `<a class="card tcx" href="#teacher/${t.id}" style="--h:${(Number(t.id)*47)%360}" aria-label="查看 ${esc(t.name)} 的介紹">
     ${avatarTag(t,'tcxphoto')}<span class="tcxshade" aria-hidden="true"></span>
     <span class="tcxchip tcxrate">${rating}</span>
-    <span class="tcxchip tcxschool"><b>${esc(t.university)}</b>${idTag(t.grade)}</span>
-    <span class="tcxname"><strong>${esc(t.name)}</strong>${t.is_demo?' <span class="tag demo">示範資料</span>':''}<small>${lv.length?esc(lv.join('・'))+'｜':''}${t.subjects.length} 科｜${esc(dist)}</small></span>
+    <span class="tcxchip tcxschool"><b>${esc(t.university)}</b></span>
+    <span class="tcxname">${idTag(t.grade)}<strong>${esc(t.name)}</strong>${t.is_demo?' <span class="tag demo">示範資料</span>':''}<small>${lv.length?esc(lv.join('・'))+'｜':''}${t.subjects.length} 科｜${esc(dist)}</small></span>
     <span class="tcxprice"><strong>${Number(t.rate)}</strong><small>元／時</small></span></a>`;
 };
 const loadingHTML='<p class="note" role="status">載入中…</p>';
@@ -1642,7 +1642,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 13:17';
+const APP_VERSION='2026-12-14 13:18';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
