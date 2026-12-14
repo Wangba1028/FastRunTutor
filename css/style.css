@@ -259,3 +259,6 @@ html{scrollbar-gutter:stable}
  .hero{padding:28px 0}.pill{font-size:.82rem;padding:3px 12px}
  .btn{padding:9px 20px}
 }
+.cfm-btns.cfm-col{flex-direction:column;align-items:stretch}
+.cfm-btns.cfm-col .btn{width:100%}
+.fbduelist{display:flex;flex-direction:column;align-items:flex-start;gap:2px}

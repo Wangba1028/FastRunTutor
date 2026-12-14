@@ -890,6 +890,9 @@ async function renderMyApps(t,seq,opt={}){
   const endWhy=a=>a.application_status!=='active'?(a.source==='parent_invite'?'您已婉拒邀請':'您已取消接單'):a.selection_state==='other_selected'?'家長已選擇其他老師':a.selection_state==='cancelled'?'家長已取消選擇':a.request_status==='hidden'?'需求已被下架':a.request_status==='closed'?'家長已關閉需求':'已結束';
   const fbCtl=a=>{const f=a.contact_feedback||'',b=(v,txt)=>`<button class="btn ghost sm fbbtn${f===v?' on':''}" type="button" data-fb="${v}" aria-pressed="${f===v}">${txt}</button>`;
     return `<div class="fbbox"><span class="fblabel">聯絡結果</span>${b('ok','👍 聯絡順利')}${b('unreachable','👎 聯絡不上')}</div><p class="note" style="margin:2px 0 0">回饋會以匿名統計顯示給其他老師參考，可以隨時更改。</p>`;};
+  // 解鎖超過 3 天還沒回報聯絡結果：上方提醒，點一下直接打開那筆
+  const fbDue=list.filter(a=>a.unlocked_at&&!a.contact_feedback&&Date.now()-new Date(a.unlocked_at).getTime()>3*864e5);
+  const fbDueNotice=()=>fbDue.length?`<div class="notice reviewdue" role="status"><strong>📞 有 ${fbDue.length} 筆案件還沒回報聯絡結果</strong><p style="margin:4px 0">有聯絡上家長嗎？點一下案件回報，幫其他老師避開聯絡不上的家長。</p><div class="fbduelist">${fbDue.slice(0,5).map(a=>`<button type="button" class="linkbtn" data-fbgo="${Number(a.request_id)}">${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}</button>`).join('')}</div></div>`:'';
   const unlEndWhy=a=>a.request_status==='hidden'?'需求已被下架':a.request_status==='closed'?'家長已關閉需求':'您已結束';
   const closeCtl=a=>!a.unlocked_at||a.request_status!=='open'?''
     :a.teacher_closed_at?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="reopen">移回已解鎖</button></div>'
@@ -905,7 +908,7 @@ async function renderMyApps(t,seq,opt={}){
   const empty={todo:'目前沒有待解鎖的案件。',unl:'您還沒有解鎖過案件。',wait:'目前沒有等待中的案件。',done:'目前沒有已結束的案件。'};
   const cur=by[appTab];
   $('#tabBody').innerHTML=`<div class="tabs subtabs" role="tablist">${G.map(([k,n])=>`<button type="button" role="tab" data-atab="${k}" class="${k===appTab?'active':''}" aria-selected="${k===appTab}">${n}${by[k].length?`<span class="count"${k==='todo'?'':' style="background:#94a3b8"'}>${by[k].length}</span>`:''}</button>`).join('')}</div>
-    ${pendingReviewNotice(pend||[])}<p class="note">${hint[appTab]}</p>${cur.length?cur.map(appTab==='unl'?unlRow:appTab==='todo'?todoCard:a=>appTab==='done'?(a.unlocked_at?unlRow(a):smallRow(a)):smallRow(a)).join(''):`<p class="note">${empty[appTab]}</p>`}`;
+    ${pendingReviewNotice(pend||[])}${fbDueNotice()}<p class="note">${hint[appTab]}</p>${cur.length?cur.map(appTab==='unl'?unlRow:appTab==='todo'?todoCard:a=>appTab==='done'?(a.unlocked_at?unlRow(a):smallRow(a)):smallRow(a)).join(''):`<p class="note">${empty[appTab]}</p>`}`;
   $$('#tabBody [data-atab]').forEach(b=>{b.onclick=()=>{appTab=b.dataset.atab;renderMyApps(t,navSeq,{cached:true});};});
   if(lastAppMsg){const d=$(`#tabBody details[data-rid="${lastAppMsg.id}"]`);if(d)d.open=true;const c=$(`#tabBody [data-rid="${lastAppMsg.id}"] .rmsg`);if(c)c.innerHTML=lastAppMsg.html;lastAppMsg=null;}
   $$('#tabBody [data-tsr]').forEach(b=>{b.onclick=()=>{
@@ -925,6 +928,11 @@ async function renderMyApps(t,seq,opt={}){
       }
       return {saved:true,message:'謝謝您的評價！',after:()=>{if(appCache)appCache.pend=(appCache.pend||[]).filter(x=>x.request_id!==id);lastAppMsg={id,html:'<p class="ok">謝謝您的評價！評價只有平台看得到。</p>'};renderMyApps(t,navSeq,{cached:true});}};
     },'送出評價','',{demo:false});
+  };});
+  $$('#tabBody [data-fbgo]').forEach(b=>{b.onclick=()=>{
+    const id=Number(b.dataset.fbgo),a=list.find(x=>Number(x.request_id)===id);if(!a)return;
+    appTab=grp(a);lastAppMsg={id,html:'<p class="note">請在下方「聯絡結果」選擇 👍 或 👎。</p>'};renderMyApps(t,navSeq,{cached:true});
+    const d=$(`#tabBody details[data-rid="${id}"]`);if(d)d.scrollIntoView({block:'center'});
   };});
   $$('#tabBody [data-fb]').forEach(b=>{b.onclick=async()=>{
     const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card),ap=(appCache&&appCache.list||[]).find(x=>Number(x.request_id)===id);
@@ -952,9 +960,13 @@ async function renderMyApps(t,seq,opt={}){
     if(b.dataset.act==='close'||b.dataset.act==='reopen'){
       const closing=b.dataset.act==='close',ap=(appCache&&appCache.list||[]).find(x=>Number(x.request_id)===id);
       const info=ap?`${ap.level}／${subjLabel(ap.subject)}｜${ap.district}`:'';
-      if(closing&&!await askConfirm(`${info}\n\n• 會移到「已結束」\n• 家長聯絡資料仍可查看，也還能評價\n• 結束後可以再「移回已解鎖」`,{title:'確定要結束這筆案件嗎？',ok:'確定結束'}))return;
+      let fbPick=null;
+      if(closing&&ap&&!ap.contact_feedback){   // 還沒回報聯絡結果：結束時順便問，一鍵完成
+        const v=await askChoice(`${info}\n\n結束後會移到「已結束」，聯絡資料仍可查看，也能再移回。\n你的回饋會匿名統計，幫其他老師避開聯絡不上的家長。`,{title:'結束前：有聯絡上家長嗎？',choices:[{value:'ok',label:'👍 有聯絡上',cls:'cta'},{value:'unreachable',label:'👎 聯絡不上'},{value:'skip',label:'不回饋，直接結束'}]});
+        if(!v)return;if(v!=='skip')fbPick=v;
+      }else if(closing&&!await askConfirm(`${info}\n\n• 會移到「已結束」\n• 家長聯絡資料仍可查看，也還能評價\n• 結束後可以再「移回已解鎖」`,{title:'確定要結束這筆案件嗎？',ok:'確定結束'}))return;
       b.disabled=true;
-      try{await Store.setUnlockClosed(id,closing);appTab=closing?'done':'unl';lastAppMsg={id,html:`<p class="ok">${closing?'已結束這筆案件。':'已移回「已解鎖」。'}</p>`};renderMyApps(t,navSeq);}
+      try{if(fbPick){await Store.setContactFeedback(id,fbPick);ap.contact_feedback=fbPick;}await Store.setUnlockClosed(id,closing);appTab=closing?'done':'unl';lastAppMsg={id,html:`<p class="ok">${closing?'已結束這筆案件。':'已移回「已解鎖」。'}</p>`};renderMyApps(t,navSeq);}
       catch(e){b.disabled=false;msg.innerHTML=`<p class="err">${esc(friendlyWriteError(e))}</p>`;}
       return;
     }
@@ -1691,6 +1703,18 @@ function initStatic(){
 
 /* ---------- 路由 ---------- */
 /* ---------- 站內確認視窗（取代瀏覽器內建的 confirm，不會顯示網址）---------- */
+// 多選項確認視窗：回傳被按按鈕的 value，取消／Esc／點外面回傳 null
+function askChoice(text,{title='請確認',choices=[],cancel='取消'}={}){
+  return new Promise(res=>{
+    const d=document.createElement('dialog');d.className='cfm';
+    d.innerHTML=`<h2>${esc(title)}</h2><p class="cfm-text"></p><div class="cfm-btns cfm-col">${choices.map(c=>`<button type="button" class="btn ${c.cls||'ghost'}" data-v="${esc(c.value)}">${esc(c.label)}</button>`).join('')}<button type="button" class="btn ghost" data-v="">${esc(cancel)}</button></div>`;
+    $('.cfm-text',d).textContent=text;
+    const done=v=>{d.close();d.remove();res(v||null);};
+    d.addEventListener('cancel',e=>{e.preventDefault();done(null);});
+    d.addEventListener('click',e=>{const b=e.target.closest('button');if(b)done(b.dataset.v);else if(e.target===d)done(null);});
+    document.body.appendChild(d);d.showModal();
+  });
+}
 function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
   return new Promise(res=>{
     const d=document.createElement('dialog');d.className='cfm';
@@ -1702,7 +1726,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 17:53';
+const APP_VERSION='2026-12-14 17:55';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
