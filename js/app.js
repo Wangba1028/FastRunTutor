@@ -1372,6 +1372,7 @@ let reqFlash='',reqTab='mine',pendingInvite=null;  // pendingInvite：從老師�
 const parentTabsHTML=cur=>`<nav class="tabs" aria-label="家教需求選單">${[['mine','我的發布','#request'],['search','找家教','#search'],['new','發布新需求','#request/new']].map(x=>`<a href="${x[2]}" class="${cur===x[0]?'active':''}"${x[0]==='search'?' data-sep="1"':''}${cur===x[0]?' aria-current="page"':''}>${x[1]}</a>`).join('')}</nav>`;
 const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
 async function renderRequest(seq,arg){
+  if(arg===undefined)arg=location.hash.replace(/^#/,'').split('?')[0].split('/')[1];   // 登入狀態更新時重畫：沿用網址上的分頁，不要跳回「我的發布」
   reqTab=arg==='new'?'new':'mine';
   const v=$('#requestView');if(!v)return;
   const intro=`<h2>發布新需求</h2><div class="note introlist"><p>登入 Google 帳號後，就能免費發布家教需求。</p><ul>
@@ -1648,7 +1649,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 15:29';
+const APP_VERSION='2026-12-14 15:30';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
