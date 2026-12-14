@@ -238,3 +238,6 @@ html{scrollbar-gutter:stable}
  .nav-in{min-height:56px}.logo{font-size:1.08rem}.logo-mark{width:30px;height:30px;border-radius:9px}.menu-btn{padding:6px 12px;font-size:.92rem}
  .links{top:56px}
 }
+/* 已結束：「曾解鎖」藍色、「未成交」灰色小標籤 */
+.endtag{display:inline-block;font-size:.72rem;font-weight:700;padding:0 8px;border-radius:999px;background:#E2E8F0;color:#475569;margin-right:6px;vertical-align:1px}
+.endtag.unl{background:#DBEAFE;color:#1D4ED8}
