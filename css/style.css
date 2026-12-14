@@ -189,3 +189,6 @@ a.card.tcx:hover,a.card.tcx:focus-visible{transform:translateY(-2px);box-shadow:
  .links a:not(.btn)~a:not(.btn)::before{content:"";position:absolute;left:-8.5px;top:28%;bottom:28%;width:1px;background:#CBD5E1;pointer-events:none}
  .links a.btn{margin-left:8px}
 }
+
+/* 家長管理三個分頁共用寬版：標題與分頁按鈕位置固定；我的發布、發布新需求的內容維持易讀寬度並靠左 */
+.reqpage #requestView{max-width:760px}
