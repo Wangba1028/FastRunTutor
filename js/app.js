@@ -127,6 +127,7 @@ function friendlyWriteError(e){
   if(/ERR_FEE_CHANGED/.test(m))return '解鎖費用剛剛已調整，請確認新的費用後再試一次。';
   if(/ERR_FEE_INVALID/.test(m))return '費用必須是 0 到 10000 之間的整數。';
   if(/ERR_FORBIDDEN/.test(m))return '只有管理員可以執行這個操作。';
+  if(/ERR_FULL/.test(m))return '這筆需求的接單人數已滿。';
   if(/ERR_ALREADY_APPLIED/.test(m))return '您已經對這筆需求表達過接單意願了。';
   if(/ERR_OWN_REQUEST/.test(m))return '不能對自己發布的需求接單。';
   if(/ERR_NOT_FOUND/.test(m))return '找不到這筆需求或接單紀錄，請重新整理頁面。';
@@ -552,7 +553,7 @@ const reqFields=()=>{
  {name:'freq',label:'上課頻率',type:'select',options:FREQ,required:true,half:true},
  {name:'startMode',label:'開始時間',type:'select',options:['盡快開始','指定日期'],required:true,half:true},
  {name:'start_date',label:'指定開始日期',type:'date',half:true,attrs:`min="${ymd(t0)}" max="${ymd(t1)}"`,requiredIf:{name:'startMode',value:'指定日期'},hint:'選「指定日期」才需要填。'},
- {name:'maxT',label:'老師人數上限',type:'select',options:['1','2','3','4','5'],required:true,hint:'最多只有這麼多位老師能取得您的聯絡資料。'},
+ {name:'maxT',label:'最多幾位老師接單',type:'select',options:['1','2','3'],required:true,hint:'額滿後，這筆需求就不會再顯示給其他老師。最後您只會同意其中 1 位。'},
  {name:'parent',label:'家長姓名',required:true,half:true,attrs:'maxlength="50" autocomplete="name"',hint:'姓名、電話、Email、LINE 都不會公開。'},
  {name:'phone',label:'聯絡電話',type:'tel',required:true,half:true,attrs:'maxlength="20" autocomplete="tel"'},
  {name:'email',label:'電子郵件',type:'email',required:true,half:true,attrs:'maxlength="100" autocomplete="email"'},
@@ -757,7 +758,7 @@ async function renderBoard(t,seq){
       const btn=r.applied?'<span class="appliedtag">✓ 已接單</span>':'<button class="btn cta sm" type="button" data-act="apply">我要接單</button>';   // 已接單：右邊只顯示狀態，取消接單收進「詳細內容」，避免兩種按鈕混在一起
       return `<div class="unlrow todorow" data-rid="${r.id}" data-info="${esc(info)}"><div class="todotop"><div class="todoinfo">
         <span class="unlmain"><strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}｜預算 ${Number(r.budget)} 元／時</span>
-        <span class="unlsub">已有 ${Number(r.application_count)} 位老師表達意願｜發布於 ${esc(dateText(r.created_at))}</span>${credHTML(r)}</div>${btn}</div>
+        <span class="unlsub">已接單 ${Number(r.application_count)}／${Number(r.max_teachers)||3} 位｜發布於 ${esc(dateText(r.created_at))}</span>${credHTML(r)}</div>${btn}</div>
         <details><summary class="todomore">詳細內容</summary>
         <p class="note" style="margin:4px 0 0">上課方式：${esc(r.mode)}｜上課頻率：${esc(r.frequency)}｜希望開始：${esc(startText(r))}</p>
         ${r.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(r.public_note)}</p>`:''}${r.applied?'<p style="margin:8px 0 0"><button class="linkbtn" type="button" data-act="withdraw">取消接單</button><small class="note">（本週次數不退還）</small></p>':''}</details>
@@ -775,7 +776,7 @@ async function renderBoard(t,seq){
       b.disabled=true;
       try{await (apply?Store.applyToRequest(id):Store.withdrawApplication(id));}
       catch(e){b.disabled=false;msg.innerHTML=`<p class="err">${esc(friendlyWriteError(e))}</p>`;
-        if(/ERR_CLOSED|ERR_NOT_FOUND/.test((e&&e.message)||'')){const nl=await fetchList();if(Array.isArray(nl)&&$('#boardList')){list=nl;draw();$('#boardNotice').innerHTML=`<p class="err">${esc(friendlyWriteError(e))}（清單已更新）</p>`;}}return;}
+        if(/ERR_CLOSED|ERR_NOT_FOUND|ERR_FULL/.test((e&&e.message)||'')){const nl=await fetchList();if(Array.isArray(nl)&&$('#boardList')){list=nl;draw();$('#boardNotice').innerHTML=`<p class="err">${esc(friendlyWriteError(e))}（清單已更新）</p>`;}}return;}
       const nl=await fetchList();
       if(seq!==navSeq||!$('#boardList'))return;
       if(Array.isArray(nl))list=nl;
@@ -1522,7 +1523,7 @@ async function loadMyRequests(seq){
     return `<article class="card" style="margin-bottom:12px" data-rid="${r.id}">
       <h3 style="margin:0 0 4px">${esc(r.level)}／${esc(subjLabel(r.subject))}　<span class="badge ${st[1]}">${esc(st[0])}</span></h3>
       <p style="margin:0">${esc(r.district)}｜${esc(r.mode)}｜${r.budget} 元／小時｜${esc(r.frequency)}</p>
-      <p class="note" style="margin:0">開始：${esc(start)}｜老師人數上限：${r.max_teachers}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
+      <p class="note" style="margin:0">開始：${esc(start)}｜接單上限：${r.max_teachers} 位｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
       ${applicantsHTML(r,byReq[r.id]||[],selReq[r.id]||[],appsErr,pendSet)}
       ${r.status==='hidden'?'<p class="note">這筆需求已被管理者下架，如有疑問請聯絡平台。</p>':(()=>{const locked=(byReq[r.id]||[]).some(a=>a.unlocked);
         return `<div class="row" style="margin-top:8px">${r.status==='open'?'<button class="btn ghost" type="button" data-act="close">關閉需求</button>':''}${locked?'':'<button class="btn ghost" type="button" data-act="delete">刪除</button>'}</div>${locked?`<p class="note" style="margin:4px 0 0">已有老師同意並取得這筆需求的聯絡資料，為保留紀錄，這筆需求無法刪除${r.status==='open'?'；不想再收到新老師接單，請按「關閉需求」':''}。</p>`:''}`;})()}
@@ -1726,7 +1727,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 17:55';
+const APP_VERSION='2026-12-14 20:20';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
