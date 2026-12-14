@@ -723,12 +723,12 @@ const setBoardCount=n=>{const el=$('#boardTabCount');if(!el)return;el.textConten
 function credHTML(r){
   if(r.parent_since===undefined)return '';
   let mon=0;try{const a=new Date(r.parent_since),n=new Date();mon=(n.getFullYear()-a.getFullYear())*12+n.getMonth()-a.getMonth();}catch(e){}
-  const m=Number(r.parent_matches)||0,ok=Number(r.parent_fb_ok)||0,bad=Number(r.parent_fb_bad)||0;
+  const ok=Number(r.parent_fb_ok)||0,bad=Number(r.parent_fb_bad)||0;
   const tags=['<span class="cred good">✓ Google 驗證</span>',
-    `<span class="cred">${mon>=1?`加入 ${mon} 個月`:'本月新加入'}</span>`,
-    `<span class="cred">${m?`成功媒合 ${m} 次`:'首次媒合'}</span>`];
+    `<span class="cred">${mon>=1?`加入 ${mon} 個月`:'本月新加入'}</span>`];
   if(ok)tags.push(`<span class="cred good">👍 聯絡順利 ${ok}</span>`);
   if(bad)tags.push(`<span class="cred bad">👎 聯絡不上 ${bad}</span>`);
+  if(!ok&&!bad)tags.push('<span class="cred">尚無老師回饋</span>');
   return `<span class="credtags" aria-label="家長信用">${tags.join('')}</span>`;
 }
 async function renderBoard(t,seq){
@@ -1702,7 +1702,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 17:49';
+const APP_VERSION='2026-12-14 17:53';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
