@@ -212,3 +212,6 @@ html{scrollbar-gutter:stable}
 #requestForm{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
 #requestForm>*:not(.half){grid-column:1/-1}
 @media(max-width:600px){#requestForm{grid-template-columns:1fr}#requestForm>*{grid-column:1/-1}}
+/* 欄位標題只放文字時改成一般文字排列，紅色 * 和「選填」才會跟在標題後面同一行 */
+[data-f]>label[for]{display:block;margin-bottom:4px}
+[data-f]>div:first-child{margin-bottom:4px}
