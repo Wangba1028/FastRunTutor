@@ -26,6 +26,8 @@ const otherOpts=(level,first)=>{const keep=n=>!coreOf(n),o=n=>`<option value="${
     :CONFIG.levels.map(l=>`<optgroup label="${esc(l)}">${SBL[l].filter(keep).map(n=>o([l+n,n])).join('')}</optgroup>`).join(''));};
 const syncOther=(levelVal,el,first)=>{const cur=el.value;el.innerHTML=otherOpts(levelVal,first);if([...el.options].some(x=>x.value===cur))el.value=cur;else el.value='';};
 const syncSubject=(levelVal,subjEl,first)=>{const cur=subjEl.value;subjEl.innerHTML=subjOpts(levelVal,first);if([...subjEl.options].some(o=>o.value===cur))subjEl.value=cur;else subjEl.value='';};
+const ID_LABEL={'現役學生':'大學生','社會人士':'社會人士'};const idLabel=g=>ID_LABEL[g]||g;   // 資料庫存「現役學生／社會人士」，畫面上顯示「大學生／社會人士」
+const idTag=g=>g?`<small class="idtag ${g==='現役學生'?'idstu':'idpro'}">${esc(idLabel(g))}</small>`:'';
 const opts=(arr,first)=>(first!==undefined?`<option value="">${first}</option>`:'')+arr.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');
 
 /* ---------- 資料層（Supabase） ---------- */
@@ -520,7 +522,7 @@ const TUTOR_FIELDS=[
  {name:'email',label:'聯絡 Email',type:'email',required:true,hint:PRIVATE_HINT,attrs:'maxlength="100" autocomplete="email"'},
  {name:'phone',label:'聯絡電話',type:'tel',required:true,hint:PRIVATE_HINT,attrs:'maxlength="20" autocomplete="tel"'},
  {name:'university',label:'就讀／畢業大學',type:'select',options:CONFIG.universities,required:true},
- {name:'dept',label:'就讀／畢業科系',required:true,attrs:'maxlength="100"'},{name:'grade',label:'目前身分',type:'select',options:CONFIG.grades,required:true},
+ {name:'dept',label:'就讀／畢業科系',required:true,attrs:'maxlength="100"'},{name:'grade',label:'目前身分',type:'select',options:CONFIG.grades,required:true,hint:'現役學生：大學生、研究生（在學中），卡片上顯示「大學生」；社會人士：已畢業或在職。'},
  {name:'levels',label:'可教授的學生階段',type:'checks',options:CONFIG.levels,required:true},
  {name:'subjects',label:'可教授科目（依階段分類）',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true},
  {name:'districts',label:`可教學行政區（${CITY.name}，可複選）`,type:'checks',options:DISTRICTS,required:true},
@@ -629,7 +631,7 @@ const cardHTML=(t,dim)=>{
   return `<a class="card tcx" href="#teacher/${t.id}" style="--h:${(Number(t.id)*47)%360}" aria-label="查看 ${esc(t.name)} 的介紹">
     ${avatarTag(t,'tcxphoto')}<span class="tcxshade" aria-hidden="true"></span>
     <span class="tcxchip tcxrate">${rating}</span>
-    <span class="tcxchip tcxschool"><b>${esc(t.university)}</b>${t.grade?`<small>${esc(t.grade)}</small>`:''}</span>
+    <span class="tcxchip tcxschool"><b>${esc(t.university)}</b>${idTag(t.grade)}</span>
     <span class="tcxname"><strong>${esc(t.name)}</strong>${t.is_demo?' <span class="tag demo">示範資料</span>':''}<small>${lv.length?esc(lv.join('・'))+'｜':''}${t.subjects.length} 科｜${esc(dist)}</small></span>
     <span class="tcxprice"><strong>${Number(t.rate)}</strong><small>元／時</small></span></a>`;
 };
@@ -651,7 +653,7 @@ function renderLogin(){
   if(!Auth.ready){v.innerHTML=loadingHTML;return;}
   if(!Auth.user){
     v.innerHTML=`<div class="card form"><h2>使用 Google 帳號登入</h2>
-      <p>家長、學生與大學生老師都使用 Google 帳號登入或註冊，不需要另外設定快跑家教密碼。</p>
+      <p>家長、學生與老師都使用 Google 帳號登入或註冊，不需要另外設定快跑家教密碼。</p>
       <button class="btn cta" type="button" id="googleBtn">使用 Google 登入</button>${msg}
       <p class="note">Google 登入只代表帳號登入成功，不代表已驗證身分，教師所刊登之個人履歷、學歷、經歷、教學專長、證照及其他相關資訊，均由教師自行填寫及提供。</p></div>`;
     $('#googleBtn').onclick=async e=>{
@@ -1560,7 +1562,7 @@ async function renderTeacher(id){
   ${t.is_demo?'<div class="notice" style="margin:12px 0">此為示範資料，並非真實教師或真實評價。</div>':''}
   <div class="detail"><div class="card"><div class="top" style="display:flex;gap:16px;align-items:center">${avatarTag(t,'av lg')}
   <div><h1 style="margin:0">${esc(t.name)}</h1>${t.is_demo?'<span class="tag demo">示範資料</span>':''}<p class="star" style="margin:0">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則公開評價）`:'尚無評價'}</p>${subScoresHTML(t)}</div></div>
-  <h2 style="margin-top:20px">基本資料</h2><div class="bars"><b>性別</b><span>${esc(t.gender)}</span><b>就讀／畢業大學</b><span>${esc(t.university)}</span><b>科系</b><span>${esc(t.dept)}</span><b>身分</b><span>${esc(t.grade)}</span><b>教學經驗</b><span>${esc(t.exp)}</span><b>教學科目</b><span>${t.subjects.map(esc).join('、')}</span><b>教學對象</b><span>${t.levels.join('、')}</span><b>可授課行政區</b><span>${t.districts.map(esc).join('、')}</span><b>鐘點費</b><span>${t.rate} 元／小時</span></div>
+  <h2 style="margin-top:20px">基本資料</h2><div class="bars"><b>性別</b><span>${esc(t.gender)}</span><b>就讀／畢業大學</b><span>${esc(t.university)}</span><b>科系</b><span>${esc(t.dept)}</span><b>身分</b><span>${esc(idLabel(t.grade))}</span><b>教學經驗</b><span>${esc(t.exp)}</span><b>教學科目</b><span>${t.subjects.map(esc).join('、')}</span><b>教學對象</b><span>${t.levels.join('、')}</span><b>可授課行政區</b><span>${t.districts.map(esc).join('、')}</span><b>鐘點費</b><span>${t.rate} 元／小時</span></div>
   <h2 style="margin-top:20px">自我介紹</h2><p>${esc(t.intro)}</p><h2>教學理念</h2><p>${esc(t.philosophy)}</p>
   <h2>學生公開評價</h2>${t.reviews.length?'':'<p class="note">目前還沒有評價。</p>'}${t.reviews.map(r=>`<div class="rev"><b>${esc(r.from)}　★ ${r.overall}</b><div class="bars">${keys.map(k=>`<span>${k}</span><span>${r.scores[k]} / 5</span>`).join('')}</div><p>${esc(r.text)}</p></div>`).join('')}</div>
   <aside class="card"><h2>聯絡老師</h2><p class="note">按「聯絡老師」並選擇您的家教需求，老師就會收到邀請。老師解鎖後，會用您在需求裡留下的方式聯絡您（家長完全免費）；老師的電話與 Email 不會公開。平台不代收學費。</p>
@@ -1571,8 +1573,9 @@ async function renderTeacher(id){
 }
 async function runSearch(){
   const f=$('#filterForm'),g=n=>f.elements[n].value.trim();
-  if(['grade','university','min','max'].some(n=>g(n)))$('#moreFilters').open=true; // 有套用隱藏中的條件時自動展開，避免看不出為何結果變少
+  if(['university','min','max'].some(n=>g(n)))$('#moreFilters').open=true; // 有套用隱藏中的條件時自動展開，避免看不出為何結果變少
   $$('#levelBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('level'))));
+  $$('#gradeBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('grade'))));
   syncOther(g('level'),f.elements.subject,'其他科目');   // 其他科目選項跟著階段變動
   { // 科目按鈕：選高中時「數學」換成「數學A／數學B」
     const hs=g('level')==='高中';if(hs&&f.elements.core.value==='數')f.elements.core.value='';if(!hs&&/^數[AB]$/.test(f.elements.core.value))f.elements.core.value='數';
@@ -1614,10 +1617,12 @@ function initStatic(){
   f.subject.innerHTML=otherOpts('','其他科目');f.district.innerHTML=opts(DISTRICTS,'選擇行政區');
   $('#distBtns').innerHTML='<button type="button" class="segbtn" aria-pressed="true">不限</button>';
   $('#distBtns').addEventListener('click',e=>{if(!e.target.closest('.segbtn'))return;f.district.value='';f.district.dispatchEvent(new Event('change',{bubbles:true}));});
-  f.university.innerHTML=opts(CONFIG.universities,'不限');f.grade.innerHTML=opts(CONFIG.grades,'不限');
+  f.university.innerHTML=opts(CONFIG.universities,'不限');$('#gradeBtns').innerHTML=['不限'].concat(CONFIG.grades).map(v=>`<button type="button" class="segbtn" data-val="${v==='不限'?'':esc(v)}" aria-pressed="false">${esc(v==='不限'?v:idLabel(v))}</button>`).join('');
+  $('#gradeBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;
+    f.grade.value=(b.dataset.val&&f.grade.value===b.dataset.val)?'':b.dataset.val;f.grade.dispatchEvent(new Event('change',{bubbles:true}));});
   $('#filterForm').addEventListener('submit',e=>{e.preventDefault();runSearch();});
   $('#filterForm').addEventListener('change',runSearch);
-  $('#clearBtn').onclick=()=>{$('#filterForm').reset();$('#filterForm').elements.level.value='';$('#filterForm').elements.core.value='';runSearch();};  // 隱藏欄位的 value 會變成預設值，reset 無法還原，所以手動清空
+  $('#clearBtn').onclick=()=>{$('#filterForm').reset();$('#filterForm').elements.level.value='';$('#filterForm').elements.core.value='';$('#filterForm').elements.grade.value='';runSearch();};  // 隱藏欄位的 value 會變成預設值，reset 無法還原，所以手動清空
   $('#quickForm').addEventListener('submit',e=>{e.preventDefault();jumpToResults=true;   // 首頁快速搜尋：手機版篩選欄在結果上方，搜尋後直接捲到老師列表
     location.hash=`#search?district=${encodeURIComponent($('#quickDistrict').value)}&subject=${encodeURIComponent($('#quickSubject').value)}`;});
   document.addEventListener('click',e=>{if(e.target.closest('[data-retry]')){Store._cache.p=null;route();}});
@@ -1637,7 +1642,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 12:28';
+const APP_VERSION='2026-12-14 13:17';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
@@ -1663,7 +1668,7 @@ async function route(){
     syncOther(f.elements.level.value,f.elements.subject,'其他科目');
     qp.forEach((v,k)=>{if(k!=='level'&&k!=='subject'&&f.elements[k])f.elements[k].value=v;});if(sv)f.elements.subject.value=sv;await runSearch();}
   const t={home:'',search:'找家教｜家長管理｜',teacher:'教師介紹｜',login:'登入／註冊｜',become:'我要當家教｜',dashboard:'教師管理｜',request:'家長管理｜',admin:'管理員後台｜',about:'關於我們｜'}[name];
-  document.title=(t||(name==='home'?'':'快跑家教｜'))+(name==='home'?'快跑家教 FastRunTutor｜台北市大學生面對面家教媒合平台':'快跑家教');
+  document.title=(t||(name==='home'?'':'快跑家教｜'))+(name==='home'?'快跑家教 FastRunTutor｜台北市面對面家教媒合平台':'快跑家教');
   window.scrollTo(0,0);$('#main').focus({preventScroll:true});
   if(name==='search'&&jumpToResults&&matchMedia('(max-width:860px)').matches){const r=$('#resultCount'),nav=$('.nav');
     window.scrollTo(0,r.getBoundingClientRect().top+window.scrollY-(nav?nav.offsetHeight:0)-8);}
