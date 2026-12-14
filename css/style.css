@@ -221,3 +221,12 @@ html{scrollbar-gutter:stable}
 /* 找學生：「顯示已接單」勾選框，放在需求筆數旁邊 */
 .showapplied{display:inline-flex;align-items:center;gap:6px;margin-left:14px;font-weight:500;font-size:.88rem;color:var(--muted,#64748B);cursor:pointer}.showapplied input{width:auto;margin:0}
 .tabs .count[hidden]{display:none}
+/* 手機版：主分頁和小分類都排在同一列，不換行；字和內距縮小一點，真的放不下時可以左右滑 */
+@media(max-width:600px){
+ nav.tabs,.subtabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+ nav.tabs::-webkit-scrollbar,.subtabs::-webkit-scrollbar{display:none}
+ nav.tabs{gap:6px}nav.tabs a{flex:none;white-space:nowrap;padding:7px 11px;font-size:.88rem}
+ nav.tabs a[data-sep]{margin-left:12px}nav.tabs a[data-sep]::before{left:-9.5px}
+ .subtabs{gap:4px}.subtabs button{flex:none;white-space:nowrap;padding:5px 7px;font-size:.8rem}
+ .tabs .count{margin-left:4px;min-width:1.3em;padding:0 5px;font-size:.75rem}
+}
