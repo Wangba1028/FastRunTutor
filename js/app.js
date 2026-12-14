@@ -728,13 +728,16 @@ async function renderBoard(t,seq){
     const f=$('#boardFilter'),g=n=>f.elements[n].value;
     const rows=list.filter(r=>(!g('level')||r.level===g('level'))&&(!g('subject')||r.subject===g('subject'))&&(!g('district')||r.district===g('district')));
     $('#boardCount').textContent=`共 ${rows.length} 筆開放中的需求`;
-    $('#boardList').innerHTML=rows.length?rows.map(r=>`<article class="card" style="margin-bottom:12px" data-rid="${r.id}">
-      <h3 style="margin:0 0 4px">${esc(r.level)}／${esc(subjLabel(r.subject))}　<span class="badge approved">開放中</span></h3>
-      <p style="margin:0">${esc(r.district)}｜${esc(r.mode)}｜預算 ${r.budget} 元／小時</p>
-      <p class="note" style="margin:0">上課頻率：${esc(r.frequency)}｜希望開始：${esc(startText(r))}｜發布於 ${esc(dateText(r.created_at))}｜已有 ${r.application_count} 位老師表達意願</p>
-      ${r.public_note?`<p style="margin:6px 0 0">家長說明：${esc(r.public_note)}</p>`:''}
-      <div class="row" style="margin-top:8px">${r.applied?'<span class="ok" style="padding:6px 14px;margin:0">您已表達接單意願</span><button class="btn ghost" type="button" data-act="withdraw">取消接單</button>':'<button class="btn cta" type="button" data-act="apply">我要接單</button>'}</div>
-      <div class="rmsg" role="status"></div></article>`).join(''):(list.length?emptyHTML:'<div class="card empty"><h3>目前沒有開放中的需求</h3><p>有新的需求時會顯示在這裡。</p></div>');
+    $('#boardList').innerHTML=rows.length?rows.map(r=>{   // 精簡列：跟「我的接單」同一種樣式，細節收在「詳細內容」
+      const info=`${r.level}／${subjLabel(r.subject)}｜${r.district}｜預算 ${Number(r.budget)} 元／時`;
+      const btn=r.applied?'<button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button>':'<button class="btn cta sm" type="button" data-act="apply">我要接單</button>';
+      return `<div class="unlrow todorow" data-rid="${r.id}" data-info="${esc(info)}"><div class="todotop"><div class="todoinfo">
+        <span class="unlmain"><strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}｜預算 ${Number(r.budget)} 元／時</span>
+        <span class="unlsub">${r.applied?'<span class="srctag">已接單</span> 您已表達接單意願｜':''}已有 ${Number(r.application_count)} 位老師表達意願｜發布於 ${esc(dateText(r.created_at))}</span></div>${btn}</div>
+        <details><summary class="todomore">詳細內容</summary>
+        <p class="note" style="margin:4px 0 0">上課方式：${esc(r.mode)}｜上課頻率：${esc(r.frequency)}｜希望開始：${esc(startText(r))}</p>
+        ${r.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(r.public_note)}</p>`:''}</details>
+        <div class="rmsg" role="status"></div></div>`;}).join(''):(list.length?emptyHTML:'<div class="card empty"><h3>目前沒有開放中的需求</h3><p>有新的需求時會顯示在這裡。</p></div>');
     $$('#boardList [data-act]').forEach(b=>{b.onclick=async()=>{
       const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card),apply=b.dataset.act==='apply';
       if(!apply&&!await askConfirm('確定要取消對這筆需求的接單意願嗎？\n\n取消後，本週已使用的接單次數不會退還。'))return;
@@ -742,7 +745,7 @@ async function renderBoard(t,seq){
         b.disabled=true;let q=null;try{q=await Store.myApplyQuota();}catch(e){}
         b.disabled=false;if(q)showQuota(q);
         if(q&&q.remaining<=0){msg.innerHTML=`<p class="err">本週接單次數已用完（每週 ${q.limit} 次），下週一會重新計算。</p>`;return;}
-        const info=$('h3',card).textContent.replace(/\s*開放中\s*$/,'').trim();
+        const info=card.dataset.info||'';
         if(!await askConfirm(`${info}\n\n${q?`本週剩餘接單次數：${q.remaining}／${q.limit} 次\n確認後會扣 1 次，之後取消接單也不會退還。`:'目前無法讀取本週剩餘次數。'}`,{title:'確定要接這筆需求嗎？',ok:'確定接單'}))return;
       }
       b.disabled=true;
@@ -1641,7 +1644,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 15:10';
+const APP_VERSION='2026-12-14 15:12';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
