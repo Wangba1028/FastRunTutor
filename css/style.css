@@ -220,6 +220,4 @@ html{scrollbar-gutter:stable}
 .linkbtn{font:inherit;font-size:.85rem;background:none;border:0;padding:0;color:#B91C1C;text-decoration:underline;cursor:pointer;margin-right:4px}
 /* 找學生：「顯示已接單」勾選框，放在需求筆數旁邊 */
 .showapplied{display:inline-flex;align-items:center;gap:6px;margin-left:14px;font-weight:500;font-size:.88rem;color:var(--muted,#64748B);cursor:pointer}.showapplied input{width:auto;margin:0}
-/* 「找學生」分頁的數字用灰藍色，跟需要處理的橘色數字（我的接單）區分 */
-.tabs .count.soft{background:#64748B}.tabs a.active .count.soft{background:#fff;color:var(--blue)}
 .tabs .count[hidden]{display:none}
