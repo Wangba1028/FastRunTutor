@@ -196,3 +196,7 @@ a.card.tcx:hover,a.card.tcx:focus-visible{transform:translateY(-2px);box-shadow:
 .leftnarrow>*{max-width:760px}
 /* 主分頁（教師管理、家長管理、管理員後台）下方加分隔線，與下面的內容分開 */
 nav.tabs{max-width:760px;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:20px}
+/* 找學生篩選：三個條件排成一列、縮小高度（手機版也維持一列） */
+.boardfilter{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;padding:12px 14px}
+.boardfilter label{font-size:.85rem;gap:4px}
+.boardfilter select{padding:6px 10px;min-height:0;height:38px;font-size:.95rem}
