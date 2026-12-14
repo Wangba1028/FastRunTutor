@@ -192,3 +192,5 @@ a.card.tcx:hover,a.card.tcx:focus-visible{transform:translateY(-2px);box-shadow:
 
 /* 家長管理三個分頁共用寬版：標題與分頁按鈕位置固定；我的發布、發布新需求的內容維持易讀寬度並靠左 */
 .reqpage #requestView{max-width:760px}
+/* 我要當家教、教師管理：跟家長管理一樣，標題靠左對齊 Logo，內容維持易讀寬度 */
+.leftnarrow>*{max-width:760px}
