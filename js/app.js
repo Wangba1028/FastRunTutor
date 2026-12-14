@@ -711,6 +711,7 @@ const TSTATUS={pending:'審核中',approved:'已通過',rejected:'未通過',sus
 const startText=r=>r.start_asap?'盡快開始':(r.start_date||'');
 const dateText=v=>String(v||'').slice(0,10);
 // 公開課程需求：只有已審核老師看得到；沒有任何家長聯絡資料
+const setBoardCount=n=>{const el=$('#boardTabCount');if(!el)return;el.textContent=n;el.hidden=!n;el.setAttribute('aria-label',`${n} 筆可接的需求`);};
 async function renderBoard(t,seq){
   const box=$('#tabBody');if(!box)return;
   if(t.status!=='approved'){box.innerHTML=`<div class="notice">只有通過審核的老師可以瀏覽並接單公開課程需求。您目前的審核狀態是「${esc(TSTATUS[t.status]||t.status)}」。</div>`;return;}
@@ -728,6 +729,7 @@ async function renderBoard(t,seq){
     const f=$('#boardFilter'),g=n=>f.elements[n].value;
     const all=list.filter(r=>(!g('level')||r.level===g('level'))&&(!g('subject')||r.subject===g('subject'))&&(!g('district')||r.district===g('district')));
     const nApplied=all.filter(r=>r.applied).length;
+    setBoardCount(list.filter(r=>!r.applied).length);   // 接單或取消後，分頁上的數字跟著更新
     const rows=boardShowApplied?all:all.filter(r=>!r.applied);   // 預設隱藏已接單（已接的到「我的接單」看）
     $('#boardCount').innerHTML=`共 ${rows.length} 筆${boardShowApplied?'':'可接的'}需求${nApplied?`<label class="showapplied"><input type="checkbox" id="showApplied"${boardShowApplied?' checked':''}> 顯示已接單（${nApplied}）</label>`:''}`;
     if($('#showApplied'))$('#showApplied').onchange=e=>{boardShowApplied=e.target.checked;draw();};
@@ -1290,7 +1292,8 @@ async function renderDashboard(seq){
   let myApps=null;
   if(t.status==='approved'){try{myApps=await Store.listMyApplications();selN=myApps.filter(a=>a.selection_state==='selected'&&!a.unlocked_at).length;}catch(e){}}
   if(seq!==navSeq)return;
-  const tabsHTML=`<nav class="tabs" aria-label="老師管理選單">${[['applications','我的接單','#dashboard/applications'],['requests','找學生','#dashboard/requests'],['profile','我的履歷','#dashboard/profile']].map(x=>`<a href="${x[2]}" class="${tab===x[0]?'active':''}"${x[0]==='profile'?' data-sep="1"':''}${tab===x[0]?' aria-current="page"':''}>${x[1]}${x[0]==='applications'&&selN?`<span class="count" aria-label="${selN} 筆案件被家長選擇">${selN}</span>`:''}</a>`).join('')}</nav>`;
+  const tabsHTML=`<nav class="tabs" aria-label="老師管理選單">${[['applications','我的接單','#dashboard/applications'],['requests','找學生','#dashboard/requests'],['profile','我的履歷','#dashboard/profile']].map(x=>`<a href="${x[2]}" class="${tab===x[0]?'active':''}"${x[0]==='profile'?' data-sep="1"':''}${tab===x[0]?' aria-current="page"':''}>${x[1]}${x[0]==='applications'&&selN?`<span class="count" aria-label="${selN} 筆案件被家長選擇">${selN}</span>`:''}${x[0]==='requests'?'<span class="count soft" id="boardTabCount" hidden></span>':''}</a>`).join('')}</nav>`;
+  if(t.status==='approved')Store.listOpenRequests().then(l=>{if(seq===navSeq)setBoardCount(l.filter(r=>!r.applied).length);}).catch(()=>{});   // 「找學生」分頁上的數字＝目前可接的需求數
   if(tab==='requests'){v.innerHTML=tabsHTML+'<h2>找學生</h2><div id="tabBody"></div>';renderBoard(t,seq);return;}
   if(tab==='applications'){v.innerHTML=tabsHTML+'<h2>我的接單</h2><div id="tabBody"></div>';renderMyApps(t,seq,{list:myApps||undefined});return;}
   const ST={
@@ -1653,7 +1656,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 15:36';
+const APP_VERSION='2026-12-14 15:38';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
