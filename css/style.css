@@ -181,3 +181,11 @@ a.card.tcx:hover,a.card.tcx:focus-visible{transform:translateY(-2px);box-shadow:
 /* 老師身分標籤（卡片左下、老師姓名上方）：大學生＝藍、社會人士＝綠 */
 .tcx .tcxname small.idtag{align-self:flex-start;opacity:1;font-size:.75rem;font-weight:700;padding:2px 9px;border-radius:999px;color:#fff;text-shadow:none;overflow:visible}
 .tcx small.idstu{background:#2563EB}.tcx small.idpro{background:#059669}
+
+/* 電腦版導覽列：選項之間加淡灰色分隔線，讓字與字分得更清楚（手機版選單不受影響） */
+@media(min-width:861px){
+ .links{gap:16px}
+ .links a:not(.btn){position:relative}
+ .links a:not(.btn)~a:not(.btn)::before{content:"";position:absolute;left:-8.5px;top:28%;bottom:28%;width:1px;background:#CBD5E1;pointer-events:none}
+ .links a.btn{margin-left:8px}
+}
