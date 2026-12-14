@@ -538,7 +538,7 @@ const TUTOR_FIELDS=[
  {name:'philosophy',label:'教學理念',type:'textarea',max:2000}];
 const MODES=['到府面對面','外地點面對面（如圖書館、咖啡廳）','皆可'];
 const CONSENT_VERSION='v1-2026-12';
-const CONSENT_TEXT='我了解並同意：我填寫的聯絡資料（姓名、電話、Email、LINE ID 與其他需求說明）屬於私人資料，不會公開；只有在老師取得（購買）這筆需求的聯絡資料後，才會提供給該位老師，且人數不會超過我設定的上限。我可以隨時關閉或刪除這筆需求。';
+const CONSENT_TEXT='我了解並同意：我填寫的聯絡資料（姓名、電話、Email、LINE ID 與其他需求說明）屬於私人資料，不會公開；只有我選定的老師同意後，才會提供給該位老師，其他老師看不到。我可以隨時關閉或刪除這筆需求。';
 const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
 // 欄位在每次顯示頁面時產生，日期範圍才會是「今天起 180 天」
 const reqFields=()=>{
@@ -1723,7 +1723,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 20:31';
+const APP_VERSION='2026-12-14 20:32';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
