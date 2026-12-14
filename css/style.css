@@ -205,3 +205,5 @@ nav.tabs a[data-sep]{position:relative;margin-left:22px}
 nav.tabs a[data-sep]::before{content:"";position:absolute;left:-16px;top:18%;bottom:18%;width:1.5px;background:#CBD5E1;pointer-events:none}
 /* 固定保留捲軸的位置：頁面長短不同時，Logo、選單、標題不會左右偏移 */
 html{scrollbar-gutter:stable}
+/* 說明文字改成條列：比整段文字好讀 */
+.introlist p{margin:0 0 6px}.introlist ul{margin:0 0 6px;padding-left:1.2em}.introlist li{margin:2px 0}.introlist strong{color:var(--ink);font-weight:600}

@@ -1374,7 +1374,12 @@ const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hid
 async function renderRequest(seq,arg){
   reqTab=arg==='new'?'new':'mine';
   const v=$('#requestView');if(!v)return;
-  const intro=`<h2>發布新需求</h2><p class="note">登入 Google 帳號後，可以免費發布家教需求。需求摘要（年級、科目、地區、預算等）只會顯示給通過審核的老師；您的姓名、電話、Email、LINE ID 與其他說明是私人資料，不會公開。通過審核的老師可以看到需求摘要與您的公開說明，並向您表達接單意願，您可以在「我的發布」分頁看到這些老師的公開履歷，並從中選擇一位希望洽談的老師；老師只會看到自己是否被選擇，看不到其他老師是誰。只有被您選擇、而且同意接案的老師，才能看到您留下的聯絡資料（家長完全免費）；沒有被選擇的老師看不到。老師同意後，已取得的資料不會因為您之後取消選擇或關閉需求而收回。平台也不保證媒合、不安排上課、不代收學費。</p>`;
+  const intro=`<h2>發布新需求</h2><div class="note introlist"><p>登入 Google 帳號後，就能免費發布家教需求。</p><ul>
+    <li><strong>老師看得到：</strong>年級、科目、地區、預算等需求摘要與公開說明（只限通過審核的老師）</li>
+    <li><strong>不會公開：</strong>您的姓名、電話、Email、LINE ID</li>
+    <li><strong>選老師：</strong>老師表達接單意願後，到「我的發布」查看履歷，選一位老師洽談</li>
+    <li><strong>聯絡資料：</strong>只有您選擇、而且同意接案的老師能取得；取得後無法收回</li></ul>
+    <p>平台不保證媒合、不安排上課、不代收學費。</p></div>`;
   if(!DB){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div class="notice" role="alert">目前無法連線到資料庫，暫時無法發布需求。</div>';return;}
   v.innerHTML=loadingHTML;
   await Auth.whenReady;if(seq!==navSeq)return;
@@ -1644,7 +1649,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 15:18';
+const APP_VERSION='2026-12-14 15:20';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
