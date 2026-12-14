@@ -730,13 +730,13 @@ async function renderBoard(t,seq){
     $('#boardCount').textContent=`共 ${rows.length} 筆開放中的需求`;
     $('#boardList').innerHTML=rows.length?rows.map(r=>{   // 精簡列：跟「我的接單」同一種樣式，細節收在「詳細內容」
       const info=`${r.level}／${subjLabel(r.subject)}｜${r.district}｜預算 ${Number(r.budget)} 元／時`;
-      const btn=r.applied?'<button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button>':'<button class="btn cta sm" type="button" data-act="apply">我要接單</button>';
+      const btn=r.applied?'<span class="appliedtag">✓ 已接單</span>':'<button class="btn cta sm" type="button" data-act="apply">我要接單</button>';   // 已接單：右邊只顯示狀態，取消接單收進「詳細內容」，避免兩種按鈕混在一起
       return `<div class="unlrow todorow" data-rid="${r.id}" data-info="${esc(info)}"><div class="todotop"><div class="todoinfo">
         <span class="unlmain"><strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}｜預算 ${Number(r.budget)} 元／時</span>
-        <span class="unlsub">${r.applied?'<span class="srctag">已接單</span> 您已表達接單意願｜':''}已有 ${Number(r.application_count)} 位老師表達意願｜發布於 ${esc(dateText(r.created_at))}</span></div>${btn}</div>
+        <span class="unlsub">已有 ${Number(r.application_count)} 位老師表達意願｜發布於 ${esc(dateText(r.created_at))}</span></div>${btn}</div>
         <details><summary class="todomore">詳細內容</summary>
         <p class="note" style="margin:4px 0 0">上課方式：${esc(r.mode)}｜上課頻率：${esc(r.frequency)}｜希望開始：${esc(startText(r))}</p>
-        ${r.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(r.public_note)}</p>`:''}</details>
+        ${r.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(r.public_note)}</p>`:''}${r.applied?'<p style="margin:8px 0 0"><button class="linkbtn" type="button" data-act="withdraw">取消接單</button><small class="note">（本週次數不退還）</small></p>':''}</details>
         <div class="rmsg" role="status"></div></div>`;}).join(''):(list.length?emptyHTML:'<div class="card empty"><h3>目前沒有開放中的需求</h3><p>有新的需求時會顯示在這裡。</p></div>');
     $$('#boardList [data-act]').forEach(b=>{b.onclick=async()=>{
       const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card),apply=b.dataset.act==='apply';
@@ -1649,7 +1649,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 15:31';
+const APP_VERSION='2026-12-14 15:34';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
