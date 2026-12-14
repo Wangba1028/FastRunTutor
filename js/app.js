@@ -108,7 +108,6 @@ function friendlyWriteError(e){
   if(/ERR_AUTH/.test(m))return '請先使用 Google 登入。';
   if(/ERR_INVITE_WAIT/.test(m))return '這筆需求已選擇一位老師，對方還在 3 天的回覆期內；請等老師解鎖、婉拒或超過 3 天後再改邀。';
   if(/ERR_INVITE_LIMIT/.test(m))return '24 小時內最多邀請 5 次，請稍後再試。';
-  if(/ERR_DEMO_TEACHER/.test(m))return '示範老師不開放聯絡。';
   if(/ERR_TEACHER_HIDDEN/.test(m))return '這位老師目前不開放邀請。';
   if(/ERR_CONSENT/.test(m))return '請勾選同意聯絡資料提供的說明。';
   if(/ERR_DATE/.test(m))return '開始日期不正確，需在今天起 180 天內。';
@@ -462,9 +461,9 @@ const SCORE_DIMS=[['ability','教學能力','能力'],['attitude','教學態度'
 const dimLabel=k=>(SCORE_DIMS.find(d=>d[0]===k)||[])[1];
 const revVals=(t,dim)=>t.reviews.map(r=>Number(dim?r.scores[dimLabel(dim)]:r.overall)).filter(v=>v>=1&&v<=5);
 const dimAvg=(t,dim)=>{const v=revVals(t,dim);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};
-// 全站平均：有真實評價時不算示範老師的假評價
-const siteMean=(list,dim)=>{const real=list.filter(t=>!t.is_demo&&t.reviews.length),src=real.length?real:list;
-  const v=src.flatMap(t=>revVals(t,dim));return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};
+// 全站平均
+const siteMean=(list,dim)=>{
+  const v=list.flatMap(t=>revVals(t,dim));return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};
 const rankScore=(t,dim,mean)=>{const k=Math.max(0,Number(CONFIG.ratingPrior)||0),v=revVals(t,dim);
   return (k+v.length)?(mean*k+v.reduce((a,b)=>a+b,0))/(k+v.length):0;};
 // 依評價排序（dim 空白＝總評）；同分時評價多的在前，再依編號
@@ -640,7 +639,7 @@ const cardHTML=(t,dim)=>{
     ${avatarTag(t,'tcxphoto')}<span class="tcxshade" aria-hidden="true"></span>
     <span class="tcxchip tcxrate">${rating}</span>
     <span class="tcxchip tcxschool"><b>${esc(t.university)}</b></span>
-    <span class="tcxname">${idTag(t.grade)}<strong>${esc(t.name)}</strong>${t.is_demo?' <span class="tag demo">示範資料</span>':''}<small>${lv.length?esc(lv.join('・'))+'｜':''}${t.subjects.length} 科｜${esc(dist)}</small></span>
+    <span class="tcxname">${idTag(t.grade)}<strong>${esc(t.name)}</strong><small>${lv.length?esc(lv.join('・'))+'｜':''}${t.subjects.length} 科｜${esc(dist)}</small></span>
     <span class="tcxprice"><strong>${Number(t.rate)}</strong><small>元／時</small></span></a>`;
 };
 const loadingHTML='<p class="note" role="status">載入中…</p>';
@@ -1069,7 +1068,7 @@ function admTeacherRow(t){
     suspended:[['restore','恢復','cta']]
   }[t.status]||[];
   return `<details class="unlrow admrow" data-tid="${Number(t.id)}"><summary><span class="unlmain"><strong>${esc(t.name||'（未填姓名）')}</strong>｜${esc(t.university||'')}${t.dept?' '+esc(t.dept):''}</span>
-      <span class="unlsub"><span class="badge ${esc(t.status)}">${esc(st)}</span>${t.is_demo?' <span class="badge suspended">示範</span>':''} 建立於 ${esc(dateText(t.created_at))}｜接單 ${Number(t.apply_count)}｜解鎖 ${Number(t.unlock_count)}${t.searchable===false?'｜不公開':''}</span></summary>
+      <span class="unlsub"><span class="badge ${esc(t.status)}">${esc(st)}</span> 建立於 ${esc(dateText(t.created_at))}｜接單 ${Number(t.apply_count)}｜解鎖 ${Number(t.unlock_count)}${t.searchable===false?'｜不公開':''}</span></summary>
     <div class="admhead">${avatarTag(t)}<div class="admmeta">${[t.grade,t.gender,Number(t.rate)?Number(t.rate)+' 元／小時':''].filter(Boolean).map(esc).join('｜')||'—'}</div></div>
     <div class="contactbox" style="margin-top:6px">
       ${t.phone?`<div class="ctrow"><span>電話</span><a href="${esc('tel:'+String(t.phone).replace(/[^\d+]/g,''))}">${esc(t.phone)}</a></div>`:''}
@@ -1561,7 +1560,6 @@ async function renderReviewBox(t){
   const here=()=>{const b=$('#reviewBox');return b&&b.dataset.tid===String(t.id)?b:null;};
   if(!here())return;
   if(!DB){here().innerHTML='';return;}
-  if(t.is_demo){here().innerHTML='<p class="note">這是示範老師，不開放評價。</p>';return;}
   await Auth.whenReady;if(!here())return;
   if(!Auth.user){
     here().innerHTML='<p class="note">只有邀請或選擇過這位老師、而且老師已同意（取得聯絡資料）的家長，才能評價。請先使用 Google 登入。評價會公開顯示，但不會顯示您的姓名或 Email。</p><button class="btn ghost" type="button" id="reviewLogin">使用 Google 登入</button><div id="reviewLoginMsg" role="alert"></div>';
@@ -1632,14 +1630,13 @@ async function renderTeacher(id){
   if(!t){v.innerHTML='<h1>找不到這位老師</h1><p class="notice">這位老師不存在或已下架。</p><a class="btn cta" href="#search">回到找家教</a>';return;}
   const keys=['教學態度','教學能力','準時程度','溝通能力'];
   v.innerHTML=`<a href="#search">← 回到搜尋結果</a>
-  ${t.is_demo?'<div class="notice" style="margin:12px 0">此為示範資料，並非真實老師或真實評價。</div>':''}
   <div class="detail"><div class="card"><div class="top" style="display:flex;gap:16px;align-items:center">${avatarTag(t,'av lg')}
-  <div><h1 style="margin:0">${esc(t.name)}</h1>${t.is_demo?'<span class="tag demo">示範資料</span>':''}<p class="star" style="margin:0">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則公開評價）`:'尚無評價'}</p>${subScoresHTML(t)}</div></div>
+  <div><h1 style="margin:0">${esc(t.name)}</h1><p class="star" style="margin:0">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則公開評價）`:'尚無評價'}</p>${subScoresHTML(t)}</div></div>
   <h2 style="margin-top:20px">基本資料</h2><div class="bars"><b>性別</b><span>${esc(t.gender)}</span><b>就讀／畢業大學</b><span>${esc(t.university)}</span><b>科系</b><span>${esc(t.dept)}</span><b>身分</b><span>${esc(idLabel(t.grade))}</span><b>教學經驗</b><span>${esc(t.exp)}</span><b>教學科目</b><span>${t.subjects.map(esc).join('、')}</span><b>教學對象</b><span>${t.levels.join('、')}</span><b>可授課行政區</b><span>${t.districts.map(esc).join('、')}</span><b>鐘點費</b><span>${t.rate} 元／小時</span></div>
   <h2 style="margin-top:20px">自我介紹</h2><p>${esc(t.intro)}</p><h2>教學理念</h2><p>${esc(t.philosophy)}</p>
   <h2>學生公開評價</h2>${t.reviews.length?'':'<p class="note">目前還沒有評價。</p>'}${t.reviews.map(r=>`<div class="rev"><b>${esc(r.from)}　★ ${r.overall}</b><div class="bars">${keys.map(k=>`<span>${k}</span><span>${r.scores[k]} / 5</span>`).join('')}</div><p>${esc(r.text)}</p></div>`).join('')}</div>
   <aside class="card"><h2>聯絡老師</h2><p class="note">按「聯絡老師」並選擇您的家教需求，老師就會收到邀請。老師同意後，會用您在需求裡留下的方式聯絡您（家長完全免費）；老師的電話與 Email 不會公開。平台不代收學費。</p>
-  ${t.is_demo?'<p class="notice">示範老師不開放聯絡。</p>':'<button class="btn cta" id="contactBtn" type="button">聯絡老師</button>'}<div id="contactMsg" role="status" aria-live="polite"></div>
+  <button class="btn cta" id="contactBtn" type="button">聯絡老師</button><div id="contactMsg" role="status" aria-live="polite"></div>
   <hr><h2>評價這位老師</h2><div id="reviewBox" data-tid="${t.id}"></div></aside></div>`;
   setupContact(t);
   renderReviewBox(t);
@@ -1662,7 +1659,6 @@ async function runSearch(){
   let all;
   try{all=await Store.listTeachers();}
   catch(e){cnt.textContent='';box.innerHTML=errorHTML(e);return;}
-  const note=$('#searchNote');note.hidden=!all.some(t=>t.is_demo);
   let list=all.filter(t=>
     (!g('level')||t.levels.includes(g('level')))&&(!g('subject')||t.subjects.includes(g('subject')))&&
     (!g('core')||t.subjects.some(x=>coreMatch(g('core'),subjLabel(x))&&(!g('level')||x.startsWith(g('level')))))&&
@@ -1727,7 +1723,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 20:22';
+const APP_VERSION='2026-12-14 20:30';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
