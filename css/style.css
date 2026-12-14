@@ -241,3 +241,12 @@ html{scrollbar-gutter:stable}
 /* 已結束：「曾解鎖」藍色、「未成交」灰色小標籤 */
 .endtag{display:inline-block;font-size:.72rem;font-weight:700;padding:0 8px;border-radius:999px;background:#E2E8F0;color:#475569;margin-right:6px;vertical-align:1px}
 .endtag.unl{background:#DBEAFE;color:#1D4ED8}
+/* 家長信用標籤 */
+.credtags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.cred{font-size:.72rem;line-height:1.5;padding:1px 7px;border-radius:999px;background:#F1F5F9;color:#475569;white-space:nowrap}
+.cred.good{background:#ECFDF5;color:#047857}
+.cred.bad{background:#FEF2F2;color:#B91C1C}
+.fbbox{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.fblabel{font-size:.85rem;color:var(--muted,#64748b);margin-right:2px}
+.fbbtn.on[data-fb="ok"]{background:#ECFDF5;border-color:#10B981;color:#047857}
+.fbbtn.on[data-fb="unreachable"]{background:#FEF2F2;border-color:#EF4444;color:#B91C1C}

@@ -272,6 +272,8 @@ const Store={
     const {error}=await DB.rpc('teacher_set_unlock_closed',{p_request_id:Number(requestId),p_closed:!!closed});
     if(error)throw error;
   },
+  async setContactFeedback(requestId,result){
+    const {error}=await DB.rpc('set_contact_feedback',{p_request_id:Number(requestId),p_result:result||null});if(error)throw error;},
   async listMyUnlocks(){   // 只會回傳「我已成功解鎖」的聯絡資料（資料庫檢視表已過濾）；不會預先載入其他資料
     if(!DB||!Auth.user)return [];
     const {data,error}=await DB.from('my_unlocks').select('*').order('unlocked_at',{ascending:false});
@@ -717,6 +719,18 @@ const startText=r=>r.start_asap?'盡快開始':(r.start_date||'');
 const dateText=v=>String(v||'').slice(0,10);
 // 公開課程需求：只有已審核老師看得到；沒有任何家長聯絡資料
 const setBoardCount=n=>{const el=$('#boardTabCount');if(!el)return;el.textContent=n;el.hidden=!n;el.setAttribute('aria-label',`${n} 筆可接的需求`);};
+// 家長信用：只顯示事實（Google 登入、加入時間、成功媒合次數、其他老師的聯絡回饋），讓老師自己判斷
+function credHTML(r){
+  if(r.parent_since===undefined)return '';
+  let mon=0;try{const a=new Date(r.parent_since),n=new Date();mon=(n.getFullYear()-a.getFullYear())*12+n.getMonth()-a.getMonth();}catch(e){}
+  const m=Number(r.parent_matches)||0,ok=Number(r.parent_fb_ok)||0,bad=Number(r.parent_fb_bad)||0;
+  const tags=['<span class="cred good">✓ Google 驗證</span>',
+    `<span class="cred">${mon>=1?`加入 ${mon} 個月`:'本月新加入'}</span>`,
+    `<span class="cred">${m?`成功媒合 ${m} 次`:'首次媒合'}</span>`];
+  if(ok)tags.push(`<span class="cred good">👍 聯絡順利 ${ok}</span>`);
+  if(bad)tags.push(`<span class="cred bad">👎 聯絡不上 ${bad}</span>`);
+  return `<span class="credtags" aria-label="家長信用">${tags.join('')}</span>`;
+}
 async function renderBoard(t,seq){
   const box=$('#tabBody');if(!box)return;
   if(t.status!=='approved'){box.innerHTML=`<div class="notice">只有通過審核的老師可以瀏覽並接單公開課程需求。您目前的審核狀態是「${esc(TSTATUS[t.status]||t.status)}」。</div>`;return;}
@@ -743,7 +757,7 @@ async function renderBoard(t,seq){
       const btn=r.applied?'<span class="appliedtag">✓ 已接單</span>':'<button class="btn cta sm" type="button" data-act="apply">我要接單</button>';   // 已接單：右邊只顯示狀態，取消接單收進「詳細內容」，避免兩種按鈕混在一起
       return `<div class="unlrow todorow" data-rid="${r.id}" data-info="${esc(info)}"><div class="todotop"><div class="todoinfo">
         <span class="unlmain"><strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}｜預算 ${Number(r.budget)} 元／時</span>
-        <span class="unlsub">已有 ${Number(r.application_count)} 位老師表達意願｜發布於 ${esc(dateText(r.created_at))}</span></div>${btn}</div>
+        <span class="unlsub">已有 ${Number(r.application_count)} 位老師表達意願｜發布於 ${esc(dateText(r.created_at))}</span>${credHTML(r)}</div>${btn}</div>
         <details><summary class="todomore">詳細內容</summary>
         <p class="note" style="margin:4px 0 0">上課方式：${esc(r.mode)}｜上課頻率：${esc(r.frequency)}｜希望開始：${esc(startText(r))}</p>
         ${r.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(r.public_note)}</p>`:''}${r.applied?'<p style="margin:8px 0 0"><button class="linkbtn" type="button" data-act="withdraw">取消接單</button><small class="note">（本週次數不退還）</small></p>':''}</details>
@@ -841,7 +855,7 @@ async function renderMyApps(t,seq,opt={}){
   // 待解鎖：科目地區 → 來源 → 解鎖 → 需求細節
   const todoCard=a=>{
     const btn=fee?`<button class="btn cta sm" type="button" data-act="unlock" data-fee="${Number(fee.fee)}">解鎖 ${esc(ntd(fee.fee))}</button>`:'<span class="note">費用載入失敗</span>';
-    return `<div class="unlrow todorow" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><span class="unlsub">${a.source==='parent_invite'?'<span class="srctag inv">家長主動邀請</span> 家長邀請您':'<span class="srctag">您接的公告</span> 家長已選擇您'}</span></div>${btn}</div>
+    return `<div class="unlrow todorow" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><span class="unlsub">${a.source==='parent_invite'?'<span class="srctag inv">家長主動邀請</span> 家長邀請您':'<span class="srctag">您接的公告</span> 家長已選擇您'}</span>${credHTML(a)}</div>${btn}</div>
       <details><summary class="todomore">詳細內容</summary>
       <p class="note" style="margin:4px 0 0">預算 ${Number(a.budget)} 元／時｜${esc(a.mode)}｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
       ${a.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
@@ -868,11 +882,14 @@ async function renderMyApps(t,seq,opt={}){
       ${a.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
       ${gone?'<p class="note" style="margin:2px 0 0">您解鎖時取得的聯絡資料授權仍保留，但請先確認家長仍有意願再聯絡。</p>':''}
       <p class="note" style="margin:4px 0 0">這些聯絡資料僅限用於與這筆需求相關的聯絡，請勿轉傳、公開或用於其他用途。</p>
+      ${fbCtl(a)}
       ${tsrHTML(a)}
       ${closeCtl(a)}
       <div class="rmsg" role="status"></div></details>`;};
   // 等待家長／已結束：同樣用可展開的精簡列
   const endWhy=a=>a.application_status!=='active'?(a.source==='parent_invite'?'您已婉拒邀請':'您已取消接單'):a.selection_state==='other_selected'?'家長已選擇其他老師':a.selection_state==='cancelled'?'家長已取消選擇':a.request_status==='hidden'?'需求已被下架':a.request_status==='closed'?'家長已關閉需求':'已結束';
+  const fbCtl=a=>{const f=a.contact_feedback||'',b=(v,txt)=>`<button class="btn ghost sm fbbtn${f===v?' on':''}" type="button" data-fb="${v}" aria-pressed="${f===v}">${txt}</button>`;
+    return `<div class="fbbox"><span class="fblabel">聯絡結果</span>${b('ok','👍 聯絡順利')}${b('unreachable','👎 聯絡不上')}</div><p class="note" style="margin:2px 0 0">回饋會以匿名統計顯示給其他老師參考，可以隨時更改。</p>`;};
   const unlEndWhy=a=>a.request_status==='hidden'?'需求已被下架':a.request_status==='closed'?'家長已關閉需求':'您已結束';
   const closeCtl=a=>!a.unlocked_at||a.request_status!=='open'?''
     :a.teacher_closed_at?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="reopen">移回已解鎖</button></div>'
@@ -908,6 +925,16 @@ async function renderMyApps(t,seq,opt={}){
       }
       return {saved:true,message:'謝謝您的評價！',after:()=>{if(appCache)appCache.pend=(appCache.pend||[]).filter(x=>x.request_id!==id);lastAppMsg={id,html:'<p class="ok">謝謝您的評價！評價只有平台看得到。</p>'};renderMyApps(t,navSeq,{cached:true});}};
     },'送出評價','',{demo:false});
+  };});
+  $$('#tabBody [data-fb]').forEach(b=>{b.onclick=async()=>{
+    const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card),ap=(appCache&&appCache.list||[]).find(x=>Number(x.request_id)===id);
+    const v=b.dataset.fb,next=ap&&ap.contact_feedback===v?null:v;   // 再按一次同一個＝取消回饋
+    $$('[data-fb]',card).forEach(x=>x.disabled=true);
+    try{await Store.setContactFeedback(id,next);if(ap)ap.contact_feedback=next;
+      $$('[data-fb]',card).forEach(x=>{const on=x.dataset.fb===next;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);});
+      msg.innerHTML=`<p class="ok">${next?'已記錄聯絡結果，謝謝您的回饋。':'已取消聯絡結果。'}</p>`;}
+    catch(e){msg.innerHTML=`<p class="err">${esc(friendlyWriteError(e))}</p>`;}
+    $$('[data-fb]',card).forEach(x=>x.disabled=false);
   };});
   $$('#tabBody [data-act]').forEach(b=>{b.onclick=async()=>{
     const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card);
@@ -1675,7 +1702,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 16:40';
+const APP_VERSION='2026-12-14 16:59';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
