@@ -207,3 +207,8 @@ nav.tabs a[data-sep]::before{content:"";position:absolute;left:-16px;top:18%;bot
 html{scrollbar-gutter:stable}
 /* 說明文字改成條列：比整段文字好讀 */
 .introlist p{margin:0 0 6px}.introlist ul{margin:0 0 6px;padding-left:1.2em}.introlist li{margin:2px 0}.introlist strong{color:var(--ink);font-weight:600}
+/* 表單：必填紅色 *、選填灰色小字；發布需求表單短欄位兩兩並排（手機版單欄） */
+.req{color:#DC2626;font-weight:700;margin-left:3px}.opt{color:var(--muted,#64748B);font-size:.8em;font-weight:400;margin-left:6px}
+#requestForm{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+#requestForm>*:not(.half){grid-column:1/-1}
+@media(max-width:600px){#requestForm{grid-template-columns:1fr}#requestForm>*{grid-column:1/-1}}

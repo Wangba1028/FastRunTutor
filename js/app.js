@@ -507,13 +507,13 @@ const field=(f)=>{
   else if(f.type==='checks'&&f.groups)c=f.groups.map(g=>`<div class="chkgroup"><strong>${esc(g.label)}</strong><div class="checks">${g.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(subjLabel(o))}</label>`).join('')}</div></div>`).join('');
   else if(f.type==='checks')c=`<div class="checks">${f.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(o)}</label>`).join('')}</div>`;
   else c=`<input id="${f.name}" name="${f.name}" type="${f.type||'text'}" ${f.attrs||''}>`;
-  const lbl=f.type==='agree'?`<strong>${f.label}（必填）</strong>`:`${f.label}${f.required||f.requiredIf?'（'+(f.required?'必填':'視選擇')+'）':'（選填）'}`;
+  const lbl=f.type==='agree'?`<strong>${f.label}</strong><span class="req" aria-label="必填">*</span>`:`${f.label}${f.required?'<span class="req" aria-label="必填">*</span>':f.requiredIf?'':'<span class="opt">選填</span>'}`;   // 必填用紅色 *，選填用灰色小字，標題比較短
   const hint=f.hint?`<small class="note">${f.hint}</small>`:'';
   return f.type==='checks'
-    ?`<fieldset data-f="${f.name}"><legend>${lbl}</legend>${c}${hint}<span class="err" role="alert"></span></fieldset>`
+    ?`<fieldset data-f="${f.name}"${f.half?' class="half"':''}><legend>${lbl}</legend>${c}${hint}<span class="err" role="alert"></span></fieldset>`
     :f.type==='agree'
-    ?`<div data-f="${f.name}"><div>${lbl}</div>${c}${hint}<span class="err" role="alert"></span></div>`
-    :`<div data-f="${f.name}"><label for="${f.name}">${lbl}</label>${c}${hint}<span class="err" role="alert"></span></div>`;
+    ?`<div data-f="${f.name}"${f.half?' class="half"':''}><div>${lbl}</div>${c}${hint}<span class="err" role="alert"></span></div>`
+    :`<div data-f="${f.name}"${f.half?' class="half"':''}><label for="${f.name}">${lbl}</label>${c}${hint}<span class="err" role="alert"></span></div>`;
 };
 const FREQ=['每週 1 次','每週 2 次','每週 3 次以上','每兩週 1 次','視需求而定'];
 const PRIVATE_HINT='僅供平台聯絡，不會公開顯示。';
@@ -537,19 +537,19 @@ const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().sli
 const reqFields=()=>{
   const t0=new Date(),t1=new Date(t0.getTime()+180*86400000);
   return [
- {name:'level',label:'學生年級',type:'select',options:CONFIG.levels,required:true},
- {name:'subject',label:'希望教學科目（請先選學生年級）',type:'select',options:CONFIG.subjects,required:true},
- {name:'district',label:`上課地區（${CITY.name}）`,type:'select',options:DISTRICTS,required:true},
- {name:'mode',label:'上課方式',type:'select',options:MODES,required:true},
- {name:'budget',label:'每小時預算（元）',type:'number',attrs:'min="200" max="3000" step="50"',nmin:200,nmax:3000,required:true},
- {name:'freq',label:'希望上課頻率',type:'select',options:FREQ,required:true},
- {name:'startMode',label:'希望開始時間',type:'select',options:['盡快開始','指定日期'],required:true},
- {name:'start_date',label:'指定開始日期',type:'date',attrs:`min="${ymd(t0)}" max="${ymd(t1)}"`,requiredIf:{name:'startMode',value:'指定日期'},hint:'選擇「指定日期」時才需要填寫。'},
- {name:'maxT',label:'願意接受聯繫的老師人數上限',type:'select',options:['1','2','3','4','5'],required:true,hint:'最多只會有這麼多位老師取得您的聯絡資料。'},
- {name:'parent',label:'家長姓名',required:true,attrs:'maxlength="50" autocomplete="name"',hint:'私人資料，不會公開。'},
- {name:'phone',label:'聯絡電話',type:'tel',required:true,attrs:'maxlength="20" autocomplete="tel"',hint:'私人資料，不會公開。'},
- {name:'email',label:'電子郵件',type:'email',required:true,attrs:'maxlength="100" autocomplete="email"',hint:'私人資料，不會公開。'},
- {name:'line',label:'LINE ID',attrs:'maxlength="50" autocomplete="off"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -',hint:'選填。私人資料，不會公開。'},
+ {name:'level',label:'學生年級',type:'select',options:CONFIG.levels,required:true,half:true},
+ {name:'subject',label:'科目',type:'select',options:CONFIG.subjects,required:true,half:true},
+ {name:'district',label:'上課地區',type:'select',options:DISTRICTS,required:true,half:true},
+ {name:'mode',label:'上課方式',type:'select',options:MODES,required:true,half:true},
+ {name:'budget',label:'每小時預算（元）',half:true,type:'number',attrs:'min="200" max="3000" step="50"',nmin:200,nmax:3000,required:true},
+ {name:'freq',label:'上課頻率',type:'select',options:FREQ,required:true,half:true},
+ {name:'startMode',label:'開始時間',type:'select',options:['盡快開始','指定日期'],required:true,half:true},
+ {name:'start_date',label:'指定開始日期',type:'date',half:true,attrs:`min="${ymd(t0)}" max="${ymd(t1)}"`,requiredIf:{name:'startMode',value:'指定日期'},hint:'選「指定日期」才需要填。'},
+ {name:'maxT',label:'老師人數上限',type:'select',options:['1','2','3','4','5'],required:true,hint:'最多只有這麼多位老師能取得您的聯絡資料。'},
+ {name:'parent',label:'家長姓名',required:true,half:true,attrs:'maxlength="50" autocomplete="name"',hint:'姓名、電話、Email、LINE 都不會公開。'},
+ {name:'phone',label:'聯絡電話',type:'tel',required:true,half:true,attrs:'maxlength="20" autocomplete="tel"'},
+ {name:'email',label:'電子郵件',type:'email',required:true,half:true,attrs:'maxlength="100" autocomplete="email"'},
+ {name:'line',label:'LINE ID',attrs:'maxlength="50" autocomplete="off"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -',half:true},
  {name:'public_note',label:'給老師看的公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡方式',hint:'會顯示給所有通過審核的老師。可以寫希望的上課時段（例如平日晚上）、孩子目前的狀況。請勿填寫電話、Email、LINE 或孩子全名（最多 200 字）。'},
  {name:'note',label:'私人補充說明',type:'textarea',max:1000,hint:'私人資料，不會公開。請勿填寫孩子的全名、住址或學校。'},
  {name:'consent',label:'同意聯絡資料提供給購買案件的老師',type:'agree',text:CONSENT_TEXT,required:true}];
@@ -1648,7 +1648,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 15:22';
+const APP_VERSION='2026-12-14 15:29';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
