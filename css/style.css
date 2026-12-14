@@ -230,3 +230,11 @@ html{scrollbar-gutter:stable}
  .subtabs{gap:4px}.subtabs button{flex:none;white-space:nowrap;padding:5px 7px;font-size:.8rem}
  .tabs .count{margin-left:4px;min-width:1.3em;padding:0 5px;font-size:.75rem}
 }
+/* 手機版字級：標題縮小、行距收緊、頂部列變矮（內文與輸入框維持 16px，避免 iPhone 點輸入框時自動放大） */
+@media(max-width:600px){
+ body{line-height:1.6}
+ h1{font-size:1.45rem}.hero h1{font-size:1.75rem}h2{font-size:1.15rem}h3{font-size:1.02rem}
+ .sub{font-size:1.08rem}
+ .nav-in{min-height:56px}.logo{font-size:1.08rem}.logo-mark{width:30px;height:30px;border-radius:9px}.menu-btn{padding:6px 12px;font-size:.92rem}
+ .links{top:56px}
+}
