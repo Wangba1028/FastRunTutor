@@ -218,3 +218,5 @@ html{scrollbar-gutter:stable}
 /* 找學生：已接單的需求右邊只顯示狀態；取消接單是「詳細內容」裡的文字連結 */
 .appliedtag{flex:none;font-size:.85rem;font-weight:700;color:#15803D;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:999px;padding:4px 12px}
 .linkbtn{font:inherit;font-size:.85rem;background:none;border:0;padding:0;color:#B91C1C;text-decoration:underline;cursor:pointer;margin-right:4px}
+/* 找學生：「顯示已接單」勾選框，放在需求筆數旁邊 */
+.showapplied{display:inline-flex;align-items:center;gap:6px;margin-left:14px;font-weight:500;font-size:.88rem;color:var(--muted,#64748B);cursor:pointer}.showapplied input{width:auto;margin:0}

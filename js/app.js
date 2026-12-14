@@ -726,8 +726,11 @@ async function renderBoard(t,seq){
     <div id="boardNotice" role="alert"></div><p id="boardCount" role="status" aria-live="polite" style="margin:12px 0 4px"></p><div id="boardList"></div>`;
   const draw=()=>{
     const f=$('#boardFilter'),g=n=>f.elements[n].value;
-    const rows=list.filter(r=>(!g('level')||r.level===g('level'))&&(!g('subject')||r.subject===g('subject'))&&(!g('district')||r.district===g('district')));
-    $('#boardCount').textContent=`共 ${rows.length} 筆開放中的需求`;
+    const all=list.filter(r=>(!g('level')||r.level===g('level'))&&(!g('subject')||r.subject===g('subject'))&&(!g('district')||r.district===g('district')));
+    const nApplied=all.filter(r=>r.applied).length;
+    const rows=boardShowApplied?all:all.filter(r=>!r.applied);   // 預設隱藏已接單（已接的到「我的接單」看）
+    $('#boardCount').innerHTML=`共 ${rows.length} 筆${boardShowApplied?'':'可接的'}需求${nApplied?`<label class="showapplied"><input type="checkbox" id="showApplied"${boardShowApplied?' checked':''}> 顯示已接單（${nApplied}）</label>`:''}`;
+    if($('#showApplied'))$('#showApplied').onchange=e=>{boardShowApplied=e.target.checked;draw();};
     $('#boardList').innerHTML=rows.length?rows.map(r=>{   // 精簡列：跟「我的接單」同一種樣式，細節收在「詳細內容」
       const info=`${r.level}／${subjLabel(r.subject)}｜${r.district}｜預算 ${Number(r.budget)} 元／時`;
       const btn=r.applied?'<span class="appliedtag">✓ 已接單</span>':'<button class="btn cta sm" type="button" data-act="apply">我要接單</button>';   // 已接單：右邊只顯示狀態，取消接單收進「詳細內容」，避免兩種按鈕混在一起
@@ -737,7 +740,7 @@ async function renderBoard(t,seq){
         <details><summary class="todomore">詳細內容</summary>
         <p class="note" style="margin:4px 0 0">上課方式：${esc(r.mode)}｜上課頻率：${esc(r.frequency)}｜希望開始：${esc(startText(r))}</p>
         ${r.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(r.public_note)}</p>`:''}${r.applied?'<p style="margin:8px 0 0"><button class="linkbtn" type="button" data-act="withdraw">取消接單</button><small class="note">（本週次數不退還）</small></p>':''}</details>
-        <div class="rmsg" role="status"></div></div>`;}).join(''):(list.length?emptyHTML:'<div class="card empty"><h3>目前沒有開放中的需求</h3><p>有新的需求時會顯示在這裡。</p></div>');
+        <div class="rmsg" role="status"></div></div>`;}).join(''):(all.length?'<div class="card empty"><h3>沒有其他可接的需求</h3><p>符合條件的需求您都接過了，可以到「我的接單」查看進度，或勾選「顯示已接單」。</p></div>':list.length?'<div class="card empty"><h3>找不到符合條件的需求</h3><p>請放寬年級、科目或地區條件。</p></div>':'<div class="card empty"><h3>目前沒有開放中的需求</h3><p>有新的需求時會顯示在這裡。</p></div>');
     $$('#boardList [data-act]').forEach(b=>{b.onclick=async()=>{
       const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card),apply=b.dataset.act==='apply';
       if(!apply&&!await askConfirm('確定要取消對這筆需求的接單意願嗎？\n\n取消後，本週已使用的接單次數不會退還。'))return;
@@ -757,7 +760,8 @@ async function renderBoard(t,seq){
       if(Array.isArray(nl))list=nl;
       draw();
       let left='';if(apply){try{const q=await Store.myApplyQuota();showQuota(q);left=`本週剩餘 ${q.remaining} 次。`;}catch(e){}}
-      const again=$(`#boardList [data-rid="${id}"] .rmsg`);if(again)again.innerHTML=`<p class="ok">${apply?'已向家長表達接單意願。'+left:'已取消接單（本週次數不退還）。'}</p>`;
+      const okMsg=`<p class="ok">${apply?'已向家長表達接單意願，可以到「我的接單」查看進度。'+left:'已取消接單（本週次數不退還）。'}</p>`;
+      const again=$(`#boardList [data-rid="${id}"] .rmsg`);if(again)again.innerHTML=okMsg;else $('#boardNotice').innerHTML=okMsg;   // 接單後該筆會被隱藏，訊息改顯示在清單上方
     };});
   };
   const showQuota=q=>{const el=$('#quotaLine');if(el)el.innerHTML=`本週剩餘接單次數：<strong>${q.remaining}／${q.limit}</strong> 次（每週一重新計算，取消接單不退還）`;};
@@ -766,7 +770,7 @@ async function renderBoard(t,seq){
   $('#boardFilter').addEventListener('change',draw);$('#boardFilter').addEventListener('submit',e=>e.preventDefault());
   draw();
 }
-let lastAppMsg=null,appTab=null;
+let lastAppMsg=null,appTab=null,boardShowApplied=false;
 const timeText=v=>{try{return new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});}catch(e){return String(v||'').slice(0,16);}};
 const ntd=n=>'NT$'+Number(n);
 let appCache=null;  // 我的接單資料快取：切換小分頁時不重新讀資料庫
@@ -1649,7 +1653,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 15:34';
+const APP_VERSION='2026-12-14 15:36';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
