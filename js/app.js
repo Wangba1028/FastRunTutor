@@ -1387,7 +1387,7 @@ async function renderRequest(seq,arg){
     const rid=await Store.submitRequest(d);
     let msg='需求已發布！您的聯絡資料不會公開，只有您選擇的老師可以解鎖。';
     if(pendingInvite&&rid){const pi=pendingInvite;pendingInvite=null;
-      try{await Store.inviteTeacher(Number(rid),pi.tid);msg=`需求已發布，並已邀請「${pi.name}」。老師登入後會看到邀請，解鎖後就能和您聯絡。`;}
+      try{await Store.inviteTeacher(Number(rid),pi.tid);msg=`需求已發布，並已邀請「${pi.name}」。老師登入後會看到邀請，同意後就能和您聯絡。`;}
       catch(e){msg='需求已發布，但邀請老師失敗：'+friendlyWriteError(e);}}
     return {saved:true,message:msg,after:()=>{reqFlash=msg;if(location.hash==='#request')renderRequest(++navSeq);else location.hash='#request';}};
   },'發布需求','',{demo:false,values:{startMode:'盡快開始',maxT:'3',email:Auth.user.email||'',parent:Auth.displayName()}});
@@ -1546,7 +1546,7 @@ function setupContact(t){
       if(!await askConfirm(`確定要邀請「${t.name}」嗎？\n\n• 邀請後就等於選擇這位老師，這筆需求原本選擇的老師會被取消。\n• 老師解鎖後，可以取得您在需求裡留下的姓名、電話、Email 與 LINE ID（家長完全免費）。\n• 老師 3 天內沒有回應或婉拒，您可以改邀其他老師。`))return;
       b.disabled=true;
       try{await Store.inviteTeacher(rid,Number(t.id));
-        box.innerHTML=`<p class="ok">已邀請「${esc(t.name)}」。老師登入後會看到邀請，解鎖後就會和您聯絡。您可以在 <a href="#request">我的發布</a> 查看狀態。</p>`;}
+        box.innerHTML=`<p class="ok">已邀請「${esc(t.name)}」。老師登入後會看到邀請，同意後就會和您聯絡。您可以在 <a href="#request">我的發布</a> 查看狀態。</p>`;}
       catch(err){b.disabled=false;$('#inviteMsg').innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;}
     };
   };
@@ -1565,7 +1565,7 @@ async function renderTeacher(id){
   <h2 style="margin-top:20px">基本資料</h2><div class="bars"><b>性別</b><span>${esc(t.gender)}</span><b>就讀／畢業大學</b><span>${esc(t.university)}</span><b>科系</b><span>${esc(t.dept)}</span><b>身分</b><span>${esc(idLabel(t.grade))}</span><b>教學經驗</b><span>${esc(t.exp)}</span><b>教學科目</b><span>${t.subjects.map(esc).join('、')}</span><b>教學對象</b><span>${t.levels.join('、')}</span><b>可授課行政區</b><span>${t.districts.map(esc).join('、')}</span><b>鐘點費</b><span>${t.rate} 元／小時</span></div>
   <h2 style="margin-top:20px">自我介紹</h2><p>${esc(t.intro)}</p><h2>教學理念</h2><p>${esc(t.philosophy)}</p>
   <h2>學生公開評價</h2>${t.reviews.length?'':'<p class="note">目前還沒有評價。</p>'}${t.reviews.map(r=>`<div class="rev"><b>${esc(r.from)}　★ ${r.overall}</b><div class="bars">${keys.map(k=>`<span>${k}</span><span>${r.scores[k]} / 5</span>`).join('')}</div><p>${esc(r.text)}</p></div>`).join('')}</div>
-  <aside class="card"><h2>聯絡老師</h2><p class="note">按「聯絡老師」並選擇您的家教需求，老師就會收到邀請。老師解鎖後，會用您在需求裡留下的方式聯絡您（家長完全免費）；老師的電話與 Email 不會公開。平台不代收學費。</p>
+  <aside class="card"><h2>聯絡老師</h2><p class="note">按「聯絡老師」並選擇您的家教需求，老師就會收到邀請。老師同意後，會用您在需求裡留下的方式聯絡您（家長完全免費）；老師的電話與 Email 不會公開。平台不代收學費。</p>
   ${t.is_demo?'<p class="notice">示範老師不開放聯絡。</p>':'<button class="btn cta" id="contactBtn" type="button">聯絡老師</button>'}<div id="contactMsg" role="status" aria-live="polite"></div>
   <hr><h2>評價這位老師</h2><div id="reviewBox" data-tid="${t.id}"></div></aside></div>`;
   setupContact(t);
