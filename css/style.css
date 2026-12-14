@@ -200,6 +200,6 @@ nav.tabs{max-width:760px;padding-bottom:16px;border-bottom:1px solid var(--line)
 .boardfilter{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;padding:12px 14px}
 .boardfilter label{font-size:.85rem;gap:4px}
 .boardfilter select{padding:6px 10px;min-height:0;height:38px;font-size:.95rem}
-/* 教師管理：「我的履歷」跟接單相關的兩個分頁隔開，中間加灰色直線 */
+/* 分頁分隔線：教師管理在「我的履歷」前、家長管理在「找家教」前，往右隔開並加灰色直線 */
 nav.tabs a[data-sep]{position:relative;margin-left:22px}
 nav.tabs a[data-sep]::before{content:"";position:absolute;left:-16px;top:18%;bottom:18%;width:1.5px;background:#CBD5E1;pointer-events:none}

@@ -1369,7 +1369,7 @@ function setupAvatarCard(t){
 }
 let reqFlash='',reqTab='mine',pendingInvite=null;  // pendingInvite：從老師頁按「聯絡老師」但還沒有需求時，發布後自動邀請
 // 「我有家教需求」底下的三顆分頁按鈕：我發布的需求／找家教／發布新需求
-const parentTabsHTML=cur=>`<nav class="tabs" aria-label="家教需求選單">${[['mine','我的發布','#request'],['search','找家教','#search'],['new','發布新需求','#request/new']].map(x=>`<a href="${x[2]}" class="${cur===x[0]?'active':''}"${cur===x[0]?' aria-current="page"':''}>${x[1]}</a>`).join('')}</nav>`;
+const parentTabsHTML=cur=>`<nav class="tabs" aria-label="家教需求選單">${[['mine','我的發布','#request'],['search','找家教','#search'],['new','發布新需求','#request/new']].map(x=>`<a href="${x[2]}" class="${cur===x[0]?'active':''}"${x[0]==='search'?' data-sep="1"':''}${cur===x[0]?' aria-current="page"':''}>${x[1]}</a>`).join('')}</nav>`;
 const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
 async function renderRequest(seq,arg){
   reqTab=arg==='new'?'new':'mine';
@@ -1644,7 +1644,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 15:13';
+const APP_VERSION='2026-12-14 15:15';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
