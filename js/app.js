@@ -1387,9 +1387,8 @@ async function renderRequest(seq,arg){
   v.innerHTML=`${reqFlash?`<div class="ok" role="status">${esc(reqFlash)}</div>`:''}
     ${parentTabsHTML(reqTab)}
     <div data-rpane="mine"${reqTab==='mine'?'':' hidden'}><h2>我的發布</h2><p class="note">這裡列出您發布過的家教需求與目前狀態。通過審核的老師表達接單意願後，會顯示在該需求下方；您可以查看老師的公開履歷，並選擇一位希望洽談的老師。只有被您選擇、而且同意接案的老師可以取得您的聯絡資料，其他老師看不到（家長完全免費）。需要新的家教，請按「發布新需求」。</p><div id="myRequests">${loadingHTML}</div></div>
-    <div data-rpane="new"${reqTab==='new'?'':' hidden'}>${pendingInvite?`<div class="ok invitebar" role="status">發布這筆需求後，會自動邀請「${esc(pendingInvite.name)}」。<button type="button" class="btn ghost sm" id="dropInvite">不邀請了</button></div>`:''}${intro}<form class="card form" id="requestForm" novalidate></form></div>`;
+    <div data-rpane="new"${reqTab==='new'?'':' hidden'}>${pendingInvite?`<div class="ok invitebar" role="status">發布這筆需求後，會自動邀請「${esc(pendingInvite.name)}」老師。</div>`:''}${intro}<form class="card form" id="requestForm" novalidate></form></div>`;
   reqFlash='';
-  if($('#dropInvite'))$('#dropInvite').onclick=()=>{pendingInvite=null;$('.invitebar').remove();};
   setupForm($('#requestForm'),reqFields(),async d=>{
     const rid=await Store.submitRequest(d);
     let msg='需求已發布！您的聯絡資料不會公開，只有您選擇的老師可以解鎖。';
@@ -1649,7 +1648,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 15:20';
+const APP_VERSION='2026-12-14 15:22';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
@@ -1657,6 +1656,7 @@ async function route(){
   const [path,qs]=raw.split('?');const [page,arg]=path.split('/');
   const name=PAGES.includes(page)?page:'notfound';
   const seq=++navSeq;
+  if(path!=='request/new')pendingInvite=null;   // 離開「發布新需求」就取消自動邀請（家長改變主意時，回老師頁或找家教即可）
   $$('[data-page]').forEach(s=>s.hidden=s.dataset.page!==name);
   $$('[data-nav]').forEach(a=>a.classList.toggle('active',a.dataset.nav===name||((name==='teacher'||name==='search')&&a.dataset.nav==='request')||(name==='dashboard'&&a.dataset.nav==='become')));
   $('#navLinks').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');
