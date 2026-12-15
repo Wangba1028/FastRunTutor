@@ -302,3 +302,14 @@ html{scrollbar-gutter:stable}
 .pubnote{margin-top:8px;padding-top:8px;border-top:1px dashed #F5C58E}
 .pubnote span{font-size:.85rem;color:var(--mute)}
 .pubnote p{margin:4px 0 0;padding:6px 10px;background:#fff;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pubbox .kvtbl{grid-template-columns:auto 1fr}.pubbox .kvtbl span{white-space:nowrap}
+.contactbox a[href^="tel:"]{white-space:nowrap}
+/* 手機：按鈕移到聯絡資料下方，兩兩並排，聯絡資料框才有足夠寬度 */
+@media(max-width:600px){
+ .ctwrap{flex-direction:column}
+ .actcol{min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .actcol .fbbox{display:contents}
+ .actcol .fblabel{grid-column:1/-1;text-align:left;margin-top:2px}
+ .actcol .fbbox+.fblabel{margin-top:4px}
+ .actcol .btn{padding:7px 8px;font-size:.85rem}
+}
