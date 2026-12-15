@@ -865,7 +865,7 @@ async function renderMyApps(t,seq,opt={}){
   const G=[['todo','待解鎖'],['unl','已解鎖'],['wait','等待家長'],['done','已結束']];
   const by={todo:[],unl:[],wait:[],done:[]};list.forEach(a=>by[grp(a)].push(a));
   by.todo.sort((x,y)=>(y.source==='parent_invite')-(x.source==='parent_invite'));
-  by.unl.sort((x,y)=>String(y.unlocked_at).localeCompare(String(x.unlocked_at)));
+  by.unl.sort((x,y)=>String(x.unlocked_at).localeCompare(String(y.unlocked_at)));   // 已解鎖：解鎖最久的排最前面（與上方提醒一致）
   if(lastAppMsg){const hit=list.find(a=>Number(a.request_id)===Number(lastAppMsg.id));if(hit)appTab=grp(hit);}
   if(!appTab||!by[appTab])appTab=(G.find(([k])=>by[k].length)||G[0])[0];
   const lineUrl=id=>'https://line.me/ti/p/~'+encodeURIComponent(String(id).trim());
@@ -1746,7 +1746,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-15 19:25';
+const APP_VERSION='2026-12-15 19:26';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
