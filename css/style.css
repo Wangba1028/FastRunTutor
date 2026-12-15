@@ -288,3 +288,5 @@ html{scrollbar-gutter:stable}
 .reqnote span{display:block;font-size:.8rem;font-weight:700;color:var(--orange-d)}
 .reqnote p{margin:2px 0 0;white-space:pre-wrap;color:var(--ink)}
 @media(max-width:600px){.actcol{min-width:104px}.actcol .btn{padding:6px 8px;font-size:.82rem}}
+/* 小螢幕手機：「找新學生」多一個字，分頁再緊一點，320px 寬也排得下一行 */
+@media(max-width:380px){nav.tabs{gap:4px}nav.tabs a{padding:7px 8px;font-size:.84rem}nav.tabs a[data-sep]{margin-left:10px}nav.tabs a[data-sep]::before{left:-7.5px}nav.tabs .count{margin-left:4px}}
