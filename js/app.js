@@ -958,10 +958,12 @@ async function renderMyApps(t,seq,opt={}){
     const v=b.dataset.fb,next=ap&&ap.contact_feedback===v?null:v;   // 再按一次同一個＝取消回饋
     $$('[data-fb]',card).forEach(x=>x.disabled=true);
     try{await Store.setContactFeedback(id,next);if(ap)ap.contact_feedback=next;
-      {const tg=$('.fbtag',card);if(next&&tg)tg.remove();   // 回報後，列表標籤與上方提醒同步消失
-        const lk=$(`[data-fbgo="${id}"]`);if(next&&lk){const box=lk.closest('.notice');lk.remove();if(box&&!$('[data-fbgo]',box))box.remove();else if(box){const n=$$('[data-fbgo]',box).length;$('strong',box).textContent=`📞 有 ${n} 筆案件還沒回報聯絡結果`;}}}
-      $$('[data-fb]',card).forEach(x=>{const on=x.dataset.fb===next;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);});
-      msg.innerHTML=`<p class="ok">${next?'已記錄聯絡結果，謝謝您的回饋。':'已取消聯絡結果。'}</p>`;}
+      // 重畫整個列表：「待回報聯絡」標籤與上方提醒會依目前狀態出現或消失（取消回報後也會回來）
+      lastAppMsg={id,html:`<p class="ok">${next?'已記錄聯絡結果，謝謝您的回饋。':'已取消聯絡結果。'}</p>`};
+      const y=window.scrollY,top=card.getBoundingClientRect().top;
+      await renderMyApps(t,navSeq,{cached:true});
+      const nc=$(`#tabBody [data-rid="${id}"]`);window.scrollTo(0,nc?window.scrollY+nc.getBoundingClientRect().top-top:y);
+      return;}
     catch(e){msg.innerHTML=`<p class="err">${esc(friendlyWriteError(e))}</p>`;}
     $$('[data-fb]',card).forEach(x=>x.disabled=false);
   };});
@@ -1744,7 +1746,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-15 15:55';
+const APP_VERSION='2026-12-15 19:13';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
