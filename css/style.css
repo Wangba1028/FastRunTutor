@@ -262,3 +262,9 @@ html{scrollbar-gutter:stable}
 .cfm-btns.cfm-col{flex-direction:column;align-items:stretch}
 .cfm-btns.cfm-col .btn{width:100%}
 .fbduelist{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+/* 表單分區（發布新需求：1 家長基本資料／2 本次學生需求） */
+.fsec{grid-column:1/-1;margin:22px 0 2px;padding-top:18px;border-top:1px solid var(--line)}
+.fsec:first-child{margin-top:0;padding-top:0;border-top:0}
+.fsec h3{display:flex;align-items:center;gap:8px;margin:0 0 4px}
+.fsecno{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font-size:.8rem;font-weight:700}
+.fsec .note{margin:0}

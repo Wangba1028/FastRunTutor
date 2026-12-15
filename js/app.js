@@ -522,6 +522,7 @@ const Validate={
 
 /* ---------- 表單產生 ---------- */
 const field=(f)=>{
+  if(f.type==='section')return `<div class="fsec"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<p class="note">${esc(f.hint)}</p>`:''}</div>`;   // 表單分區標題
   let c='';
   if(f.type==='select')c=`<select id="${f.name}" name="${f.name}">${opts(f.options,'請選擇')}</select>`;
   else if(f.type==='textarea')c=`<textarea id="${f.name}" name="${f.name}"${f.max?` maxlength="${f.max}"`:''}></textarea>`;
@@ -559,6 +560,12 @@ const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().sli
 const reqFields=()=>{
   const t0=new Date(),t1=new Date(t0.getTime()+180*86400000);
   return [
+ {type:'section',no:'1',label:'家長基本資料',hint:'姓名、手機、Email、LINE 都不會公開，只有您選定的老師同意後才能看到。'},
+ {name:'parent',label:'家長姓名',required:true,half:true,check:v=>Validate.parentName(v),attrs:'maxlength="50" autocomplete="name"'},
+ {name:'phone',label:'手機號碼',type:'tel',required:true,half:true,check:v=>Validate.parentPhone(v),attrs:'maxlength="20" autocomplete="tel" inputmode="tel" placeholder="09xx-xxx-xxx"'},
+ {name:'email',label:'電子郵件',type:'email',required:true,half:true,check:v=>Validate.parentEmail(v),attrs:'maxlength="100" autocomplete="email"'},
+ {name:'line',label:'LINE ID',attrs:'maxlength="50" autocomplete="off"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -',half:true},
+ {type:'section',no:'2',label:'本次學生需求',hint:'老師看得到這一區（私人補充說明除外），用來判斷適不適合。'},
  {name:'level',label:'學生年級',type:'select',options:CONFIG.levels,required:true,half:true},
  {name:'subject',label:'科目',type:'select',options:CONFIG.subjects,required:true,half:true},
  {name:'district',label:'上課地區',type:'select',options:DISTRICTS,required:true,half:true},
@@ -568,10 +575,6 @@ const reqFields=()=>{
  {name:'startMode',label:'開始時間',type:'select',options:['盡快開始','指定日期'],required:true,half:true},
  {name:'start_date',label:'指定開始日期',type:'date',half:true,attrs:`min="${ymd(t0)}" max="${ymd(t1)}"`,requiredIf:{name:'startMode',value:'指定日期'},hint:'選「指定日期」才需要填。'},
  {name:'maxT',label:'最多幾位老師可聯絡',type:'select',options:['1','2','3'],required:true,hint:'額滿後，這筆需求就不會再顯示給其他老師。您同意其中 1 位後，他才能取得您的聯絡資料。'},
- {name:'parent',label:'家長姓名',required:true,half:true,check:v=>Validate.parentName(v),attrs:'maxlength="50" autocomplete="name"',hint:'姓名、電話、Email、LINE 都不會公開。'},
- {name:'phone',label:'手機號碼',type:'tel',required:true,half:true,check:v=>Validate.parentPhone(v),attrs:'maxlength="20" autocomplete="tel" inputmode="tel" placeholder="09xx-xxx-xxx"'},
- {name:'email',label:'電子郵件',type:'email',required:true,half:true,check:v=>Validate.parentEmail(v),attrs:'maxlength="100" autocomplete="email"'},
- {name:'line',label:'LINE ID',attrs:'maxlength="50" autocomplete="off"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -',half:true},
  {name:'public_note',label:'給老師看的公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡方式',hint:'會顯示給所有通過審核的老師。可以寫希望的上課時段（例如平日晚上）、孩子目前的狀況。請勿填寫電話、Email、LINE 或孩子全名（最多 200 字）。'},
  {name:'note',label:'私人補充說明',type:'textarea',max:1000,hint:'私人資料，不會公開。請勿填寫孩子的全名、住址或學校。'},
  {name:'consent',label:'我同意將聯絡資料提供給我選擇的老師',type:'agree',text:CONSENT_TEXT,required:true}];
@@ -618,11 +621,11 @@ function linkLevels(form){
     }
   });
 }
-function setupForm(form,fields,submit,label,done,opts){
-  opts=opts||{};
+function setupForm(form,allFields,submit,label,done,opts){
+  opts=opts||{};const fields=allFields.filter(f=>f.type!=='section');
   const notice=opts.demo===false?'':'<div class="notice">展示模式：目前尚未串接資料庫，送出後資料不會被儲存。</div>';
   const trap=opts.honeypot?'<div style="position:absolute;left:-9999px" aria-hidden="true"><label>請勿填寫<input name="website" tabindex="-1" autocomplete="off"></label></div>':'';
-  form.innerHTML=fields.map(field).join('')+trap+notice+`<button class="btn cta" type="submit">${label}</button><div id="${form.id}Msg" role="status" aria-live="polite"></div>`;
+  form.innerHTML=allFields.map(field).join('')+trap+notice+`<button class="btn cta" type="submit">${label}</button><div id="${form.id}Msg" role="status" aria-live="polite"></div>`;
   if(opts.values)fillForm(form,fields,opts.values);
   linkLevels(form);
   if(opts.disabled)$$('input,select,textarea,button',form).forEach(el=>{el.disabled=true;});
@@ -1738,7 +1741,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-15 09:56';
+const APP_VERSION='2026-12-15 11:14';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
