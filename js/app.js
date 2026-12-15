@@ -895,7 +895,7 @@ async function renderMyApps(t,seq,opt={}){
         <div class="ctrow"><span>Email</span><a href="mailto:${esc(u.email)}">${esc(u.email)}</a></div>
         ${u.parent_note?`<p style="margin:4px 0 0">家長備註：${esc(u.parent_note)}</p>`:''}</div>`
       :`<p class="notice" style="margin:6px 0">${unlErr?'聯絡資料暫時無法載入，請重新整理頁面。':'聯絡資料目前無法顯示（需求可能已被管理者下架）。'}</p>`;
-    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}｜${who}</span><span class="unlsub">${appTab==='done'?`<span class="endtag unl">曾解鎖</span>${esc(unlEndWhy(a))}｜`:''}解鎖於 ${esc(dateText(a.unlocked_at))}${pendMap[a.request_id]?'｜<span class="badge pending">待評價</span>':''}${fbNeed(a)?' <span class="badge pending fbtag">待回報聯絡</span>':''}${gone?'｜<span class="warn">家長已取消選擇或改選</span>':''}</span></summary>
+    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain"><strong>${who}</strong>｜${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}</span><span class="unlsub">${appTab==='done'?`<span class="endtag unl">曾解鎖</span>${esc(unlEndWhy(a))}｜`:''}解鎖於 ${esc(dateText(a.unlocked_at))}${pendMap[a.request_id]?'｜<span class="badge pending">待評價</span>':''}${fbNeed(a)?' <span class="badge pending fbtag">待回報聯絡</span>':''}${gone?'｜<span class="warn">家長已取消選擇或改選</span>':''}</span></summary>
       ${body}
       <p class="note" style="margin:6px 0 0">${esc(a.mode)}｜預算 ${Number(a.budget)} 元／小時｜${esc(a.frequency)}｜解鎖費用 ${esc(ntd(a.unlock_fee))}</p>
       ${a.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
@@ -910,8 +910,8 @@ async function renderMyApps(t,seq,opt={}){
   const fbCtl=a=>{const f=a.contact_feedback||'',b=(v,txt)=>`<button class="btn ghost sm fbbtn${f===v?' on':''}" type="button" data-fb="${v}" aria-pressed="${f===v}">${txt}</button>`;
     return `<div class="fbbox"><span class="fblabel">聯絡結果</span>${b('ok','👍 聯絡順利')}${b('unreachable','👎 聯絡不上')}</div><p class="note" style="margin:2px 0 0">回饋會以匿名統計顯示給其他老師參考，可以隨時更改。</p>`;};
   // 解鎖超過 3 天還沒回報聯絡結果：上方提醒，點一下直接打開那筆
-  const fbDue=list.filter(fbNeed);
-  const fbDueNotice=()=>fbDue.length?`<div class="notice reviewdue" role="status"><strong>📞 有 ${fbDue.length} 筆案件還沒回報聯絡結果</strong><p style="margin:4px 0">有聯絡上家長嗎？點一下案件回報，幫其他老師避開聯絡不上的家長。</p><div class="fbduelist">${fbDue.slice(0,5).map(a=>`<button type="button" class="linkbtn" data-fbgo="${Number(a.request_id)}">${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}｜${esc((unlMap[a.request_id]&&unlMap[a.request_id].parent_name)||'家長')} ›</button>`).join('')}</div></div>`:'';
+  const fbDue=list.filter(fbNeed).sort((x,y)=>new Date(x.unlocked_at)-new Date(y.unlocked_at));   // 等最久的排最前面
+  const fbDueNotice=()=>fbDue.length?`<div class="notice reviewdue" role="status"><strong>📞 有 ${fbDue.length} 筆案件還沒回報聯絡結果</strong><p style="margin:4px 0">有聯絡上家長嗎？點一下案件回報，幫其他老師避開聯絡不上的家長。</p><div class="fbduelist">${fbDue.slice(0,5).map(a=>`<button type="button" class="linkbtn" data-fbgo="${Number(a.request_id)}"><strong>${esc((unlMap[a.request_id]&&unlMap[a.request_id].parent_name)||'家長')}</strong>｜${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}｜解鎖於 ${esc(dateText(a.unlocked_at))}（${Math.floor((Date.now()-new Date(a.unlocked_at))/864e5)} 天前）›</button>`).join('')}</div></div>`:'';
   const unlEndWhy=a=>a.request_status==='hidden'?'需求已被下架':a.request_status==='closed'?'家長已關閉需求':'您已結束';
   const closeCtl=a=>!a.unlocked_at||a.request_status!=='open'?''
     :a.teacher_closed_at?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="reopen">移回已解鎖</button></div>'
@@ -1746,7 +1746,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-15 19:22';
+const APP_VERSION='2026-12-15 19:25';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
