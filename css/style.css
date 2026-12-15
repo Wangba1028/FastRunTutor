@@ -275,3 +275,16 @@ html{scrollbar-gutter:stable}
 .ctwrap .fblabel{text-align:center;margin:0;font-size:.8rem}
 .ctwrap .fbbtn{white-space:nowrap;justify-content:center}
 @media(max-width:600px){.ctwrap .fbbox{min-width:104px}.ctwrap .fbbtn{padding:6px 8px;font-size:.82rem}}
+/* 已解鎖案件：右欄集中所有按鈕；下方需求資訊表格與需求說明 */
+.actcol{display:flex;flex-direction:column;gap:6px;justify-content:center;min-width:118px}
+.actcol .fbbox{display:flex;flex-direction:column;gap:6px;margin:0}
+.actcol .fblabel{text-align:center;margin:0;font-size:.78rem;color:var(--mute)}
+.actcol .fbbox+.fblabel{margin-top:6px}
+.actcol .btn{width:100%;justify-content:center;white-space:nowrap}
+.actdone{font-size:.78rem;color:var(--green);text-align:center}
+.kvtbl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin-top:10px;font-size:.88rem}
+.kvtbl span{color:var(--mute)}.kvtbl b{font-weight:500}
+.reqnote{margin-top:10px;padding:8px 12px;background:#FFF8EC;border-left:4px solid var(--orange);border-radius:0}
+.reqnote span{display:block;font-size:.8rem;font-weight:700;color:var(--orange-d)}
+.reqnote p{margin:2px 0 0;white-space:pre-wrap;color:var(--ink)}
+@media(max-width:600px){.actcol{min-width:104px}.actcol .btn{padding:6px 8px;font-size:.82rem}}

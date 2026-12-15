@@ -885,6 +885,11 @@ async function renderMyApps(t,seq,opt={}){
   const tsrHTML=a=>pendMap[a.request_id]
     ?`<div class="tsrbox"><button class="btn cta sm" type="button" data-tsr="open">評價這位學生</button><p class="note" style="margin:4px 0 0">評價只有平台看得到，學生和家長看不到。</p><div class="tsrform"></div></div>`
     :'<p class="note" style="margin:6px 0 0">✓ 您已評價過這位學生（只有平台看得到）。</p>';
+  // 右欄「其他」：評價學生、結束這筆／移回已解鎖
+  const actOther=a=>{
+    const rv=pendMap[a.request_id]?'<button class="btn cta sm" type="button" data-tsr="open">評價學生</button>':'<span class="actdone">✓ 已評價學生</span>';
+    const cl=!a.unlocked_at||a.request_status!=='open'?'':a.teacher_closed_at?'<button class="btn ghost sm" type="button" data-act="reopen">移回已解鎖</button>':'<button class="btn ghost sm" type="button" data-act="close">結束這筆</button>';
+    return `<span class="fblabel">其他</span>${rv}${cl}`;};
   const fbNeed=a=>a.unlocked_at&&!a.contact_feedback&&Date.now()-new Date(a.unlocked_at).getTime()>3*864e5;   // 解鎖超過 3 天還沒回報聯絡結果
   const unlRow=a=>{
     const u=unlMap[a.request_id],gone=a.selection_state==='cancelled'||a.selection_state==='other_selected';
@@ -896,14 +901,12 @@ async function renderMyApps(t,seq,opt={}){
         ${u.parent_note?`<p style="margin:4px 0 0">家長備註：${esc(u.parent_note)}</p>`:''}</div>`
       :`<p class="notice" style="margin:6px 0">${unlErr?'聯絡資料暫時無法載入，請重新整理頁面。':'聯絡資料目前無法顯示（需求可能已被管理者下架）。'}</p>`;
     return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain"><strong>${who}</strong>｜${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}</span><span class="unlsub">${appTab==='done'?`<span class="endtag unl">曾解鎖</span>${esc(unlEndWhy(a))}｜`:''}解鎖於 ${esc(dateText(a.unlocked_at))}${pendMap[a.request_id]?'｜<span class="badge pending">待評價</span>':''}${fbNeed(a)?' <span class="badge pending fbtag">待回報聯絡</span>':''}${gone?'｜<span class="warn">家長已取消選擇或改選</span>':''}</span></summary>
-      <div class="ctwrap">${body}${u?fbCtl(a):''}</div>
-      ${u?'<p class="note" style="margin:4px 0 0">右側「聯絡結果」會以匿名統計顯示給其他老師參考，可以隨時更改。</p>':''}
-      <p class="note" style="margin:6px 0 0">${esc(a.mode)}｜預算 ${Number(a.budget)} 元／小時｜${esc(a.frequency)}｜解鎖費用 ${esc(ntd(a.unlock_fee))}</p>
-      ${a.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
-      ${gone?'<p class="note" style="margin:2px 0 0">您解鎖時取得的聯絡資料授權仍保留，但請先確認家長仍有意願再聯絡。</p>':''}
-      <p class="note" style="margin:4px 0 0">這些聯絡資料僅限用於與這筆需求相關的聯絡，請勿轉傳、公開或用於其他用途。</p>
-      ${tsrHTML(a)}
-      ${closeCtl(a)}
+      <div class="ctwrap">${body}<div class="actcol">${u?fbCtl(a):''}${actOther(a)}</div></div>
+      <div class="kvtbl"><span>上課方式</span><b>${esc(a.mode)}</b><span>預算／頻率</span><b>${Number(a.budget)} 元／小時｜${esc(a.frequency)}</b><span>解鎖費用</span><b>${esc(ntd(a.unlock_fee))}</b></div>
+      ${a.public_note?`<div class="reqnote"><span>📝 家長寫給老師的需求說明</span><p>${esc(a.public_note)}</p></div>`:''}
+      ${gone?'<p class="note" style="margin:6px 0 0">您解鎖時取得的聯絡資料授權仍保留，但請先確認家長仍有意願再聯絡。</p>':''}
+      <p class="note" style="margin:8px 0 0">聯絡資料僅限這筆需求使用，請勿轉傳。聯絡結果會匿名統計給其他老師參考；學生評價只有平台看得到。</p>
+      ${pendMap[a.request_id]?'<div class="tsrform"></div>':''}
       <div class="rmsg" role="status"></div></details>`;};
   // 等待家長／已結束：同樣用可展開的精簡列
   const endWhy=a=>a.application_status!=='active'?(a.source==='parent_invite'?'您已婉拒邀請':'您已取消接單'):a.selection_state==='other_selected'?'家長已選擇其他老師':a.selection_state==='cancelled'?'家長已取消選擇':a.request_status==='hidden'?'需求已被下架':a.request_status==='closed'?'家長已關閉需求':'已結束';
@@ -1746,7 +1749,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-15 19:29';
+const APP_VERSION='2026-12-15 19:33';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
