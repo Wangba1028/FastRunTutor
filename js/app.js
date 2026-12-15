@@ -126,6 +126,9 @@ function friendlyWriteError(e){
   if(/ERR_FEE_CHANGED/.test(m))return '解鎖費用剛剛已調整，請確認新的費用後再試一次。';
   if(/ERR_FEE_INVALID/.test(m))return '費用必須是 0 到 10000 之間的整數。';
   if(/ERR_FORBIDDEN/.test(m))return '只有管理員可以執行這個操作。';
+  if(/ERR_PHONE/.test(m))return '請填寫可以聯絡到您的手機號碼（09 開頭共 10 碼）。';
+  if(/ERR_NAME/.test(m))return '請填寫真實姓名或稱呼，例如：王媽媽、陳先生。';
+  if(/ERR_EMAIL/.test(m))return '請填寫可以收信的 Email。';
   if(/ERR_FULL/.test(m))return '這筆需求的接單人數已滿。';
   if(/ERR_ALREADY_APPLIED/.test(m))return '您已經對這筆需求表達過接單意願了。';
   if(/ERR_OWN_REQUEST/.test(m))return '不能對自己發布的需求接單。';
@@ -476,6 +479,16 @@ const Validate={
   email:v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
   // 手機 09xx-xxx-xxx 或市話 02-2345-6789（可含空格、連字號）；與資料庫檢查規則相同
   phone:v=>/^[0-9 -]+$/.test(v.trim())&&/^(09\d{8}|0[2-8]\d{7,9})$/.test(v.replace(/[ -]/g,'')),
+  // 家長聯絡資料：只收手機，擋掉明顯亂填的資料（規則與資料庫 create_tutoring_request 相同）
+  parentPhone(v){const d=v.replace(/[ -]/g,'');
+    if(!/^[0-9 -]+$/.test(v.trim())||!/^09\d{8}$/.test(d))return '請填寫手機號碼（09 開頭共 10 碼）';
+    const t=d.slice(2);
+    if(/^(\d)\1{7}$/.test(t)||/^(\d\d)\1{3}$/.test(t)||/^(\d{4})\1$/.test(t)||'0123456789'.includes(t)||'9876543210'.includes(t))return '這個手機號碼看起來不是真的號碼，請填寫可以聯絡到您的手機';
+    return '';},
+  parentName(v){const n=v.trim();
+    if(/^[\d\s\p{P}\p{S}]+$/u.test(n)||/^(.)\1*$/u.test(n)||/^(test|testing|測試|無|不告訴你|abc|xxx|asd|qwe|none|n\/?a|家長|我)$/i.test(n))return '請填寫真實姓名或稱呼，例如：王媽媽、陳先生';
+    return '';},
+  parentEmail(v){return /@(example|test|test123|abc)\.(com|net|org)$/i.test(v.trim())?'這個 Email 看起來不是真的信箱，請填寫可以收信的 Email':'';},
   run(form,fields){
     let ok=true,first=null;
     fields.forEach(f=>{
@@ -488,7 +501,9 @@ const Validate={
       else if(f.type==='agree'){val=form.elements[f.name].checked;if(f.required&&!val)msg='請勾選同意後才能送出';}
       else{const el=form.elements[f.name];val=(el.value||'').trim();
         const req=f.required||(f.requiredIf&&form.elements[f.requiredIf.name].value===f.requiredIf.value);
+        let cm;
         if(req&&!val)msg=`請填寫${f.label}`;
+        else if(val&&f.check&&(cm=f.check(val)))msg=cm;
         else if(val&&f.type==='date'&&(val<el.min||val>el.max))msg='日期需在今天起 180 天內';
         else if(val&&f.pattern&&!new RegExp(f.pattern).test(val))msg=f.patternMsg||'格式不正確';
         else if(val&&f.forbid&&new RegExp(f.forbid,'i').test(val))msg=f.forbidMsg||'內容不符合規定';
@@ -553,9 +568,9 @@ const reqFields=()=>{
  {name:'startMode',label:'開始時間',type:'select',options:['盡快開始','指定日期'],required:true,half:true},
  {name:'start_date',label:'指定開始日期',type:'date',half:true,attrs:`min="${ymd(t0)}" max="${ymd(t1)}"`,requiredIf:{name:'startMode',value:'指定日期'},hint:'選「指定日期」才需要填。'},
  {name:'maxT',label:'最多幾位老師可聯絡',type:'select',options:['1','2','3'],required:true,hint:'額滿後，這筆需求就不會再顯示給其他老師。您同意其中 1 位後，他才能取得您的聯絡資料。'},
- {name:'parent',label:'家長姓名',required:true,half:true,attrs:'maxlength="50" autocomplete="name"',hint:'姓名、電話、Email、LINE 都不會公開。'},
- {name:'phone',label:'聯絡電話',type:'tel',required:true,half:true,attrs:'maxlength="20" autocomplete="tel"'},
- {name:'email',label:'電子郵件',type:'email',required:true,half:true,attrs:'maxlength="100" autocomplete="email"'},
+ {name:'parent',label:'家長姓名',required:true,half:true,check:v=>Validate.parentName(v),attrs:'maxlength="50" autocomplete="name"',hint:'姓名、電話、Email、LINE 都不會公開。'},
+ {name:'phone',label:'手機號碼',type:'tel',required:true,half:true,check:v=>Validate.parentPhone(v),attrs:'maxlength="20" autocomplete="tel" inputmode="tel" placeholder="09xx-xxx-xxx"'},
+ {name:'email',label:'電子郵件',type:'email',required:true,half:true,check:v=>Validate.parentEmail(v),attrs:'maxlength="100" autocomplete="email"'},
  {name:'line',label:'LINE ID',attrs:'maxlength="50" autocomplete="off"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -',half:true},
  {name:'public_note',label:'給老師看的公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡方式',hint:'會顯示給所有通過審核的老師。可以寫希望的上課時段（例如平日晚上）、孩子目前的狀況。請勿填寫電話、Email、LINE 或孩子全名（最多 200 字）。'},
  {name:'note',label:'私人補充說明',type:'textarea',max:1000,hint:'私人資料，不會公開。請勿填寫孩子的全名、住址或學校。'},
@@ -1723,7 +1738,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-14 20:32';
+const APP_VERSION='2026-12-15 09:56';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
