@@ -268,3 +268,10 @@ html{scrollbar-gutter:stable}
 .fsec h3{display:flex;align-items:center;gap:8px;margin:0 0 4px}
 .fsecno{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font-size:.8rem;font-weight:700}
 .fsec .note{margin:0}
+/* 已解鎖：聯絡資料在左、聯絡結果按鈕在右（上下排） */
+.ctwrap{display:flex;gap:12px;align-items:stretch;margin-top:6px}
+.ctwrap .contactbox{flex:1;min-width:0;margin-top:0!important}
+.ctwrap .fbbox{flex-direction:column;align-items:stretch;justify-content:center;flex-wrap:nowrap;gap:6px;margin:0;min-width:118px}
+.ctwrap .fblabel{text-align:center;margin:0;font-size:.8rem}
+.ctwrap .fbbtn{white-space:nowrap;justify-content:center}
+@media(max-width:600px){.ctwrap .fbbox{min-width:104px}.ctwrap .fbbtn{padding:6px 8px;font-size:.82rem}}
