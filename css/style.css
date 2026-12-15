@@ -290,3 +290,15 @@ html{scrollbar-gutter:stable}
 @media(max-width:600px){.actcol{min-width:104px}.actcol .btn{padding:6px 8px;font-size:.82rem}}
 /* 小螢幕手機：「找新學生」多一個字，分頁再緊一點，320px 寬也排得下一行 */
 @media(max-width:380px){nav.tabs{gap:4px}nav.tabs a{padding:7px 8px;font-size:.84rem}nav.tabs a[data-sep]{margin-left:10px}nav.tabs a[data-sep]::before{left:-7.5px}nav.tabs .count{margin-left:4px}}
+/* 已解鎖案件：綠框＝付費取得、橘框＝公開資訊（B 版） */
+.boxhd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.85rem;font-weight:700;margin-bottom:4px}
+.boxhd small{font-weight:400;font-size:.78rem;color:var(--mute)}
+.contactbox .boxhd{color:var(--green)}
+.contactbox .ctrow span:first-child{width:4.5em}
+.ctnote{flex:1 1 auto!important;width:auto!important;color:var(--ink)!important;white-space:pre-wrap;overflow-wrap:anywhere}
+.pubbox{margin-top:10px;padding:10px 12px;background:#FFF6EA;border:1px solid #F5C58E;border-radius:12px}
+.pubbox .boxhd{color:#B45309}
+.pubbox .kvtbl{margin-top:2px;grid-template-columns:4.5em 1fr}
+.pubnote{margin-top:8px;padding-top:8px;border-top:1px dashed #F5C58E}
+.pubnote span{font-size:.85rem;color:var(--mute)}
+.pubnote p{margin:4px 0 0;padding:6px 10px;background:#fff;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere}
