@@ -313,3 +313,19 @@ html{scrollbar-gutter:stable}
  .actcol .fbbox+.fblabel{margin-top:4px}
  .actcol .btn{padding:7px 8px;font-size:.85rem}
 }
+/* 展開中的案件：淡藍底＋藍色粗框（A 版）；內部段落間距縮小 */
+.unlrow[open]{background:#EEF4FF;border:2px solid var(--blue);padding:0 11px 8px}
+.unlrow[open]>summary{padding-bottom:6px}
+.unlrow[open] .ctwrap{margin-top:2px;gap:10px}
+.unlrow[open] .contactbox{padding:8px 10px}
+.unlrow[open] .ctrow{padding:2px 0}
+.unlrow[open] .boxhd{margin-bottom:2px}
+.unlrow[open] .actcol{gap:5px}
+.unlrow[open] .actcol .fbbox{gap:5px}
+.unlrow[open] .actcol .fbbox+.fblabel{margin-top:2px}
+.unlrow[open] .pubbox{margin-top:8px;padding:8px 10px}
+.unlrow[open] .pubnote{margin-top:6px;padding-top:6px}
+.unlrow[open] .pubnote p{margin-top:3px;padding:5px 9px}
+.unlrow[open] .kvtbl{gap:1px 10px}
+.unlrow[open]>.note{margin-top:6px!important}
+@media(max-width:600px){.unlrow[open] .actcol{gap:5px}.unlrow[open] .actcol .fblabel{margin-top:0}}
