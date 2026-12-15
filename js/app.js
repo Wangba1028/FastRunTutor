@@ -565,7 +565,7 @@ const reqFields=()=>{
  {name:'phone',label:'手機號碼',type:'tel',required:true,half:true,check:v=>Validate.parentPhone(v),attrs:'maxlength="20" autocomplete="tel" inputmode="tel" placeholder="09xx-xxx-xxx"'},
  {name:'email',label:'電子郵件',type:'email',required:true,half:true,check:v=>Validate.parentEmail(v),attrs:'maxlength="100" autocomplete="email"'},
  {name:'line',label:'LINE ID',attrs:'maxlength="50" autocomplete="off"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -',half:true},
- {type:'section',no:'2',label:'本次學生需求',hint:'老師看得到這一區（私人補充說明除外），用來判斷適不適合。'},
+ {type:'section',no:'2',label:'本次學生需求',hint:'老師看得到這一區（私人說明除外），用來判斷適不適合。'},
  {name:'level',label:'學生年級',type:'select',options:CONFIG.levels,required:true,half:true},
  {name:'subject',label:'科目',type:'select',options:CONFIG.subjects,required:true,half:true},
  {name:'district',label:'上課地區',type:'select',options:DISTRICTS,required:true,half:true},
@@ -575,8 +575,8 @@ const reqFields=()=>{
  {name:'startMode',label:'開始時間',type:'select',options:['盡快開始','指定日期'],required:true,half:true},
  {name:'start_date',label:'指定開始日期',type:'date',half:true,attrs:`min="${ymd(t0)}" max="${ymd(t1)}"`,requiredIf:{name:'startMode',value:'指定日期'},hint:'選「指定日期」才需要填。'},
  {name:'maxT',label:'最多幾位老師可聯絡',type:'select',options:['1','2','3'],required:true,hint:'額滿後，這筆需求就不會再顯示給其他老師。您同意其中 1 位後，他才能取得您的聯絡資料。'},
- {name:'public_note',label:'給老師看的公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡方式',hint:'會顯示給所有通過審核的老師。可以寫希望的上課時段（例如平日晚上）、孩子目前的狀況。請勿填寫電話、Email、LINE 或孩子全名（最多 200 字）。'},
- {name:'note',label:'私人補充說明',type:'textarea',max:1000,hint:'私人資料，不會公開。請勿填寫孩子的全名、住址或學校。'},
+ {name:'public_note',label:'公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡方式',hint:'會顯示給所有通過審核的老師。可以寫希望的上課時段（例如平日晚上）、孩子目前的狀況。請勿填寫電話、Email、LINE 或孩子全名（最多 200 字）。'},
+ {name:'note',label:'私人說明',type:'textarea',max:1000,hint:'不會公開，只有您同意的老師解鎖後才看得到。請勿填寫孩子的全名、住址或學校。'},
  {name:'consent',label:'我同意將聯絡資料提供給我選擇的老師',type:'agree',text:CONSENT_TEXT,required:true}];
 };
 
@@ -778,7 +778,7 @@ async function renderBoard(t,seq){
         <span class="unlsub">已接單 ${Number(r.application_count)}／${Number(r.max_teachers)||3} 位｜發布於 ${esc(dateText(r.created_at))}</span>${credHTML(r)}</div>${btn}</div>
         <details><summary class="todomore">詳細內容</summary>
         <p class="note" style="margin:4px 0 0">上課方式：${esc(r.mode)}｜上課頻率：${esc(r.frequency)}｜希望開始：${esc(startText(r))}</p>
-        ${r.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(r.public_note)}</p>`:''}${r.applied?'<p style="margin:8px 0 0"><button class="linkbtn" type="button" data-act="withdraw">取消接單</button><small class="note">（本週次數不退還）</small></p>':''}</details>
+        ${r.public_note?`<p class="note" style="margin:2px 0 0">公開說明：${esc(r.public_note)}</p>`:''}${r.applied?'<p style="margin:8px 0 0"><button class="linkbtn" type="button" data-act="withdraw">取消接單</button><small class="note">（本週次數不退還）</small></p>':''}</details>
         <div class="rmsg" role="status"></div></div>`;}).join(''):(all.length?'<div class="card empty"><h3>沒有其他可接的需求</h3><p>符合條件的需求您都接過了，可以到「我的接單」查看進度，或勾選「顯示已接單」。</p></div>':list.length?'<div class="card empty"><h3>找不到符合條件的需求</h3><p>請放寬年級、科目或地區條件。</p></div>':'<div class="card empty"><h3>目前沒有開放中的需求</h3><p>有新的需求時會顯示在這裡。</p></div>');
     $$('#boardList [data-act]').forEach(b=>{b.onclick=async()=>{
       const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card),apply=b.dataset.act==='apply';
@@ -841,7 +841,7 @@ async function renderMyApps(t,seq,opt={}){
       const gone=a.selection_state==='cancelled'||a.selection_state==='other_selected';
       const contact=u?`<div class="contactbox"><strong>家長聯絡資料</strong>
         <p style="margin:4px 0 0">姓名：${esc(u.parent_name)}</p><p style="margin:2px 0 0">電話：${esc(u.phone)}</p><p style="margin:2px 0 0">Email：${esc(u.email)}</p>
-        ${u.line_id?`<p style="margin:2px 0 0">LINE ID：${esc(u.line_id)}</p>`:''}${u.parent_note?`<p style="margin:2px 0 0">家長備註：${esc(u.parent_note)}</p>`:''}
+        ${u.line_id?`<p style="margin:2px 0 0">LINE ID：${esc(u.line_id)}</p>`:''}${u.parent_note?`<p style="margin:2px 0 0">私人說明：${esc(u.parent_note)}</p>`:''}
         <p class="note" style="margin:6px 0 0">資料使用提醒：這些聯絡資料僅限用於與這筆需求相關的聯絡，請勿轉傳、公開或用於其他用途。</p></div>`
         :`<p class="notice" style="margin:6px 0">${unlErr?'聯絡資料暫時無法載入，請重新整理頁面。':'聯絡資料目前無法顯示（需求可能已被管理者下架）。'}</p>`;
       return `<div class="ok selbanner" role="status">已成功解鎖</div>
@@ -876,7 +876,7 @@ async function renderMyApps(t,seq,opt={}){
     return `<div class="unlrow todorow" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><span class="unlsub">${a.source==='parent_invite'?'<span class="srctag inv">家長主動邀請</span> 家長邀請您':'<span class="srctag">您接的公告</span> 家長已選擇您'}</span>${credHTML(a)}</div>${btn}</div>
       <details><summary class="todomore">詳細內容</summary>
       <p class="note" style="margin:4px 0 0">預算 ${Number(a.budget)} 元／時｜${esc(a.mode)}｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
-      ${a.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
+      ${a.public_note?`<p class="note" style="margin:2px 0 0">公開說明：${esc(a.public_note)}</p>`:''}
       <p class="note" style="margin:2px 0 0">尚未正式成立家教合作，解鎖後才能取得家長的聯絡資料。</p>
       ${a.application_status==='active'?`<div class="row" style="margin-top:6px"><button class="btn ghost sm" type="button" data-act="withdraw">${a.source==='parent_invite'?'婉拒邀請':'取消接單'}</button></div>`:''}</details>
       <div class="rmsg" role="status"></div></div>`;};
@@ -898,12 +898,12 @@ async function renderMyApps(t,seq,opt={}){
         <div class="ctrow"><span>電話</span><a href="${esc(telUrl(u.phone))}">${esc(u.phone)}</a></div>
         ${u.line_id?`<div class="ctrow"><span>LINE</span><a href="${esc(lineUrl(u.line_id))}" target="_blank" rel="noopener">${esc(u.line_id)}</a></div>`:''}
         <div class="ctrow"><span>Email</span><a href="mailto:${esc(u.email)}">${esc(u.email)}</a></div>
-        ${u.parent_note?`<p style="margin:4px 0 0">家長備註：${esc(u.parent_note)}</p>`:''}</div>`
+        ${u.parent_note?`<p style="margin:4px 0 0">私人說明：${esc(u.parent_note)}</p>`:''}</div>`
       :`<p class="notice" style="margin:6px 0">${unlErr?'聯絡資料暫時無法載入，請重新整理頁面。':'聯絡資料目前無法顯示（需求可能已被管理者下架）。'}</p>`;
     return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain"><strong>${who}</strong>｜${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}</span><span class="unlsub">${appTab==='done'?`<span class="endtag unl">曾解鎖</span>${esc(unlEndWhy(a))}｜`:''}解鎖於 ${esc(dateText(a.unlocked_at))}${pendMap[a.request_id]?'｜<span class="badge pending">待評價</span>':''}${fbNeed(a)?' <span class="badge pending fbtag">待回報聯絡</span>':''}${gone?'｜<span class="warn">家長已取消選擇或改選</span>':''}</span></summary>
       <div class="ctwrap">${body}<div class="actcol">${u?fbCtl(a):''}${actOther(a)}</div></div>
       <div class="kvtbl"><span>上課方式</span><b>${esc(a.mode)}</b><span>預算／頻率</span><b>${Number(a.budget)} 元／小時｜${esc(a.frequency)}</b><span>解鎖費用</span><b>${esc(ntd(a.unlock_fee))}</b></div>
-      ${a.public_note?`<div class="reqnote"><span>📝 家長寫給老師的需求說明</span><p>${esc(a.public_note)}</p></div>`:''}
+      ${a.public_note?`<div class="reqnote"><span>📝 公開說明</span><p>${esc(a.public_note)}</p></div>`:''}
       ${gone?'<p class="note" style="margin:6px 0 0">您解鎖時取得的聯絡資料授權仍保留，但請先確認家長仍有意願再聯絡。</p>':''}
       <p class="note" style="margin:8px 0 0">聯絡資料僅限這筆需求使用，請勿轉傳。聯絡結果會匿名統計給其他老師參考；學生評價只有平台看得到。</p>
       ${pendMap[a.request_id]?'<div class="tsrform"></div>':''}
@@ -923,7 +923,7 @@ async function renderMyApps(t,seq,opt={}){
     const wait=appTab==='wait',active=a.application_status==='active';
     return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}｜${Number(a.budget)} 元／時</span><span class="unlsub">接單於 ${esc(dateText(a.applied_at))}${wait?'':`｜<span class="endtag">未成交</span><span class="warn">${esc(endWhy(a))}</span>`}</span></summary>
       <p class="note" style="margin:4px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}</p>
-      ${a.public_note?`<p class="note" style="margin:2px 0 0">家長說明：${esc(a.public_note)}</p>`:''}
+      ${a.public_note?`<p class="note" style="margin:2px 0 0">公開說明：${esc(a.public_note)}</p>`:''}
       ${wait&&active?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button></div>':''}
       <div class="rmsg" role="status"></div></details>`;};
   const hint={todo:'家長已選擇您，按「解鎖」取得家長聯絡資料。',unl:'點一下案件即可看到家長聯絡資料；電話、LINE、Email 可直接點開聯絡。',wait:'您已表達接單意願，正在等家長選擇。點一下案件可看詳細內容或取消接單。',done:'「曾解鎖」的案件點開仍可看到家長聯絡資料，也還能評價；「未成交」是家長選擇其他老師、取消選擇或您取消接單的案件。'};
@@ -1749,7 +1749,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-15 19:37';
+const APP_VERSION='2026-12-15 19:42';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
