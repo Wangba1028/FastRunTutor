@@ -126,6 +126,7 @@ function friendlyWriteError(e){
   if(/ERR_FEE_CHANGED/.test(m))return '解鎖費用剛剛已調整，請確認新的費用後再試一次。';
   if(/ERR_FEE_INVALID/.test(m))return '費用必須是 0 到 10000 之間的整數。';
   if(/ERR_FORBIDDEN/.test(m))return '只有管理員可以執行這個操作。';
+  if(/ERR_UNLOCKED/.test(m))return '您已經解鎖這筆需求，不能取消接單；不再合作請到「已解鎖」按「結束這筆」。';
   if(/ERR_PHONE/.test(m))return '請填寫可以聯絡到您的手機號碼（09 開頭共 10 碼）。';
   if(/ERR_NAME/.test(m))return '請填寫真實姓名或稱呼，例如：王媽媽、陳先生。';
   if(/ERR_EMAIL/.test(m))return '請填寫可以收信的 Email。';
@@ -1762,7 +1763,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-16 13:56';
+const APP_VERSION='2026-12-16 20:30';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
