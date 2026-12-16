@@ -347,3 +347,9 @@ html{scrollbar-gutter:stable}
 .fbox.pub .fsec .note{color:var(--blue)}
 .fbox.pv .fsec .note{color:#334155}
 .fbox.pv .fsec .note{color:var(--green)}
+/* 分區說明移到標題同一行 */
+.fsec.inline{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.fsec.inline h3{margin:0}
+.fsechint{font-weight:700;font-size:.88rem}
+.fbox.pub .fsechint{color:var(--blue)}
+.fbox.pv .fsechint{color:var(--green)}

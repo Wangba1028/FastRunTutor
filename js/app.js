@@ -522,7 +522,9 @@ const Validate={
 
 /* ---------- 表單產生 ---------- */
 const field=(f)=>{
-  if(f.type==='section')return `<div class="fsec"${f.kind?` data-kind="${esc(f.kind)}"`:''}><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}${f.tag?`<span class="fsectag">${esc(f.tag)}</span>`:''}</h3>${f.hint?`<p class="note">${esc(f.hint)}</p>`:''}</div>`;   // 表單分區標題
+  if(f.type==='section')return f.kind
+    ?`<div class="fsec inline" data-kind="${esc(f.kind)}"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<span class="fsechint">${esc(f.hint)}</span>`:''}</div>`   // 底色框分區：說明放在標題同一行
+    :`<div class="fsec"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<p class="note">${esc(f.hint)}</p>`:''}</div>`;   // 表單分區標題
   let c='';
   if(f.type==='select')c=`<select id="${f.name}" name="${f.name}">${opts(f.options,'請選擇')}</select>`;
   else if(f.type==='textarea')c=`<textarea id="${f.name}" name="${f.name}"${f.max?` maxlength="${f.max}"`:''}${f.placeholder?` placeholder="${esc(f.placeholder)}"`:''}></textarea>`;
@@ -1760,7 +1762,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-16 13:38';
+const APP_VERSION='2026-12-16 13:40';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
