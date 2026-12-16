@@ -883,9 +883,9 @@ async function renderMyApps(t,seq,opt={}){
   // 待解鎖：科目地區 → 來源 → 解鎖 → 需求細節
   const todoCard=a=>{
     const btn=fee?`<button class="btn cta sm" type="button" data-act="unlock" data-fee="${Number(fee.fee)}" data-budget="${Number(a.budget)}">解鎖 ${esc(ntd(fee.fee))}</button>`:'<span class="note">費用載入失敗</span>';
-    return `<div class="unlrow todorow" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><span class="unlsub">${a.source==='parent_invite'?'<span class="srctag inv">家長主動邀請</span> 家長邀請您':'<span class="srctag">您接的公告</span> 家長已選擇您'}</span>${credHTML(a)}</div>${btn}</div>
+    return `<div class="unlrow todorow" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}｜<b class="feeinline">${Number(a.budget)} 元／時</b></span><span class="unlsub">${a.source==='parent_invite'?'<span class="srctag inv">家長主動邀請</span> 家長邀請您':'<span class="srctag">您接的公告</span> 家長已選擇您'}</span>${credHTML(a)}</div>${btn}</div>
       <details><summary class="todomore">詳細內容</summary>
-      <p class="note" style="margin:4px 0 0">預算 ${Number(a.budget)} 元／時｜${esc(a.mode)}｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
+      <p class="note" style="margin:4px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
       ${a.public_note?`<p class="note" style="margin:2px 0 0">公開說明：${esc(a.public_note)}</p>`:''}
       <p class="note" style="margin:2px 0 0">尚未正式成立家教合作，解鎖後才能取得家長的聯絡資料。</p>
       ${a.application_status==='active'?`<div class="row" style="margin-top:6px"><button class="btn ghost sm" type="button" data-act="withdraw">${a.source==='parent_invite'?'婉拒邀請':'取消接單'}</button></div>`:''}</details>
@@ -1764,7 +1764,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-16 20:30';
+const APP_VERSION='2026-12-16 21:09';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
