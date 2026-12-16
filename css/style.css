@@ -387,3 +387,5 @@ html{scrollbar-gutter:stable}
 .subtabs button[data-sep]::before{content:"";position:absolute;left:-10px;top:20%;bottom:20%;width:1.5px;background:#CBD5E1;pointer-events:none}
 @media(max-width:380px){.subtabs button[data-sep]{margin-left:8px}.subtabs button[data-sep]::before{left:-6.5px}}
 @media(max-width:340px){.subtabs{gap:3px}.subtabs button{padding:5px 6px;font-size:.78rem}.subtabs .count{margin-left:3px}}
+/* 案件編號 YYMM-NNN */
+.caseno{display:inline-block;margin-right:6px;padding:0 6px;border-radius:6px;background:#EEF2F7;color:#475569;font-size:.75rem;font-weight:600;font-family:ui-monospace,Menlo,Consolas,monospace;vertical-align:1px;letter-spacing:.02em}

@@ -326,7 +326,7 @@ const Store={
   // 我發布的需求（只有摘要；RLS 只讓本人讀到自己的）
   async listMyRequests(){
     if(!DB||!Auth.user)return [];
-    const {data,error}=await DB.from('tutoring_requests').select('id,level,subject,district,mode,budget,frequency,start_date,start_asap,max_teachers,status,created_at')
+    const {data,error}=await DB.from('tutoring_requests').select('id,case_no,level,subject,district,mode,budget,frequency,start_date,start_asap,max_teachers,status,created_at')
       .eq('user_id',Auth.user.id).order('created_at',{ascending:false});
     if(error)throw error;
     return arr(data);
@@ -748,6 +748,7 @@ const dateText=v=>String(v||'').slice(0,10);
 // 公開課程需求：只有已審核老師看得到；沒有任何家長聯絡資料
 const setBoardCount=n=>{const el=$('#boardTabCount');if(!el)return;el.textContent=n;el.hidden=!n;el.setAttribute('aria-label',`${n} 筆可接的需求`);};
 // 家長信用：只顯示事實（Google 登入、加入時間、成功媒合次數、其他老師的聯絡回饋），讓老師自己判斷
+const caseNo=x=>x&&x.case_no?`<span class="caseno">${esc(x.case_no)}</span>`:'';   // 案件編號 YYMM-NNN
 function credHTML(r){
   if(r.parent_since===undefined)return '';
   let mon=0;try{const a=new Date(r.parent_since),n=new Date();mon=(n.getFullYear()-a.getFullYear())*12+n.getMonth()-a.getMonth();}catch(e){}
@@ -784,7 +785,7 @@ async function renderBoard(t,seq){
       const info=`${r.level}／${subjLabel(r.subject)}｜${r.district}｜預算 ${Number(r.budget)} 元／時`;
       const btn=r.applied?'<span class="appliedtag">✓ 已接單</span>':'<button class="btn cta sm" type="button" data-act="apply">我要接單</button>';   // 已接單：右邊只顯示狀態，取消接單收進「詳細內容」，避免兩種按鈕混在一起
       return `<div class="unlrow todorow" data-rid="${r.id}" data-info="${esc(info)}"><div class="todotop"><div class="todoinfo">
-        <span class="unlmain"><strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}｜預算 ${Number(r.budget)} 元／時</span>
+        <span class="unlmain">${caseNo(r)}<strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}｜預算 ${Number(r.budget)} 元／時</span>
         <span class="unlsub">已接單 ${Number(r.application_count)}／${Number(r.max_teachers)||3} 位｜發布於 ${esc(dateText(r.created_at))}</span>${credHTML(r)}</div>${btn}</div>
         <details><summary class="todomore">詳細內容</summary>
         <p class="note" style="margin:4px 0 0">上課方式：${esc(r.mode)}｜上課頻率：${esc(r.frequency)}｜希望開始：${esc(startText(r))}</p>
@@ -883,7 +884,7 @@ async function renderMyApps(t,seq,opt={}){
   // 待解鎖：科目地區 → 來源 → 解鎖 → 需求細節
   const todoCard=a=>{
     const btn=fee?`<button class="btn cta sm" type="button" data-act="unlock" data-fee="${Number(fee.fee)}" data-budget="${Number(a.budget)}">解鎖 ${esc(ntd(fee.fee))}</button>`:'<span class="note">費用載入失敗</span>';
-    return `<div class="unlrow todorow" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}｜<b class="feeinline">${Number(a.budget)} 元／時</b></span><span class="unlsub">${a.source==='parent_invite'?'<span class="srctag inv">家長主動邀請</span> 家長邀請您':'<span class="srctag">您接的公告</span> 家長已選擇您'}</span>${credHTML(a)}</div>${btn}</div>
+    return `<div class="unlrow todorow" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}｜<b class="feeinline">${Number(a.budget)} 元／時</b></span><span class="unlsub">${a.source==='parent_invite'?'<span class="srctag inv">家長主動邀請</span> 家長邀請您':'<span class="srctag">您接的公告</span> 家長已選擇您'}</span>${credHTML(a)}</div>${btn}</div>
       <details><summary class="todomore">詳細內容</summary>
       <p class="note" style="margin:4px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
       ${a.public_note?`<p class="note" style="margin:2px 0 0">公開說明：${esc(a.public_note)}</p>`:''}
@@ -911,7 +912,7 @@ async function renderMyApps(t,seq,opt={}){
         <div class="ctrow"><span>Email</span><a href="mailto:${esc(u.email)}">${esc(u.email)}</a></div>
         ${u.parent_note?`<div class="ctrow"><span>私人說明</span><span class="ctnote">${esc(u.parent_note)}</span></div>`:''}</div>`
       :`<p class="notice" style="margin:6px 0">${unlErr?'聯絡資料暫時無法載入，請重新整理頁面。':'聯絡資料目前無法顯示（需求可能已被管理者下架）。'}</p>`;
-    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain"><strong>${who}</strong>｜${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}</span><span class="unlsub">${appTab==='done'?`<span class="endtag unl">曾解鎖</span>${esc(unlEndWhy(a))}｜`:''}解鎖於 ${esc(dateText(a.unlocked_at))}${pendMap[a.request_id]?'｜<span class="badge pending">待評價</span>':''}${fbNeed(a)?' <span class="badge pending fbtag">待回報聯絡</span>':''}${gone?'｜<span class="warn">家長已取消選擇或改選</span>':''}</span></summary>
+    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${who}</strong>｜${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}</span><span class="unlsub">${appTab==='done'?`<span class="endtag unl">曾解鎖</span>${esc(unlEndWhy(a))}｜`:''}解鎖於 ${esc(dateText(a.unlocked_at))}${pendMap[a.request_id]?'｜<span class="badge pending">待評價</span>':''}${fbNeed(a)?' <span class="badge pending fbtag">待回報聯絡</span>':''}${gone?'｜<span class="warn">家長已取消選擇或改選</span>':''}</span></summary>
       <div class="ctwrap">${body}<div class="actcol">${u?fbCtl(a):''}${actOther(a)}</div></div>
       <div class="pubbox"><div class="boxhd">📋 公開需求資訊<small>所有老師都看得到</small></div>
         <div class="kvtbl"><span>上課方式</span><b>${esc(a.mode)}</b><span>預算／頻率</span><b>${Number(a.budget)} 元／小時｜${esc(a.frequency)}</b></div>
@@ -933,7 +934,7 @@ async function renderMyApps(t,seq,opt={}){
     :'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="close">結束這筆</button></div><p class="note" style="margin:4px 0 0">談完或確定不合作時按「結束這筆」，聯絡資料仍可在「已結束」查看。</p>';
   const smallRow=a=>{
     const wait=appTab==='wait',active=a.application_status==='active';
-    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}｜${Number(a.budget)} 元／時</span><span class="unlsub">接單於 ${esc(dateText(a.applied_at))}${wait?'':`｜<span class="endtag">未成交</span><span class="warn">${esc(endWhy(a))}</span>`}</span></summary>
+    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}｜${Number(a.budget)} 元／時</span><span class="unlsub">接單於 ${esc(dateText(a.applied_at))}${wait?'':`｜<span class="endtag">未成交</span><span class="warn">${esc(endWhy(a))}</span>`}</span></summary>
       <p class="note" style="margin:4px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}</p>
       ${a.public_note?`<p class="note" style="margin:2px 0 0">公開說明：${esc(a.public_note)}</p>`:''}
       ${wait&&active?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button></div>':''}
@@ -1207,7 +1208,7 @@ function admReasonForm(){return `<form class="admreason" hidden novalidate><labe
 function admReqRow(r){
   const [stN,stC]=REQ_ST[r.status]||[r.status,'suspended'];
   const when=r.start_asap?'盡快開始':(r.start_date?dateText(r.start_date)+' 開始':'');
-  return `<details class="unlrow admrow" data-cid="${Number(r.id)}"><summary><span class="unlmain"><strong>#${Number(r.id)} ${esc(r.subject||'')}</strong>｜${esc(r.district||'')} <span class="badge ${esc(stC)}">${esc(stN)}</span></span>
+  return `<details class="unlrow admrow" data-cid="${Number(r.id)}"><summary><span class="unlmain">${caseNo(r)}<strong>${esc(r.subject||'')}</strong>｜${esc(r.district||'')} <span class="badge ${esc(stC)}">${esc(stN)}</span></span>
       <span class="unlsub">發布於 ${esc(dateText(r.created_at))}｜接單 ${Number(r.apply_count)||0}${r.selected_teacher?'｜已選 '+esc(r.selected_teacher):''}${Number(r.unlock_count)?'｜已解鎖 '+Number(r.unlock_count):''}</span></summary>
     <p class="note" style="margin:6px 0 0">${[r.level,r.mode,Number(r.budget)?'預算 '+Number(r.budget)+' 元／小時':'',r.frequency,when].filter(Boolean).map(esc).join('｜')}</p>
     <p class="note admtext"><strong>公開說明：</strong>${r.public_note?esc(r.public_note):'（無）'}</p>
@@ -1243,7 +1244,7 @@ async function renderAdminContent(seq,kind){
     <input id="admSearch" type="search" placeholder="${isReq?'搜尋科目、地區、說明、Email 或編號':'搜尋老師姓名、評價內容或 Email'}" value="${esc(getQ())}" style="width:100%;margin-bottom:10px" aria-label="搜尋">
     <div class="tabs subtabs" role="tablist">${filters.map(([k,n])=>`<button type="button" role="tab" data-afil="${k}" class="${k===getF()?'active':''}" aria-selected="${k===getF()}">${n}<span class="count" style="background:#94a3b8">${cnt(k)}</span></button>`).join('')}</div>
     <p class="note" id="admCount" role="status" style="margin:6px 0"></p><div id="admList"></div>`;
-  const fields=x=>isReq?['#'+x.id,x.subject,x.level,x.district,x.public_note,x.poster_email]:[x.teacher_name,x.comment,x.reviewer_email];
+  const fields=x=>isReq?['#'+x.id,x.case_no,x.subject,x.level,x.district,x.public_note,x.poster_email]:[x.teacher_name,x.comment,x.reviewer_email];
   const draw=()=>{
     const q=getQ().trim().toLowerCase(),f=getF();
     const shown=list.filter(x=>(f==='all'||x.status===f)&&(!q||fields(x).some(y=>String(y||'').toLowerCase().includes(q))));
@@ -1561,7 +1562,7 @@ async function loadMyRequests(seq){
     const st=REQ_ST[r.status]||[r.status,'pending'];
     const start=r.start_asap?'盡快開始':(r.start_date||'');
     return `<article class="card" style="margin-bottom:12px" data-rid="${r.id}">
-      <h3 style="margin:0 0 4px">${esc(r.level)}／${esc(subjLabel(r.subject))}　<span class="badge ${st[1]}">${esc(st[0])}</span></h3>
+      <h3 style="margin:0 0 4px">${caseNo(r)}${esc(r.level)}／${esc(subjLabel(r.subject))}　<span class="badge ${st[1]}">${esc(st[0])}</span></h3>
       <p style="margin:0">${esc(r.district)}｜${esc(r.mode)}｜${r.budget} 元／小時｜${esc(r.frequency)}</p>
       <p class="note" style="margin:0">開始：${esc(start)}｜可聯絡上限：${r.max_teachers} 位｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
       ${applicantsHTML(r,byReq[r.id]||[],selReq[r.id]||[],appsErr,pendSet)}
@@ -1764,7 +1765,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-16 21:13';
+const APP_VERSION='2026-12-16 21:17';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
