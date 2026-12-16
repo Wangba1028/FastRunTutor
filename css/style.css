@@ -354,3 +354,4 @@ html{scrollbar-gutter:stable}
 .fbox.pub .fsechint{color:var(--blue)}
 .fbox.pv .fsechint{color:var(--green)}
 .fbox.pv .fsechint,.fbox.pv .fsec .note{color:#DC2626}
+.fbox.pub .fsechint,.fbox.pub .fsec .note{color:#DC2626}
