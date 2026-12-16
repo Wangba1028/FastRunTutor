@@ -15,7 +15,7 @@ const subjOpts=(level,first)=>(first!==undefined?`<option value="">${first}</opt
   ?SBL[level].map(n=>`<option value="${esc(level+n)}">${esc(n)}</option>`).join('')
   :CONFIG.levels.map(l=>`<optgroup label="${esc(l)}">${SBL[l].map(n=>`<option value="${esc(l+n)}">${esc(n)}</option>`).join('')}</optgroup>`).join(''));
 // 讓「科目」下拉跟著「階段」變動；原本選的科目若不屬於新階段就清掉
-// 找家教「教學科目」：國／英／數用按鈕（對應各階段的國語・國文／英文／數學・數學A・B），其餘科目放下拉選單
+// 找老師「教學科目」：國／英／數用按鈕（對應各階段的國語・國文／英文／數學・數學A・B），其餘科目放下拉選單
 const CORE=[['國','國文'],['英','英文'],['數','數學']],CORE_HS=[['國','國文'],['英','英文'],['數A','數學A'],['數B','數學B']];  // 選了高中：數學拆成 A／B
 const subjCore=n=>n==='數學A'?'數A':n==='數學B'?'數B':coreOf(n);
 const coreMatch=(core,n)=>core==='數A'||core==='數B'?n.startsWith('數學'+core.slice(1)):coreOf(n)===core;
@@ -154,7 +154,7 @@ const Store={
     c.p=(async()=>{
       const {data,error}=await DB.from('teachers_public').select('*').order('id');
       if(error)throw error;
-      return arr(data).map(normalizeTeacher).filter(t=>t.searchable);  // 不公開的老師不出現在找家教
+      return arr(data).map(normalizeTeacher).filter(t=>t.searchable);  // 不公開的老師不出現在找老師
     })();
     c.p.catch(()=>{c.p=null;});
     return c.p;
@@ -701,7 +701,7 @@ function renderLogin(){
   const ps={ok:'<p class="ok">帳號資料已建立。</p>',missing:'<p class="notice">找不到帳號資料，請登出後重新登入；若持續發生請聯絡管理者。</p>',error:'<p class="notice">帳號資料暫時讀取失敗，不影響瀏覽網站。</p>',idle:''}[Auth.profileState];
   v.innerHTML=`<div class="card form"><div style="display:flex;gap:14px;align-items:center"><span class="av" aria-hidden="true">${esc(name[0]||'會')}</span>
     <div><h2 style="margin:0">已登入</h2><p style="margin:0">${esc(name)}</p><p class="note" style="margin:0">${esc(Auth.user.email||'')}</p></div></div>${ps}
-    <div class="row"><a class="btn cta" href="#search">找家教</a><a class="btn ghost" href="#become">我要當家教／老師管理</a><button class="btn ghost" type="button" id="logoutBtn">登出</button></div><div id="logoutMsg" role="status"></div></div>`;
+    <div class="row"><a class="btn cta" href="#search">找老師</a><a class="btn ghost" href="#become">我要當家教／老師管理</a><button class="btn ghost" type="button" id="logoutBtn">登出</button></div><div id="logoutMsg" role="status"></div></div>`;
   $('#logoutBtn').onclick=async e=>{
     e.currentTarget.disabled=true;
     try{await Auth.signOut();}
@@ -1173,7 +1173,7 @@ function renderAdminTeachers(list,tab){
       return;
     }
     const name=t.name||'這位老師';
-    const q=act==='approve'?`確定讓「${name}」通過審核嗎？\n\n通過後，老師會出現在找家教（若老師有設定公開），並可以開始接單。`:`確定恢復「${name}」嗎？\n\n恢復後狀態會回到「已通過」。`;
+    const q=act==='approve'?`確定讓「${name}」通過審核嗎？\n\n通過後，老師會出現在找老師（若老師有設定公開），並可以開始接單。`:`確定恢復「${name}」嗎？\n\n恢復後狀態會回到「已通過」。`;
     if(!await askConfirm(q))return;
     await admApply(b,msg,t,'approved','');
   };
@@ -1393,7 +1393,7 @@ async function renderDashboard(seq){
   if(tab==='applications'){v.innerHTML=tabsHTML+'<h2>我的接單</h2><div id="tabBody"></div>';renderMyApps(t,seq,{list:myApps||undefined});return;}
   const ST={
     pending:['審核中','pending','您的履歷正在等待平台審核。審核通過後才會出現在家長的搜尋結果。'],
-    approved:['已通過','approved',t.searchable?'您的履歷已公開，家長可以在搜尋中找到您。':'您的履歷已通過審核，目前設定為不公開，家長在「找家教」搜尋不到您。'],
+    approved:['已通過','approved',t.searchable?'您的履歷已公開，家長可以在搜尋中找到您。':'您的履歷已通過審核，目前設定為不公開，家長在「找老師」搜尋不到您。'],
     rejected:['未通過','rejected','審核未通過。'+(t.reject_reason?'原因：'+t.reject_reason+'。':'')+'修改履歷內容後會自動重新送審。'],
     suspended:['已停權','suspended','您的帳號已被停權，目前無法修改資料。如有疑問請聯絡平台管理者。']
   }[t.status]||[t.status,'pending',''];
@@ -1401,7 +1401,7 @@ async function renderDashboard(seq){
   v.innerHTML=`${tabsHTML}<h2>我的履歷</h2>${flash?`<div class="ok" role="status">${esc(flash)}</div>`:''}
     <div class="card"><h2>審核狀態　<span class="badge ${ST[1]}">${esc(ST[0])}</span></h2><p>${esc(ST[2])}</p>
     ${t.status==='approved'&&t.searchable?`<a class="btn ghost" href="#teacher/${t.id}">查看我的公開頁面</a>`:''}</div>
-    ${t.status==='suspended'?'':`<div class="card" id="searchCard"><h2>搜尋設定</h2><label class="agree"><input type="checkbox" id="searchToggle"${t.searchable?' checked':''}> <span>在「找家教」公開我的履歷，讓家長可以搜尋並邀請我</span></label>
+    ${t.status==='suspended'?'':`<div class="card" id="searchCard"><h2>搜尋設定</h2><label class="agree"><input type="checkbox" id="searchToggle"${t.searchable?' checked':''}> <span>在「找老師」公開我的履歷，讓家長可以搜尋並邀請我</span></label>
       <p class="note" style="margin:6px 0 0">關閉後：家長搜尋不到您，也無法主動邀請您；您仍然可以在「找新學生」接單，被您接單的家長看得到您的履歷。切換不需要重新審核，立即生效。</p><div id="searchMsg" role="status"></div></div>`}
     <p class="note">修改姓名、學校、科系、身分、家教經驗、自我介紹、教學理念後，需要重新審核，審核期間不會出現在搜尋結果；修改時薪、教學階段、科目與授課地區會立即生效。電話與 Email 不會公開。</p>
     <div class="card avcard" id="avatarCard"><h2>大頭照</h2>
@@ -1417,7 +1417,7 @@ async function renderDashboard(seq){
   flash='';
   if($('#searchToggle'))$('#searchToggle').onchange=async e=>{
     const cb=e.currentTarget,on=cb.checked;cb.disabled=true;
-    try{await Store.updateMyTeacher(t.id,{searchable:on});Store._cache.p=null;flash=on?'已公開您的履歷，家長可以搜尋到您。':'已設定為不公開，家長在「找家教」搜尋不到您。';renderDashboard(++navSeq);}
+    try{await Store.updateMyTeacher(t.id,{searchable:on});Store._cache.p=null;flash=on?'已公開您的履歷，家長可以搜尋到您。':'已設定為不公開，家長在「找老師」搜尋不到您。';renderDashboard(++navSeq);}
     catch(err){cb.checked=!on;cb.disabled=false;$('#searchMsg').innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;}
   };
   setupForm($('#dashForm'),TUTOR_FIELDS,async d=>{
@@ -1470,8 +1470,8 @@ function setupAvatarCard(t){
   bindDel();
 }
 let reqFlash='',reqTab='mine',pendingInvite=null;  // pendingInvite：從老師頁按「聯絡老師」但還沒有需求時，發布後自動邀請
-// 「我有家教需求」底下的三顆分頁按鈕：我發布的需求／找家教／發布新需求
-const parentTabsHTML=cur=>`<nav class="tabs" aria-label="家教需求選單">${[['mine','我的發布','#request'],['search','找家教','#search'],['new','發布新需求','#request/new']].map(x=>`<a href="${x[2]}" class="${cur===x[0]?'active':''}"${x[0]==='search'?' data-sep="1"':''}${cur===x[0]?' aria-current="page"':''}>${x[1]}</a>`).join('')}</nav>`;
+// 「我有家教需求」底下的三顆分頁按鈕：我發布的需求／找老師／發布新需求
+const parentTabsHTML=cur=>`<nav class="tabs" aria-label="家教需求選單">${[['mine','我的發布','#request'],['search','找老師','#search'],['new','發布新需求','#request/new']].map(x=>`<a href="${x[2]}" class="${cur===x[0]?'active':''}"${x[0]==='search'?' data-sep="1"':''}${cur===x[0]?' aria-current="page"':''}>${x[1]}</a>`).join('')}</nav>`;
 const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
 async function renderRequest(seq,arg){
   if(arg===undefined)arg=location.hash.replace(/^#/,'').split('?')[0].split('/')[1];   // 登入狀態更新時重畫：沿用網址上的分頁，不要跳回「我的發布」
@@ -1666,7 +1666,7 @@ async function renderTeacher(id){
   let t;
   try{t=await Store.getTeacher(id);}
   catch(e){v.innerHTML='<a href="#search">← 回到搜尋結果</a>'+errorHTML(e);return;}
-  if(!t){v.innerHTML='<h1>找不到這位老師</h1><p class="notice">這位老師不存在或已下架。</p><a class="btn cta" href="#search">回到找家教</a>';return;}
+  if(!t){v.innerHTML='<h1>找不到這位老師</h1><p class="notice">這位老師不存在或已下架。</p><a class="btn cta" href="#search">回到找老師</a>';return;}
   const keys=['教學態度','教學能力','準時程度','溝通能力'];
   v.innerHTML=`<a href="#search">← 回到搜尋結果</a>
   <div class="detail"><div class="card"><div class="top" style="display:flex;gap:16px;align-items:center">${avatarTag(t,'av lg')}
@@ -1770,7 +1770,7 @@ async function route(){
   const [path,qs]=raw.split('?');const [page,arg]=path.split('/');
   const name=PAGES.includes(page)?page:'notfound';
   const seq=++navSeq;
-  if(path!=='request/new')pendingInvite=null;   // 離開「發布新需求」就取消自動邀請（家長改變主意時，回老師頁或找家教即可）
+  if(path!=='request/new')pendingInvite=null;   // 離開「發布新需求」就取消自動邀請（家長改變主意時，回老師頁或找老師即可）
   $$('[data-page]').forEach(s=>s.hidden=s.dataset.page!==name);
   $$('[data-nav]').forEach(a=>a.classList.toggle('active',a.dataset.nav===name||((name==='teacher'||name==='search')&&a.dataset.nav==='request')||(name==='dashboard'&&a.dataset.nav==='become')));
   $('#navLinks').classList.remove('open');$('#menuBtn').setAttribute('aria-expanded','false');
@@ -1788,7 +1788,7 @@ async function route(){
     else if(!qp.has('subject'))f.elements.core.value='國';   // 沒指定科目時，預設先選「國文」
     syncOther(f.elements.level.value,f.elements.subject,'其他科目');
     qp.forEach((v,k)=>{if(k!=='level'&&k!=='subject'&&f.elements[k])f.elements[k].value=v;});if(sv)f.elements.subject.value=sv;await runSearch();}
-  const t={home:'',search:'找家教｜家長管理｜',teacher:'老師介紹｜',login:'登入／註冊｜',become:'我要當家教｜',dashboard:'老師管理｜',request:'家長管理｜',admin:'管理員後台｜',about:'關於我們｜'}[name];
+  const t={home:'',search:'找老師｜家長管理｜',teacher:'老師介紹｜',login:'登入／註冊｜',become:'我要當家教｜',dashboard:'老師管理｜',request:'家長管理｜',admin:'管理員後台｜',about:'關於我們｜'}[name];
   document.title=(t||(name==='home'?'':'快跑家教｜'))+(name==='home'?'快跑家教 FastRunTutor｜台北市面對面家教媒合平台':'快跑家教');
   window.scrollTo(0,0);$('#main').focus({preventScroll:true});
   if(name==='search'&&jumpToResults&&matchMedia('(max-width:860px)').matches){const r=$('#resultCount'),nav=$('.nav');
