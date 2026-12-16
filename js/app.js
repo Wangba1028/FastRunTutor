@@ -522,16 +522,16 @@ const Validate={
 
 /* ---------- 表單產生 ---------- */
 const field=(f)=>{
-  if(f.type==='section')return `<div class="fsec"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<p class="note">${esc(f.hint)}</p>`:''}</div>`;   // 表單分區標題
+  if(f.type==='section')return `<div class="fsec"${f.kind?` data-kind="${esc(f.kind)}"`:''}><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}${f.tag?`<span class="fsectag">${esc(f.tag)}</span>`:''}</h3>${f.hint?`<p class="note">${esc(f.hint)}</p>`:''}</div>`;   // 表單分區標題
   let c='';
   if(f.type==='select')c=`<select id="${f.name}" name="${f.name}">${opts(f.options,'請選擇')}</select>`;
-  else if(f.type==='textarea')c=`<textarea id="${f.name}" name="${f.name}"${f.max?` maxlength="${f.max}"`:''}></textarea>`;
+  else if(f.type==='textarea')c=`<textarea id="${f.name}" name="${f.name}"${f.max?` maxlength="${f.max}"`:''}${f.placeholder?` placeholder="${esc(f.placeholder)}"`:''}></textarea>`;
   else if(f.type==='agree')c=`<label class="agree"><input type="checkbox" id="${f.name}" name="${f.name}" value="1"><span>${esc(f.text)}</span></label>`;
   else if(f.type==='checks'&&f.groups)c=f.groups.map(g=>`<div class="chkgroup"><strong>${esc(g.label)}</strong><div class="checks">${g.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(subjLabel(o))}</label>`).join('')}</div></div>`).join('');
   else if(f.type==='checks')c=`<div class="checks">${f.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(o)}</label>`).join('')}</div>`;
   else c=`<input id="${f.name}" name="${f.name}" type="${f.type||'text'}" ${f.attrs||''}>`;
   const lbl=f.type==='agree'?`<strong>${f.label}</strong><span class="req" aria-label="必填">*</span>`:`${f.label}${f.required?'<span class="req" aria-label="必填">*</span>':f.requiredIf?'':'<span class="opt">選填</span>'}`;   // 必填用紅色 *，選填用灰色小字，標題比較短
-  const hint=f.hint?`<small class="note">${f.hint}</small>`:'';
+  const hint=(f.hint?`<small class="note">${f.hint}</small>`:'')+(f.tips?`<ul class="ftips">${f.tips.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'');
   return f.type==='checks'
     ?`<fieldset data-f="${f.name}"${f.half?' class="half"':''}><legend>${lbl}</legend>${c}${hint}<span class="err" role="alert"></span></fieldset>`
     :f.type==='agree'
@@ -560,12 +560,7 @@ const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().sli
 const reqFields=()=>{
   const t0=new Date(),t1=new Date(t0.getTime()+180*86400000);
   return [
- {type:'section',no:'1',label:'家長基本資料',hint:'姓名、手機、Email、LINE 都不會公開，只有您選定的老師同意後才能看到。'},
- {name:'parent',label:'家長姓名',required:true,half:true,check:v=>Validate.parentName(v),attrs:'maxlength="50" autocomplete="name"'},
- {name:'phone',label:'手機號碼',type:'tel',required:true,half:true,check:v=>Validate.parentPhone(v),attrs:'maxlength="20" autocomplete="tel" inputmode="tel" placeholder="09xx-xxx-xxx"'},
- {name:'email',label:'電子郵件',type:'email',required:true,half:true,check:v=>Validate.parentEmail(v),attrs:'maxlength="100" autocomplete="email"'},
- {name:'line',label:'LINE ID',attrs:'maxlength="50" autocomplete="off"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -',half:true},
- {type:'section',no:'2',label:'本次學生需求',hint:'老師看得到這一區（私人說明除外），用來判斷適不適合。'},
+ {type:'section',no:'1',kind:'pub',label:'本次學生需求',tag:'所有老師都看得到',hint:'老師會依這一區判斷適不適合您的孩子。'},
  {name:'level',label:'學生年級',type:'select',options:CONFIG.levels,required:true,half:true},
  {name:'subject',label:'科目',type:'select',options:CONFIG.subjects,required:true,half:true},
  {name:'district',label:'上課地區',type:'select',options:DISTRICTS,required:true,half:true},
@@ -575,8 +570,19 @@ const reqFields=()=>{
  {name:'startMode',label:'開始時間',type:'select',options:['盡快開始','指定日期'],required:true,half:true},
  {name:'start_date',label:'指定開始日期',type:'date',half:true,attrs:`min="${ymd(t0)}" max="${ymd(t1)}"`,requiredIf:{name:'startMode',value:'指定日期'},hint:'選「指定日期」才需要填。'},
  {name:'maxT',label:'最多幾位老師可聯絡',type:'select',options:['1','2','3'],required:true,hint:'額滿後，這筆需求就不會再顯示給其他老師。您同意其中 1 位後，他才能取得您的聯絡資料。'},
- {name:'public_note',label:'公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡方式',hint:'會顯示給所有通過審核的老師。可以寫希望的上課時段（例如平日晚上）、孩子目前的狀況。請勿填寫電話、Email、LINE 或孩子全名（最多 200 字）。'},
- {name:'note',label:'私人說明',type:'textarea',max:1000,hint:'不會公開，只有您同意的老師解鎖後才看得到。請勿填寫孩子的全名、住址或學校。'},
+ {name:'public_note',label:'公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡方式',
+   hint:'所有通過審核的老師都看得到，寫得越清楚，越容易找到適合的老師（最多 200 字）。可以寫：',
+   tips:['孩子目前的程度或成績，想加強哪個部分','希望的上課時段，例如平日晚上 7 點後、週六上午','對老師的期待，例如有耐心、有會考經驗、女老師','⚠ 不要寫電話、Email、LINE 或孩子全名（會被擋下）'],
+   placeholder:'例如：國二數學段考約 60 分，幾何比較弱；希望平日晚上 7 點後上課，老師有耐心。'},
+ {type:'section',no:'2',kind:'pv',label:'家長聯絡資料',tag:'🔒 不公開',hint:'只有您同意的老師解鎖後才看得到，其他老師看不到。'},
+ {name:'parent',label:'家長姓名',required:true,half:true,check:v=>Validate.parentName(v),attrs:'maxlength="50" autocomplete="name"'},
+ {name:'phone',label:'手機號碼',type:'tel',required:true,half:true,check:v=>Validate.parentPhone(v),attrs:'maxlength="20" autocomplete="tel" inputmode="tel" placeholder="09xx-xxx-xxx"'},
+ {name:'email',label:'電子郵件',type:'email',required:true,half:true,check:v=>Validate.parentEmail(v),attrs:'maxlength="100" autocomplete="email"'},
+ {name:'line',label:'LINE ID',attrs:'maxlength="50" autocomplete="off"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -',half:true},
+ {name:'note',label:'私人說明',type:'textarea',max:1000,
+   hint:'🔒 不會公開，只有您同意的老師解鎖後才看得到。可以寫：',
+   tips:['方便接電話或回訊息的時段','比較詳細的上課地點，例如捷運站附近、社區名稱','其他想私下跟老師說的事，例如孩子的學習狀況','⚠ 請勿填寫孩子全名、完整住址或學校'],
+   placeholder:'例如：平日晚上 8 點後方便接電話；上課地點在捷運大安站附近。'},
  {name:'consent',label:'我同意將聯絡資料提供給我選擇的老師',type:'agree',text:CONSENT_TEXT,required:true}];
 };
 
@@ -626,6 +632,9 @@ function setupForm(form,allFields,submit,label,done,opts){
   const notice=opts.demo===false?'':'<div class="notice">展示模式：目前尚未串接資料庫，送出後資料不會被儲存。</div>';
   const trap=opts.honeypot?'<div style="position:absolute;left:-9999px" aria-hidden="true"><label>請勿填寫<input name="website" tabindex="-1" autocomplete="off"></label></div>':'';
   form.innerHTML=allFields.map(field).join('')+trap+notice+`<button class="btn cta" type="submit">${label}</button><div id="${form.id}Msg" role="status" aria-live="polite"></div>`;
+  // 分區標題之後的欄位包進同一個底色框（公開＝淡藍、私人＝淡灰）
+  $$('.fsec[data-kind]',form).forEach(h=>{const box=document.createElement('div');box.className='fbox '+h.dataset.kind;h.before(box);
+    let n=h;while(n&&(n===h||(n.matches('[data-f]')))){const nx=n.nextElementSibling;box.appendChild(n);n=nx;if(n&&n.classList.contains('fsec'))break;}});
   if(opts.values)fillForm(form,fields,opts.values);
   linkLevels(form);
   if(opts.disabled)$$('input,select,textarea,button',form).forEach(el=>{el.disabled=true;});
@@ -1751,7 +1760,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-15 20:43';
+const APP_VERSION='2026-12-16 13:34';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

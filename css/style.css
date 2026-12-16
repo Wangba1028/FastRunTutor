@@ -329,3 +329,15 @@ html{scrollbar-gutter:stable}
 .unlrow[open] .kvtbl{gap:1px 10px}
 .unlrow[open]>.note{margin-top:6px!important}
 @media(max-width:600px){.unlrow[open] .actcol{gap:5px}.unlrow[open] .actcol .fblabel{margin-top:0}}
+/* 發布新需求：公開區（淡藍）、私人區（淡灰）各自一個底色框 */
+.fbox{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;padding:14px 16px 6px;border-radius:14px;margin-bottom:16px}
+.fbox>*:not(.half){grid-column:1/-1}
+.fbox.pub{background:#EEF4FF;border:1px solid #BFD3FB}
+.fbox.pv{background:#F1F5F9;border:1px solid #CBD5E1}
+.fbox .fsec{margin:0 0 6px;padding-top:0;border-top:0}
+.fbox input,.fbox select,.fbox textarea{background:#fff}
+.fsectag{margin-left:8px;font-size:.72rem;font-weight:500;padding:2px 9px;border-radius:999px;background:#DCE7FD;color:var(--blue);vertical-align:middle}
+.fbox.pv .fsectag{background:#E2E8F0;color:#475569}
+.ftips{margin:4px 0 0;padding-left:1.2em;font-size:.82rem;color:var(--mute);line-height:1.55}
+.ftips li{margin:1px 0}
+@media(max-width:600px){.fbox{grid-template-columns:1fr;padding:12px 12px 4px}.fbox>*{grid-column:1/-1}}
