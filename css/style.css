@@ -341,3 +341,4 @@ html{scrollbar-gutter:stable}
 .ftips{margin:4px 0 0;padding-left:1.2em;font-size:.82rem;color:var(--mute);line-height:1.55}
 .ftips li{margin:1px 0}
 @media(max-width:600px){.fbox{grid-template-columns:1fr;padding:12px 12px 4px}.fbox>*{grid-column:1/-1}}
+.fbox{row-gap:12px;padding-bottom:14px}
