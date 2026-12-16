@@ -572,7 +572,7 @@ const reqFields=()=>{
  {name:'maxT',label:'最多幾位老師可聯絡',type:'select',options:['1','2','3'],required:true,hint:'額滿後，這筆需求就不會再顯示給其他老師。您同意其中 1 位後，他才能取得您的聯絡資料。'},
  {name:'public_note',label:'公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡方式',
    hint:'所有通過審核的老師都看得到，寫得越清楚，越容易找到適合的老師（最多 200 字）。可以寫：',
-   tips:['孩子目前的程度或成績，想加強哪個部分','希望的上課時段，例如平日晚上 7 點後、週六上午','對老師的期待，例如有耐心、有會考經驗、女老師','⚠ 不要寫電話、Email、LINE 或孩子全名（會被擋下）'],
+   tips:['孩子目前的程度或成績，想加強哪個部分','希望的上課時段，例如平日晚上 7 點後、週六上午','對老師的期待，例如有耐心、有會考經驗、擅長引導','⚠ 不要寫電話、Email、LINE 或孩子全名（會被擋下）'],
    placeholder:'例如：國二數學段考約 60 分，幾何比較弱；希望平日晚上 7 點後上課，老師有耐心。'},
  {type:'section',no:'2',kind:'pv',label:'家長聯絡資料',tag:'🔒 不公開',hint:'只有您同意的老師解鎖後才看得到，其他老師看不到。'},
  {name:'parent',label:'家長姓名',required:true,half:true,check:v=>Validate.parentName(v),attrs:'maxlength="50" autocomplete="name"'},
@@ -1760,7 +1760,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-16 13:35';
+const APP_VERSION='2026-12-16 13:36';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
