@@ -574,7 +574,7 @@ const reqFields=()=>{
  {name:'maxT',label:'最多幾位老師可聯絡',type:'select',options:['1','2','3'],required:true,hint:'額滿後，這筆需求就不會再顯示給其他老師。您同意其中 1 位後，他才能取得您的聯絡資料。'},
  {name:'public_note',label:'公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡方式',
    tips:['⚠ 不要寫電話、Email、LINE 或孩子全名（會被擋下）'],
-   placeholder:'可以寫：\n・孩子的程度、想加強的部分\n・希望的上課時段\n・對老師的期待（例如有耐心）'},
+   placeholder:'可以寫：\n・目前程度或成績：例如段考數學約 60 分\n・想加強的部分：例如幾何、英文閱讀\n・希望上課時段：例如平日晚上 7 點後、週六上午\n・對老師的期待：例如有耐心、有會考經驗\n・孩子的個性：例如比較害羞、需要多鼓勵'},
  {type:'section',no:'2',kind:'pv',label:'家長聯絡資料',tag:'🔒 不公開',hint:'🔒 不會公開，只有您同意的老師解鎖後才看得到'},
  {name:'parent',label:'家長姓名',required:true,half:true,check:v=>Validate.parentName(v),attrs:'maxlength="50" autocomplete="name"'},
  {name:'phone',label:'手機號碼',type:'tel',required:true,half:true,check:v=>Validate.parentPhone(v),attrs:'maxlength="20" autocomplete="tel" inputmode="tel" placeholder="09xx-xxx-xxx"'},
@@ -582,7 +582,7 @@ const reqFields=()=>{
  {name:'line',label:'LINE ID',attrs:'maxlength="50" autocomplete="off"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -',half:true},
  {name:'note',label:'私人說明',type:'textarea',max:1000,
    tips:['⚠ 請勿填寫孩子全名、完整住址或學校'],
-   placeholder:'可以寫：\n・方便聯絡的時段\n・詳細上課地點（例如捷運站附近）\n・其他想私下說的事'},
+   placeholder:'可以寫：\n・方便聯絡的時段：例如平日晚上 8 點後\n・偏好的聯絡方式：例如先傳 LINE 再打電話\n・詳細上課地點：例如捷運大安站附近、社區名稱\n・家中狀況：例如有養寵物、進門需脫鞋\n・其他想私下跟老師說的事'},
  {name:'consent',label:'我同意將聯絡資料提供給我選擇的老師',type:'agree',text:CONSENT_TEXT,required:true}];
 };
 
@@ -1762,7 +1762,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-16 13:52';
+const APP_VERSION='2026-12-16 13:53';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

@@ -375,3 +375,7 @@ html{scrollbar-gutter:stable}
 #public_note,#note{min-height:132px}
 #public_note::placeholder,#note::placeholder{line-height:1.6;color:#94A3B8}
 @media(max-width:600px){#public_note,#note{min-height:150px}}
+/* 公開／私人說明：提示字小一點、框高度放得下 6 行 */
+#public_note,#note{min-height:168px}
+#public_note::placeholder,#note::placeholder{font-size:.82rem;line-height:1.65}
+@media(max-width:600px){#public_note,#note{min-height:215px}}
