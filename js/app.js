@@ -1539,7 +1539,7 @@ function applicantsHTML(r,list,sels,failed,pend){
     let action='';
     if(open){
       if(!active)action=`<button class="btn cta sm" type="button" data-act="select" data-tid="${tid}" data-tname="${esc(a.name)}">選擇</button>`;
-      else if(isSel)action=`<button class="btn ghost sm" type="button" data-act="cancelsel" data-unl="${activeUnl?1:0}">取消</button>`;
+      else if(isSel)action=activeUnl?'':`<button class="btn ghost sm" type="button" data-act="cancelsel" data-unl="0">取消</button>`;   // 老師已解鎖後，取消選擇也收不回資料，所以不顯示「取消」
       else action=`<button class="btn ghost sm" type="button" data-act="change" data-tid="${tid}" data-tname="${esc(a.name)}" data-unl="${activeUnl?1:0}">改選</button>`;
     }
     return `<li class="appl${isSel?' picked':''}">${avatarHTML(a)}<div class="applinfo"><div class="appltop"><a class="applname" href="#teacher/${tid}">${esc(a.name)} ›</a> ${a.source==='parent_invite'?'<span class="srctag inv">您邀請的</span> ':''}<span class="star">${Number(a.review_count)>0?`★ ${Number(a.rating).toFixed(1)}（${Number(a.review_count)}）`:'尚無評價'}</span></div><div class="applmeta">${esc(a.university)}</div>${isSel?'<span class="badge approved">已選擇</span> ':''}${a.unlocked?'<span class="badge approved">已取得聯絡資料</span>':''}${a.unlocked&&pend.has(tid)?' <span class="badge pending">待評價</span>':''}</div><div class="applact">${action}${a.unlocked&&pend.has(tid)?`<a class="btn cta sm" href="#teacher/${tid}" data-goreview="1">評價</a>`:''}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></div></li>`;}).join('')}</ul><p class="note" style="margin:2px 0 0">只有被您選擇、而且同意接案的老師，才能看到您留下的聯絡資料；其他老師看不到。老師同意後，已取得的資料無法收回。</p>`;
