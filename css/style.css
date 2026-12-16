@@ -342,3 +342,7 @@ html{scrollbar-gutter:stable}
 .ftips li{margin:1px 0}
 @media(max-width:600px){.fbox{grid-template-columns:1fr;padding:12px 12px 4px}.fbox>*{grid-column:1/-1}}
 .fbox{row-gap:12px;padding-bottom:14px}
+/* 分區說明加強：公開區藍色粗體、私人區深灰粗體 */
+.fbox .fsec .note{font-weight:700;font-size:.9rem}
+.fbox.pub .fsec .note{color:var(--blue)}
+.fbox.pv .fsec .note{color:#334155}

@@ -560,7 +560,7 @@ const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().sli
 const reqFields=()=>{
   const t0=new Date(),t1=new Date(t0.getTime()+180*86400000);
   return [
- {type:'section',no:'1',kind:'pub',label:'本次學生需求',tag:'所有老師都看得到',hint:'老師會依這一區判斷適不適合您的孩子。'},
+ {type:'section',no:'1',kind:'pub',label:'本次學生需求',tag:'所有老師都看得到',hint:'👀 這一區的內容，所有通過審核的老師都看得到，請勿填寫聯絡方式或孩子全名。'},
  {name:'level',label:'學生年級',type:'select',options:CONFIG.levels,required:true,half:true},
  {name:'subject',label:'科目',type:'select',options:CONFIG.subjects,required:true,half:true},
  {name:'district',label:'上課地區',type:'select',options:DISTRICTS,required:true,half:true},
@@ -1760,7 +1760,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-16 13:36';
+const APP_VERSION='2026-12-16 13:38';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
