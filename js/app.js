@@ -1479,12 +1479,14 @@ async function renderRequest(seq,arg){
   if(arg===undefined)arg=location.hash.replace(/^#/,'').split('?')[0].split('/')[1];   // 登入狀態更新時重畫：沿用網址上的分頁，不要跳回「我的發布」
   reqTab=arg==='new'?'new':'mine';
   const v=$('#requestView');if(!v)return;
-  const intro=`<h2>發布新需求</h2><div class="note introlist"><p>登入 Google 帳號後，就能免費發布家教需求。</p><ul>
-    <li><strong>老師看得到：</strong>年級、科目、地區、預算等需求摘要與公開說明（只限通過審核的老師）</li>
-    <li><strong>不會公開：</strong>您的姓名、電話、Email、LINE ID</li>
-    <li><strong>選老師：</strong>老師表達意願後，到「我的發布」查看履歷，選一位老師洽談</li>
-    <li><strong>聯絡資料：</strong>只有您選擇、而且同意接案的老師能取得；取得後無法收回</li></ul>
-    <p>平台不保證媒合、不安排上課、不代收學費。</p></div>`;
+  // 流程圖（A 版）：四步驟橫排，手機兩排兩格
+  const intro=`<h2>發布新需求</h2><ol class="flow4" aria-label="發布需求流程">
+    <li><span class="fno">1</span><b>發布需求</b><small>登入 Google，免費發布</small></li>
+    <li><span class="fno">2</span><b>老師表達意願</b><small>老師只看得到需求摘要</small></li>
+    <li><span class="fno">3</span><b>選一位老師</b><small>到「我的發布」看履歷</small></li>
+    <li><span class="fno">4</span><b>老師聯絡您</b><small>老師同意後取得聯絡資料</small></li></ol>
+    <p class="flowpriv">🔒 您的姓名、電話、Email、LINE 只有第 3 步選中的老師看得到，取得後無法收回</p>
+    <p class="note" style="margin:6px 0 14px">平台不保證媒合、不安排上課、不代收學費。</p>`;
   if(!DB){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div class="notice" role="alert">目前無法連線到資料庫，暫時無法發布需求。</div>';return;}
   v.innerHTML=loadingHTML;
   await Auth.whenReady;if(seq!==navSeq)return;
@@ -1762,7 +1764,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-16 13:42';
+const APP_VERSION='2026-12-16 13:44';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
