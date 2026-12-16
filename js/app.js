@@ -798,7 +798,7 @@ async function renderBoard(t,seq){
         b.disabled=false;if(q)showQuota(q);
         if(q&&q.remaining<=0){msg.innerHTML=`<p class="err">本週接單次數已用完（每週 ${q.limit} 次），下週一會重新計算。</p>`;return;}
         const info=card.dataset.info||'';
-        if(!await askConfirm(`${info}\n\n${q?`本週剩餘接單次數：${q.remaining}／${q.limit} 次\n確認後會扣 1 次，之後取消接單也不會退還。`:'目前無法讀取本週剩餘次數。'}`,{title:'確定要接這筆需求嗎？',ok:'確定接單'}))return;
+        if(!await askConfirm(`${info}\n\n表達意願即表示您接受家長開的時薪。\n\n${q?`本週剩餘接單次數：${q.remaining}／${q.limit} 次\n確認後會扣 1 次，之後取消接單也不會退還。`:'目前無法讀取本週剩餘次數。'}`,{title:'確定要接這筆需求嗎？',ok:'確定接單'}))return;
       }
       b.disabled=true;
       try{await (apply?Store.applyToRequest(id):Store.withdrawApplication(id));}
@@ -859,7 +859,7 @@ async function renderMyApps(t,seq,opt={}){
         ${gone?'<p class="note" style="margin:2px 0 0">家長之後已取消選擇或改選其他老師；您在解鎖時取得的聯絡資料授權仍保留，但請先確認家長仍有意願再聯絡。</p>':''}${contact}`;
     }
     if(a.selection_state==='selected'&&a.request_status==='open'){
-      const btn=fee?`<p style="margin:4px 0">解鎖費用：<strong>${esc(ntd(fee.fee))}</strong></p><button class="btn cta" type="button" data-act="unlock" data-fee="${Number(fee.fee)}">解鎖家長聯絡資料</button>`
+      const btn=fee?`<p style="margin:4px 0">解鎖費用：<strong>${esc(ntd(fee.fee))}</strong></p><button class="btn cta" type="button" data-act="unlock" data-fee="${Number(fee.fee)}" data-budget="${Number(a.budget)}">解鎖家長聯絡資料</button>`
         :'<p class="notice" style="margin:6px 0">目前無法取得解鎖費用，請重新整理頁面。</p>';
       return `<div class="ok selbanner" role="status">家長已選擇您</div><p class="note" style="margin:4px 0 6px">目前尚未正式成立家教合作。解鎖後才能取得家長的聯絡資料。</p>${btn}`;
     }
@@ -882,7 +882,7 @@ async function renderMyApps(t,seq,opt={}){
   const telUrl=p=>'tel:'+String(p).replace(/[^\d+]/g,'');
   // 待解鎖：科目地區 → 來源 → 解鎖 → 需求細節
   const todoCard=a=>{
-    const btn=fee?`<button class="btn cta sm" type="button" data-act="unlock" data-fee="${Number(fee.fee)}">解鎖 ${esc(ntd(fee.fee))}</button>`:'<span class="note">費用載入失敗</span>';
+    const btn=fee?`<button class="btn cta sm" type="button" data-act="unlock" data-fee="${Number(fee.fee)}" data-budget="${Number(a.budget)}">解鎖 ${esc(ntd(fee.fee))}</button>`:'<span class="note">費用載入失敗</span>';
     return `<div class="unlrow todorow" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain"><strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><span class="unlsub">${a.source==='parent_invite'?'<span class="srctag inv">家長主動邀請</span> 家長邀請您':'<span class="srctag">您接的公告</span> 家長已選擇您'}</span>${credHTML(a)}</div>${btn}</div>
       <details><summary class="todomore">詳細內容</summary>
       <p class="note" style="margin:4px 0 0">預算 ${Number(a.budget)} 元／時｜${esc(a.mode)}｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
@@ -986,7 +986,8 @@ async function renderMyApps(t,seq,opt={}){
     const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card);
     if(b.dataset.act==='unlock'){
       const shown=Number(b.dataset.fee);
-      const text=`確定要解鎖這位家長的聯絡資料嗎？\n\n• 本次解鎖費用：${ntd(shown)}\n• 解鎖後可取得家長提供的姓名、電話、Email 與 LINE ID。\n• 這些資料僅限用於與這筆需求相關的聯絡，請勿轉傳、公開或用於其他用途。\n• 同一筆需求只能解鎖一次；解鎖後會留下解鎖紀錄與當時的費用。\n\n按「確定」＝確認解鎖；按「取消」＝不解鎖。`;
+      const bud=Number(b.dataset.budget);
+      const text=`確定要解鎖這位家長的聯絡資料嗎？\n\n${bud?`• 家長開的時薪：${bud} 元／時，解鎖即表示您接受這個價格。\n`:''}• 本次解鎖費用：${ntd(shown)}\n• 解鎖後可取得家長提供的姓名、電話、Email 與 LINE ID。\n• 這些資料僅限用於與這筆需求相關的聯絡，請勿轉傳、公開或用於其他用途。\n• 同一筆需求只能解鎖一次；解鎖後會留下解鎖紀錄與當時的費用。\n\n按「確定」＝確認解鎖；按「取消」＝不解鎖。`;
       if(!await askConfirm(text))return;
       b.disabled=true;
       try{
@@ -1533,7 +1534,7 @@ function applicantsHTML(r,list,sels,failed,pend){
     head=`<p class="notice" style="margin:6px 0">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'已撤回意願或婉拒邀請':'目前無法被選擇'}，請重新選擇。</p>`;
   if(!list.length)return head+'<p class="note" style="margin:6px 0 0">目前還沒有老師表達意願。</p>';
   const open=r.status==='open';
-  return head+`<p style="margin:8px 0 2px"><strong>已有 ${list.length} 位老師表達意願</strong></p><ul class="applicants">${list.map(a=>{
+  return head+`<p style="margin:8px 0 2px"><strong>已有 ${list.length} 位老師表達意願</strong></p><p class="note" style="margin:0 0 4px">老師表達意願，就表示接受您開的時薪。</p><ul class="applicants">${list.map(a=>{
     const tid=Number(a.teacher_id),isSel=!!active&&Number(active.teacher_id)===tid;
     let action='';
     if(open){
@@ -1541,7 +1542,7 @@ function applicantsHTML(r,list,sels,failed,pend){
       else if(isSel)action=`<button class="btn ghost sm" type="button" data-act="cancelsel" data-unl="${activeUnl?1:0}">取消</button>`;
       else action=`<button class="btn ghost sm" type="button" data-act="change" data-tid="${tid}" data-tname="${esc(a.name)}" data-unl="${activeUnl?1:0}">改選</button>`;
     }
-    return `<li class="appl${isSel?' picked':''}">${avatarHTML(a)}<div class="applinfo"><div class="appltop"><a class="applname" href="#teacher/${tid}">${esc(a.name)} ›</a> ${a.source==='parent_invite'?'<span class="srctag inv">您邀請的</span> ':''}<span class="star">${Number(a.review_count)>0?`★ ${Number(a.rating).toFixed(1)}（${Number(a.review_count)}）`:'尚無評價'}</span></div><div class="applmeta">${esc(a.university)}｜${Number(a.rate)} 元／時</div>${isSel?'<span class="badge approved">已選擇</span> ':''}${a.unlocked?'<span class="badge approved">已取得聯絡資料</span>':''}${a.unlocked&&pend.has(tid)?' <span class="badge pending">待評價</span>':''}</div><div class="applact">${action}${a.unlocked&&pend.has(tid)?`<a class="btn cta sm" href="#teacher/${tid}" data-goreview="1">評價</a>`:''}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></div></li>`;}).join('')}</ul><p class="note" style="margin:2px 0 0">只有被您選擇、而且同意接案的老師，才能看到您留下的聯絡資料；其他老師看不到。老師同意後，已取得的資料無法收回。</p>`;
+    return `<li class="appl${isSel?' picked':''}">${avatarHTML(a)}<div class="applinfo"><div class="appltop"><a class="applname" href="#teacher/${tid}">${esc(a.name)} ›</a> ${a.source==='parent_invite'?'<span class="srctag inv">您邀請的</span> ':''}<span class="star">${Number(a.review_count)>0?`★ ${Number(a.rating).toFixed(1)}（${Number(a.review_count)}）`:'尚無評價'}</span></div><div class="applmeta">${esc(a.university)}</div>${isSel?'<span class="badge approved">已選擇</span> ':''}${a.unlocked?'<span class="badge approved">已取得聯絡資料</span>':''}${a.unlocked&&pend.has(tid)?' <span class="badge pending">待評價</span>':''}</div><div class="applact">${action}${a.unlocked&&pend.has(tid)?`<a class="btn cta sm" href="#teacher/${tid}" data-goreview="1">評價</a>`:''}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></div></li>`;}).join('')}</ul><p class="note" style="margin:2px 0 0">只有被您選擇、而且同意接案的老師，才能看到您留下的聯絡資料；其他老師看不到。老師同意後，已取得的資料無法收回。</p>`;
 }
 let lastReqMsg=null;
 async function loadMyRequests(seq){
