@@ -1479,9 +1479,9 @@ async function renderRequest(seq,arg){
   const v=$('#requestView');if(!v)return;
   // 流程圖（A 版）：四步驟橫排，手機兩排兩格
   const intro=`<h2>發布新需求</h2><ol class="flow4" aria-label="發布需求流程">
-    <li><span class="fno">1</span><b>發布需求</b><small>登入 Google，免費發布</small></li>
+    <li><span class="fno">1</span><b>您發布需求</b><small>登入 Google，免費發布</small></li>
     <li><span class="fno">2</span><b>老師表達意願</b><small>老師只看得到需求摘要</small></li>
-    <li><span class="fno">3</span><b>選一位老師</b><small>到「我的發布」看履歷</small></li>
+    <li><span class="fno">3</span><b>您選一位老師</b><small>到「我的發布」看履歷</small></li>
     <li><span class="fno">4</span><b>老師聯絡您</b><small>老師同意後取得聯絡資料</small></li></ol>
     <p class="flowpriv">🔒 您的姓名、電話、Email、LINE 只有第 3 步選中的老師看得到，取得後無法收回</p>
     <p class="note" style="margin:6px 0 14px">平台不保證媒合、不安排上課、不代收學費。</p>`;
