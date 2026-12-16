@@ -379,3 +379,5 @@ html{scrollbar-gutter:stable}
 #public_note,#note{min-height:168px}
 #public_note::placeholder,#note::placeholder{font-size:.82rem;line-height:1.65}
 @media(max-width:600px){#public_note,#note{min-height:215px}}
+#public_note,#note{min-height:128px}
+@media(max-width:600px){#public_note,#note{min-height:190px}}
