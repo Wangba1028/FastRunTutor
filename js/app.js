@@ -1613,8 +1613,7 @@ async function loadMyRequests(seq){
     if(sel)return ['bl','等待老師最終確認',`等待${sel.teacher_name}`,1];
     const last=(selReq[r.id]||[])[0];
     if(last&&['teacher_withdrew','teacher_unavailable'].includes(last.cancel_reason))return ['or','請重新選擇老師',cnt,0];
-    if(apps.length)return ['or','請選擇老師',cnt,0];
-    return ['bl','等待老師表達意願',cnt,1];
+    return ['or','請選擇老師',cnt,0];   // 有沒有老師表達意願都顯示「請選擇老師」（0／3 也一樣）
   };
   list.forEach(r=>{r._st=stateOf(r);});
   list.sort((a,b)=>a._st[3]-b._st[3]);   // 需要家長動作的排最前面，已關閉的最後
@@ -1836,7 +1835,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 16:35';
+const APP_VERSION='2026-12-17 16:36';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
