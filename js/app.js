@@ -919,7 +919,7 @@ async function renderMyApps(t,seq,opt={}){
         <div class="ctrow"><span>Email</span><a href="mailto:${esc(u.email)}">${esc(u.email)}</a></div>
         ${u.parent_note?`<div class="ctrow"><span>私人說明</span><span class="ctnote">${esc(u.parent_note)}</span></div>`:''}</div>`
       :`<p class="notice" style="margin:6px 0">${unlErr?'聯絡資料暫時無法載入，請重新整理頁面。':'聯絡資料目前無法顯示（需求可能已被管理者下架）。'}</p>`;
-    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${who}</strong>｜${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}｜<b class="feeinline">${Number(a.budget)} 元／時</b></span><span class="unlsub">${appTab==='done'?`<span class="endtag unl">曾解鎖</span>${esc(unlEndWhy(a))}｜`:''}解鎖於 ${esc(dateText(a.unlocked_at))}${gone?'｜<span class="warn">家長已取消選擇或改選</span>':''}${a.match_state==='parent_confirmed'?' <span class="badge pending">待確認媒合</span>':''}${a.match_state==='matched'?` <span class="badge approved">媒合成功</span>${a.matched_at?' 媒合於 '+esc(dateText(a.matched_at)):''}`:''}</span></summary>
+    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${who}</strong>｜${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}｜<b class="feeinline">${Number(a.budget)} 元／時</b></span><span class="unlsub">${appTab==='done'?`<span class="endtag unl">曾解鎖</span>${esc(unlEndWhy(a))}｜`:''}解鎖於 ${esc(dateText(a.unlocked_at))}${pendMap[a.request_id]?'｜<span class="badge pending">待評價</span>':''}${fbNeed(a)?' <span class="badge pending fbtag">待回報聯絡</span>':''}${gone?'｜<span class="warn">家長已取消選擇或改選</span>':''}${a.match_state==='parent_confirmed'?' <span class="badge pending">待確認媒合</span>':''}${a.match_state==='matched'?` <span class="badge approved">媒合成功</span>${a.matched_at?' 媒合於 '+esc(dateText(a.matched_at)):''}`:''}</span></summary>
       ${a.match_state==='parent_confirmed'?`<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>家長已確認請您上課</span><span class="row" style="gap:6px;margin:0"><button class="btn sm okbtn" type="button" data-act="maccept">媒合成功</button><button class="btn ghost sm" type="button" data-act="mreject">未媒合</button></span></div>`:''}
       <div class="ctwrap">${body}${actOther(a)?`<div class="actcol">${actOther(a)}</div>`:''}</div>
       <div class="pubbox"><div class="boxhd">📋 公開需求資訊<small>所有老師都看得到</small></div>
@@ -952,7 +952,7 @@ async function renderMyApps(t,seq,opt={}){
   const empty={match:'目前還沒有媒合成功的案件。',todo:'目前沒有可解鎖的案件。',unl:'您還沒有解鎖過案件。',wait:'目前沒有等待中的案件。',done:'目前沒有已結束的案件。'};
   const cur=by[appTab];
   $('#tabBody').innerHTML=`<div class="tabs subtabs" role="tablist">${G.map(([k,n])=>`<button type="button" role="tab" data-atab="${k}" class="${k===appTab?'active':''}"${k==='done'?' data-sep="1"':''} aria-selected="${k===appTab}">${n}${by[k].length?`<span class="count"${k==='todo'?'':' style="background:#94a3b8"'}>${by[k].length}</span>`:''}</button>`).join('')}</div>
-    <p class="note">${hint[appTab]}</p>${cur.length?cur.map(appTab==='unl'||appTab==='match'?unlRow:appTab==='todo'?todoCard:a=>appTab==='done'?(a.unlocked_at?unlRow(a):smallRow(a)):smallRow(a)).join(''):`<p class="note">${empty[appTab]}</p>`}`;
+    ${pendingReviewNotice(pend||[])}${fbDueNotice()}<p class="note">${hint[appTab]}</p>${cur.length?cur.map(appTab==='unl'||appTab==='match'?unlRow:appTab==='todo'?todoCard:a=>appTab==='done'?(a.unlocked_at?unlRow(a):smallRow(a)):smallRow(a)).join(''):`<p class="note">${empty[appTab]}</p>`}`;
   $$('#tabBody [data-atab]').forEach(b=>{b.onclick=()=>{appTab=b.dataset.atab;renderMyApps(t,navSeq,{cached:true});};});
   if(lastAppMsg){const d=$(`#tabBody details[data-rid="${lastAppMsg.id}"]`);if(d)d.open=true;const c=$(`#tabBody [data-rid="${lastAppMsg.id}"] .rmsg`);if(c)c.innerHTML=lastAppMsg.html;lastAppMsg=null;}
   $$('#tabBody [data-tsr]').forEach(b=>{b.onclick=()=>{
@@ -1835,7 +1835,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 16:09';
+const APP_VERSION='2026-12-17 16:10';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
