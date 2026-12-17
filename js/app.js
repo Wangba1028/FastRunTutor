@@ -1582,7 +1582,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
       <span class="tcxname">${tags?`<span class="apptags">${tags}</span>`:''}<a class="appname" href="#teacher/${tid}">${esc(a.name)} ›</a><small>${esc(a.university||'')}</small></span>
       <span class="appact">${action}${a.unlocked&&pend.has(tid)?`<a class="btn cta sm" href="#teacher/${tid}" data-goreview="1">評價</a>`:''}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></span></li>`;}).join('')}</ul>`;
 }
-let lastReqMsg=null;
+let lastReqMsg=null;const reqOpen=new Set();   // 記住哪幾筆需求是展開的
 async function loadMyRequests(seq){
   const box=$('#myRequests');if(!box)return;
   let list;
@@ -1599,17 +1599,38 @@ async function loadMyRequests(seq){
   if(seq!==navSeq||!$('#myRequests'))return;
   const byReq={},selReq={};apps.forEach(a=>{(byReq[a.request_id]=byReq[a.request_id]||[]).push(a);});sels.forEach(x=>{(selReq[x.request_id]=selReq[x.request_id]||[]).push(x);});
   const pendSet=new Set(pend.map(x=>x.teacher_id));
+  // 每筆需求的目前狀態：橘＝輪到家長動作、綠＝等老師、藍＝還沒有老師、灰＝已結束
+  const stateOf=r=>{
+    const apps=byReq[r.id]||[],sel=(selReq[r.id]||[]).find(x=>x.status==='active'),m=mByReq[r.id],max=Number(r.max_teachers)||3;
+    const selApp=sel&&apps.find(a=>Number(a.teacher_id)===Number(sel.teacher_id)),unl=!!(selApp&&selApp.unlocked);
+    const cnt=`${apps.length}／${max} 位老師表達意願`;
+    if(r.status==='matched')return ['gr','媒合成功',sel?`老師：${sel.teacher_name}`:'',2];
+    if(r.status==='hidden')return ['gy','已下架','',3];
+    if(r.status==='closed')return ['gy','已關閉',cnt,3];
+    if(sel&&unl&&m&&m.parent_confirmed_at&&!m.matched_at)return ['bl','等待老師確認媒合',`已選擇：${sel.teacher_name}`,1];
+    if(sel&&unl)return ['or','請確定請老師上課',`已選擇：${sel.teacher_name}（已同意）`,0];
+    if(sel)return ['gr','已選擇老師',`等待${sel.teacher_name}同意`,1];
+    const last=(selReq[r.id]||[])[0];
+    if(last&&['teacher_withdrew','teacher_unavailable'].includes(last.cancel_reason))return ['or','請重新選擇老師',cnt,0];
+    if(apps.length)return ['or','請選擇老師',cnt,0];
+    return ['bl','等待老師表達意願',cnt,1];
+  };
+  list.forEach(r=>{r._st=stateOf(r);});
+  list.sort((a,b)=>a._st[3]-b._st[3]);   // 需要家長動作的排最前面，已關閉的最後
   $('#myRequests').innerHTML=pendingReviewNotice(pend)+list.map(r=>{
-    const st=REQ_ST[r.status]||[r.status,'pending'];
     const start=r.start_asap?'盡快開始':(r.start_date||'');
-    return `<article class="card" style="margin-bottom:12px" data-rid="${r.id}">
-      <h3 style="margin:0 0 4px">${caseNo(r)}${esc(r.level)}／${esc(subjLabel(r.subject))}　<span class="badge ${st[1]}">${esc(st[0])}</span></h3>
-      <p style="margin:0">${esc(r.district)}｜${esc(r.mode)}｜${r.budget} 元／小時｜${esc(r.frequency)}</p>
-      <p class="note selnote" style="margin:0">開始：${esc(start)}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
-      ${applicantsHTML(r,byReq[r.id]||[],selReq[r.id]||[],appsErr,pendSet,mByReq[r.id])}
-      ${r.status==='matched'?'':r.status==='hidden'?'<p class="note">這筆需求已被管理者下架，如有疑問請聯絡平台。</p>':(()=>{const locked=(byReq[r.id]||[]).some(a=>a.unlocked);
+    const [cls,txt,sub]=r._st,apps=byReq[r.id]||[];
+    const open=reqOpen.has(r.id)||list.length===1||(lastReqMsg&&lastReqMsg.id===r.id);
+    const avs=apps.slice(0,4).map(a=>avatarTag(a,'miniav')).join('');
+    return `<details class="unlrow reqrow" data-rid="${r.id}"${open?' open':''}>
+      <summary><span class="unlmain">${caseNo(r)}<strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}｜<b class="feeinline">${Number(r.budget)} 元／時</b></span>
+        <span class="unlsub"><span class="reqst ${cls}">${esc(txt)}</span>${avs?`<span class="miniavs">${avs}</span>`:''}${sub?`<span>${esc(sub)}</span>`:''}</span></summary>
+      <p class="note selnote" style="margin:6px 0 0">${esc(r.mode)}｜${esc(r.frequency)}｜開始：${esc(start)}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
+      ${applicantsHTML(r,apps,selReq[r.id]||[],appsErr,pendSet,mByReq[r.id])}
+      ${r.status==='matched'?'':r.status==='hidden'?'<p class="note">這筆需求已被管理者下架，如有疑問請聯絡平台。</p>':(()=>{const locked=apps.some(a=>a.unlocked);
         return `<div class="row" style="margin-top:8px">${r.status==='open'?'<button class="btn ghost" type="button" data-act="close">關閉需求</button>':''}${locked?'':'<button class="btn ghost" type="button" data-act="delete">刪除</button>'}</div>${locked?`<p class="note" style="margin:4px 0 0">已有老師同意並取得這筆需求的聯絡資料，為保留紀錄，這筆需求無法刪除${r.status==='open'?'；不想再有新老師表達意願，請按「關閉需求」':''}。</p>`:''}`;})()}
-      <div class="rmsg" role="status"></div></article>`;}).join('');
+      <div class="rmsg" role="status"></div></details>`;}).join('');
+  $$('#myRequests details.reqrow').forEach(d=>d.addEventListener('toggle',()=>{const id=Number(d.dataset.rid);d.open?reqOpen.add(id):reqOpen.delete(id);}));
   if(lastReqMsg){const c=$(`#myRequests [data-rid="${lastReqMsg.id}"] .rmsg`);if(c)c.innerHTML=lastReqMsg.html;lastReqMsg=null;}
   $$('#myRequests [data-act]').forEach(b=>{b.onclick=async()=>{
     const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card);
@@ -1814,7 +1835,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 09:45';
+const APP_VERSION='2026-12-17 15:44';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
