@@ -1605,12 +1605,12 @@ async function loadMyRequests(seq){
     const apps=byReq[r.id]||[],sel=(selReq[r.id]||[]).find(x=>x.status==='active'),m=mByReq[r.id],max=Number(r.max_teachers)||3;
     const selApp=sel&&apps.find(a=>Number(a.teacher_id)===Number(sel.teacher_id)),unl=!!(selApp&&selApp.unlocked);
     const cnt=`${apps.length}／${max} 位老師表達意願`;
-    if(r.status==='matched')return ['gr','媒合成功',sel?`老師：${sel.teacher_name}`:'',5];
+    if(r.status==='matched')return ['gr','媒合成功',sel?sel.teacher_name:'',5];
     if(r.status==='hidden')return ['gy','已下架','',9];
     if(r.status==='closed')return ['gy','已關閉',cnt,9];
-    if(sel&&unl&&m&&m.parent_confirmed_at&&!m.matched_at)return ['bl','等待老師確認完成媒合',`已選擇：${sel.teacher_name}`,4];
-    if(sel&&unl)return ['or','談好了嗎？請確認',`已選擇：${sel.teacher_name}（已同意）`,3];
-    if(sel)return ['bl','等待老師最終確認',`等待${sel.teacher_name}`,2];
+    if(sel&&unl&&m&&m.parent_confirmed_at&&!m.matched_at)return ['bl','等待老師確認完成媒合',sel.teacher_name,4];
+    if(sel&&unl)return ['or','談好了嗎？請確認',sel.teacher_name,3];
+    if(sel)return ['bl','等待老師最終確認',sel.teacher_name,2];
     const last=(selReq[r.id]||[])[0];
     if(last&&['teacher_withdrew','teacher_unavailable'].includes(last.cancel_reason))return ['or','請重新選擇老師',cnt,1];
     return ['or','請選擇老師',cnt,1];   // 有沒有老師表達意願都顯示「請選擇老師」（0／3 也一樣）
@@ -1835,7 +1835,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 19:08';
+const APP_VERSION='2026-12-17 19:11';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
