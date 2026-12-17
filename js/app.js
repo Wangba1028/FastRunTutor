@@ -1535,7 +1535,7 @@ function applicantsHTML(r,list,sels,failed,pend){
     head=`<p class="notice" style="margin:6px 0">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'已撤回意願或婉拒邀請':'目前無法被選擇'}，請重新選擇。</p>`;
   if(!list.length)return head+`<p class="note" style="margin:6px 0 0">目前還沒有老師表達意願（0／${Number(r.max_teachers)||3} 位）。</p>`;
   const open=r.status==='open';
-  return head+`<p style="margin:8px 0 2px"><strong>已有 ${list.length}／${Number(r.max_teachers)||3} 位老師表達意願</strong></p><p class="note" style="margin:0 0 4px">老師表達意願，就表示接受您開的時薪。</p><ul class="applicants cards applcards">${list.map(a=>{
+  return head+`<p style="margin:8px 0 4px"><strong>已有 ${list.length}／${Number(r.max_teachers)||3} 位老師表達意願</strong><small class="applhint">老師表達意願，就表示接受您開的時薪。</small></p><ul class="applicants cards applcards">${list.map(a=>{
     const tid=Number(a.teacher_id),isSel=!!active&&Number(active.teacher_id)===tid;
     let action='';
     if(open){
