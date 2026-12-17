@@ -1531,7 +1531,7 @@ function applicantsHTML(r,list,sels,failed,pend){
   let head='';
   const activeApp=active&&list.find(a=>Number(a.teacher_id)===Number(active.teacher_id));
   const activeUnl=!!(activeApp&&activeApp.unlocked);
-  if(active)head=`<div class="ok selbanner" role="status">已選擇老師：${esc(active.teacher_name)}</div><p class="note" style="margin:4px 0 0">${activeUnl?'這位老師已同意，並取得您留下的聯絡資料，之後取消選擇也無法收回。':'目前尚未正式成立家教合作。<br>被您選擇的老師同意後，就能取得您留下的聯絡資料（家長完全免費）；其他老師看不到。'}</p>`;
+  if(active)head=`<div class="ok selbanner" role="status">已選擇老師：${esc(active.teacher_name)}</div><p class="note selnote" style="margin:4px 0 0">${activeUnl?'這位老師已同意，並取得您留下的聯絡資料，之後取消選擇也無法收回。':'目前尚未正式成立家教合作。'}</p>`;
   else if(sels[0]&&['teacher_withdrew','teacher_unavailable'].includes(sels[0].cancel_reason))
     head=`<p class="notice" style="margin:6px 0">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'已撤回意願或婉拒邀請':'目前無法被選擇'}，請重新選擇。</p>`;
   if(!list.length)return head+`<p class="note" style="margin:6px 0 0">目前還沒有老師表達意願（0／${Number(r.max_teachers)||3} 位）。</p>`;
@@ -1772,7 +1772,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 08:50';
+const APP_VERSION='2026-12-17 08:51';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
