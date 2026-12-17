@@ -1533,9 +1533,9 @@ function applicantsHTML(r,list,sels,failed,pend){
   if(active)head=`<div class="ok selbanner" role="status">已選擇老師：${esc(active.teacher_name)}</div><p class="note" style="margin:4px 0 0">${activeUnl?'這位老師已同意，並取得您留下的聯絡資料，之後取消選擇也無法收回。':'目前尚未正式成立家教合作。被您選擇的老師同意後，就能取得您留下的聯絡資料（家長完全免費）；其他老師看不到。'}</p>`;
   else if(sels[0]&&['teacher_withdrew','teacher_unavailable'].includes(sels[0].cancel_reason))
     head=`<p class="notice" style="margin:6px 0">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'已撤回意願或婉拒邀請':'目前無法被選擇'}，請重新選擇。</p>`;
-  if(!list.length)return head+'<p class="note" style="margin:6px 0 0">目前還沒有老師表達意願。</p>';
+  if(!list.length)return head+`<p class="note" style="margin:6px 0 0">目前還沒有老師表達意願（0／${Number(r.max_teachers)||3} 位）。</p>`;
   const open=r.status==='open';
-  return head+`<p style="margin:8px 0 2px"><strong>已有 ${list.length} 位老師表達意願</strong></p><p class="note" style="margin:0 0 4px">老師表達意願，就表示接受您開的時薪。</p><ul class="applicants">${list.map(a=>{
+  return head+`<p style="margin:8px 0 2px"><strong>已有 ${list.length}／${Number(r.max_teachers)||3} 位老師表達意願</strong></p><p class="note" style="margin:0 0 4px">老師表達意願，就表示接受您開的時薪。</p><ul class="applicants">${list.map(a=>{
     const tid=Number(a.teacher_id),isSel=!!active&&Number(active.teacher_id)===tid;
     let action='';
     if(open){
@@ -1564,7 +1564,7 @@ async function loadMyRequests(seq){
     return `<article class="card" style="margin-bottom:12px" data-rid="${r.id}">
       <h3 style="margin:0 0 4px">${caseNo(r)}${esc(r.level)}／${esc(subjLabel(r.subject))}　<span class="badge ${st[1]}">${esc(st[0])}</span></h3>
       <p style="margin:0">${esc(r.district)}｜${esc(r.mode)}｜${r.budget} 元／小時｜${esc(r.frequency)}</p>
-      <p class="note" style="margin:0">開始：${esc(start)}｜可聯絡上限：${r.max_teachers} 位｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
+      <p class="note" style="margin:0">開始：${esc(start)}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
       ${applicantsHTML(r,byReq[r.id]||[],selReq[r.id]||[],appsErr,pendSet)}
       ${r.status==='hidden'?'<p class="note">這筆需求已被管理者下架，如有疑問請聯絡平台。</p>':(()=>{const locked=(byReq[r.id]||[]).some(a=>a.unlocked);
         return `<div class="row" style="margin-top:8px">${r.status==='open'?'<button class="btn ghost" type="button" data-act="close">關閉需求</button>':''}${locked?'':'<button class="btn ghost" type="button" data-act="delete">刪除</button>'}</div>${locked?`<p class="note" style="margin:4px 0 0">已有老師同意並取得這筆需求的聯絡資料，為保留紀錄，這筆需求無法刪除${r.status==='open'?'；不想再有新老師表達意願，請按「關閉需求」':''}。</p>`:''}`;})()}
@@ -1765,7 +1765,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-16 21:17';
+const APP_VERSION='2026-12-17 08:28';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
