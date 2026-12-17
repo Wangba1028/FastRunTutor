@@ -389,3 +389,18 @@ html{scrollbar-gutter:stable}
 @media(max-width:340px){.subtabs{gap:3px}.subtabs button{padding:5px 6px;font-size:.78rem}.subtabs .count{margin-left:3px}}
 /* 案件編號 YYMM-NNN */
 .caseno{display:inline-block;margin-right:6px;padding:0 6px;border-radius:6px;background:#EEF2F7;color:#475569;font-size:.75rem;font-weight:600;font-family:ui-monospace,Menlo,Consolas,monospace;vertical-align:1px;letter-spacing:.02em}
+/* 家長「我的發布」：表達意願的老師改成全版照片卡片 */
+.applicants.applcards{list-style:none;padding:0;margin:6px 0 8px}
+li.card.tcx{position:relative;display:block;aspect-ratio:5/3;padding:0;overflow:hidden;border:0;border-radius:18px;color:#fff;
+  background:linear-gradient(135deg,hsl(var(--h,220) 65% 50%),hsl(calc(var(--h,220) + 40) 60% 32%));box-shadow:0 6px 18px rgba(15,23,42,.14)}
+li.card.tcx.picked{outline:4px solid #16A34A;outline-offset:2px}
+.appcard .tcxname{right:120px}
+.appcard .appname{color:#fff;font-size:1.35rem;font-weight:800;line-height:1.2;text-decoration:none}
+.appcard .appname:hover{text-decoration:underline}
+.apptags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:2px}
+.apptag{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#2563EB;color:#fff;text-shadow:none}
+.apptag.sel,.apptag.ok{background:#16A34A}.apptag.pend{background:#F97316}.apptag.inv{background:#7C3AED}
+.appact{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:84px}
+.appact .btn{justify-content:center;text-shadow:none}
+.appact .btn.ghost{background:rgba(255,255,255,.95);color:var(--blue);border-color:#fff}
+li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{content:"";position:absolute;inset:0;border:4px solid #16A34A;border-radius:18px;pointer-events:none}li.card.tcx.picked{outline:0}
