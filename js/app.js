@@ -870,7 +870,7 @@ async function renderMyApps(t,seq,opt={}){
   const grp=a=>{
     if(a.unlocked_at)return (a.teacher_closed_at||a.request_status!=='open')?'done':'unl';   // 已解鎖：老師按結束，或家長關閉／被下架 → 已結束（聯絡資料仍可看）
     if(a.selection_state==='selected'&&a.request_status==='open')return 'todo';
-    if(a.application_status==='active'&&a.request_status==='open'&&!['other_selected','cancelled'].includes(a.selection_state))return 'wait';
+    if(a.application_status==='active'&&a.request_status==='open')return 'wait';   // 家長取消或改選他人時，意願仍有效，家長還能再選回來 → 仍算等待家長
     return 'done';
   };
   const G=[['wait','等待家長'],['todo','待解鎖'],['unl','已解鎖'],['done','已結束']];   // 依流程順序；「已結束」前有分隔線
@@ -934,7 +934,7 @@ async function renderMyApps(t,seq,opt={}){
     :'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="close">結束這筆</button></div><p class="note" style="margin:4px 0 0">談完或確定不合作時按「結束這筆」，聯絡資料仍可在「已結束」查看。</p>';
   const smallRow=a=>{
     const wait=appTab==='wait',active=a.application_status==='active';
-    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}｜${Number(a.budget)} 元／時</span><span class="unlsub">接單於 ${esc(dateText(a.applied_at))}${wait?'':`｜<span class="endtag">未成交</span><span class="warn">${esc(endWhy(a))}</span>`}</span></summary>
+    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}｜${Number(a.budget)} 元／時</span><span class="unlsub">接單於 ${esc(dateText(a.applied_at))}${wait&&active&&a.selection_state==='cancelled'?' <span class="badge pending">家長曾選擇您後取消</span>':''}${wait&&active&&a.selection_state==='other_selected'?' <span class="badge pending">家長目前選擇其他老師</span>':''}${wait?'':`｜<span class="endtag">未成交</span><span class="warn">${esc(endWhy(a))}</span>`}</span></summary>
       <p class="note" style="margin:4px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}</p>
       ${a.public_note?`<p class="note" style="margin:2px 0 0">公開說明：${esc(a.public_note)}</p>`:''}
       ${wait&&active?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button></div>':''}
@@ -1779,7 +1779,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 08:56';
+const APP_VERSION='2026-12-17 09:01';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
