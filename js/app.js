@@ -1565,9 +1565,11 @@ function applicantsHTML(r,list,sels,failed,pend,m){
   else if(r.status==='open')
     head=`<div class="selbanner st-todo" role="status">請選擇老師</div><p class="note selnote" style="margin:4px 0 0">目前還沒有老師表達意願；老師表達意願後會顯示在下方，您可以查看履歷再選擇。</p>`;
   if(r.status==='matched')list=list.filter(a=>m&&Number(a.teacher_id)===Number(m.teacher_id));   // 媒合成功只顯示媒合的老師
+  const locked=r.status!=='matched'&&activeUnl&&!(m&&m.teacher_rejected_at);   // 第 3 步起（老師已同意）：只顯示被選的老師，不能再改選；老師回報「未媒合」時才重新開放
+  if(locked)list=list.filter(a=>Number(a.teacher_id)===Number(active.teacher_id));
   if(!list.length)return head;
-  const open=r.status==='open';
-  return head+(r.status==='matched'?'':`<p style="margin:8px 0 4px"><strong>已有 ${list.length}／${Number(r.max_teachers)||3} 位老師表達意願</strong><small class="applhint">只有您選擇且同意接案的老師能看到您的聯絡資料，取得後無法收回。</small></p>`)+`<ul class="applicants cards applcards">${list.map(a=>{
+  const open=r.status==='open'&&!locked;
+  return head+(r.status==='matched'||locked?'':`<p style="margin:8px 0 4px"><strong>已有 ${list.length}／${Number(r.max_teachers)||3} 位老師表達意願</strong><small class="applhint">只有您選擇且同意接案的老師能看到您的聯絡資料，取得後無法收回。</small></p>`)+`<ul class="applicants cards applcards">${list.map(a=>{
     const tid=Number(a.teacher_id),isSel=!!active&&Number(active.teacher_id)===tid;
     let action='';
     if(open){
@@ -1836,7 +1838,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 19:14';
+const APP_VERSION='2026-12-17 19:36';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
