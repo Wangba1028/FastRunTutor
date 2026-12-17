@@ -458,3 +458,12 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .badge.urgent{background:#F97316;color:#fff}
 .badge.info{background:#EEF2F7;color:#475569}
 .endtag.unl{background:#E2E8F0;color:#475569}
+/* 案件列：金額固定在右上角，「展開」在它下面（手機不會被切掉） */
+.unlrow>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;row-gap:2px;align-items:start}
+.unlrow>summary .unlmain{grid-column:1;grid-row:1;padding-right:0}
+.unlrow>summary>.feeinline{grid-column:2;grid-row:1;text-align:right}
+.unlrow>summary .unlsub{grid-column:1;grid-row:2}
+.unlrow>summary::after{grid-column:2;grid-row:2;align-self:end;justify-self:end;margin-top:0}
+.todoright{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.unlrow .unlmain{white-space:normal;overflow:visible;text-overflow:clip}
+@media(max-width:600px){.unlrow>summary>.feeinline,.todoright .feeinline{font-size:.9rem}}
