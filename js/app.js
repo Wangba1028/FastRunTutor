@@ -1556,7 +1556,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
   else if(active&&activeUnl&&m&&m.parent_confirmed_at&&!m.matched_at)
     head=`<div class="selbanner st-wait bnrow" role="status"><span>等待老師確認完成媒合</span><button class="btn ghost sm" type="button" data-act="pwithdraw">撤回確認</button></div><p class="note selnote" style="margin:4px 0 0">${esc(active.teacher_name)}確認後就完成媒合。</p>`;
   else if(active)head=activeUnl
-    ?`<div class="selbanner st-todo bnrow" role="status"><span>✓ 老師已同意：${esc(active.teacher_name)}</span>${r.status==='open'?`<button class="btn cta sm" type="button" data-act="pconfirm" data-tname="${esc(active.teacher_name)}">已談好，確認上課</button>`:''}</div><p class="note selnote" style="margin:4px 0 0">${m&&m.teacher_rejected_at?'老師表示尚未媒合，如有疑問請直接聯絡老師。':'雙方談好要上課後，請按右邊按鈕確認；還沒談好可以先不用按。這位老師已取得您留下的聯絡資料，之後取消選擇也無法收回。'}</p>`
+    ?`<div class="selbanner st-todo bnrow" role="status"><span>${esc(active.teacher_name)} 老師已同意</span>${r.status==='open'?`<button class="btn cta sm" type="button" data-act="pconfirm" data-tname="${esc(active.teacher_name)}">已談好，確認上課</button>`:''}</div><p class="note selnote" style="margin:4px 0 0">${m&&m.teacher_rejected_at?'老師表示尚未媒合，如有疑問請直接聯絡老師。':'雙方談好要上課後，請按右邊按鈕確認；還沒談好可以先不用按。這位老師已取得您留下的聯絡資料，之後取消選擇也無法收回。'}</p>`
     :`<div class="selbanner st-info" role="status">等待老師最終確認：${esc(active.teacher_name)}</div><p class="note selnote" style="margin:4px 0 0">老師同意後，才會取得您的聯絡資料並主動聯絡您。</p>`;
   else if(sels[0]&&['teacher_withdrew','teacher_unavailable'].includes(sels[0].cancel_reason))
     head=`<div class="selbanner st-warn" role="status">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'已撤回意願或婉拒邀請':'目前無法被選擇'}</div><p class="note selnote" style="margin:4px 0 0">請從下方老師中重新選擇一位。</p>`;
@@ -1835,7 +1835,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 18:33';
+const APP_VERSION='2026-12-17 19:08';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
