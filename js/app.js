@@ -1750,9 +1750,8 @@ async function renderTeacher(id){
   <h2>學生公開評價</h2>${t.reviews.length?'':'<p class="note">目前還沒有評價。</p>'}${t.reviews.map(r=>`<div class="rev"><b>${esc(r.from)}　★ ${r.overall}</b><div class="bars">${keys.map(k=>`<span>${k}</span><span>${r.scores[k]} / 5</span>`).join('')}</div><p>${esc(r.text)}</p></div>`).join('')}</div>
   <aside class="card"><h2>聯絡老師</h2><p class="note">按「聯絡老師」並選擇您的家教需求，老師就會收到邀請。老師同意後，會用您在需求裡留下的方式聯絡您（家長完全免費）；老師的電話與 Email 不會公開。平台不代收學費。</p>
   <button class="btn cta" id="contactBtn" type="button">聯絡老師</button><div id="contactMsg" role="status" aria-live="polite"></div>
-  <hr><h2>評價這位老師</h2><div id="reviewBox" data-tid="${t.id}"></div></aside></div>`;
+  </aside></div>`;   // 「評價這位老師」區塊暫時拿掉（使用者之後再找地方放回；renderReviewBox 保留）
   setupContact(t);
-  renderReviewBox(t);
 }
 async function runSearch(){
   const f=$('#filterForm'),g=n=>f.elements[n].value.trim();
@@ -1836,7 +1835,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 16:56';
+const APP_VERSION='2026-12-17 18:33';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
