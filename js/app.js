@@ -1583,7 +1583,7 @@ async function loadMyRequests(seq){
       const text={
         select:`確定選擇「${tname}」嗎？\n\n• 選擇老師代表希望與該老師進一步洽談，尚未正式成立家教合作。\n• 被選擇的老師同意後，可以取得您留下的姓名、電話、Email 與 LINE ID（家長完全免費）。\n• 沒有被選擇的老師看不到您的聯絡資料。\n• 老師同意前，您可以取消或改選；老師一旦同意，已取得的資料無法收回。`,
         change:`確定要改選「${tname}」嗎？\n\n目前選擇的老師會被取消，並看到「家長已選擇其他老師」。${b.dataset.unl==='1'?'\n\n⚠ 目前選擇的老師已經取得您的聯絡資料，改選也無法收回。':''}\n新選擇的老師同意後，可以取得您的聯絡資料。`,
-        cancelsel:b.dataset.unl==='1'?'確定要取消目前選擇的老師嗎？\n\n⚠ 這位老師已經取得您的聯絡資料，取消選擇也無法收回。':'確定要取消目前選擇的老師嗎？該老師會看到「家長已取消選擇」，並且無法再取得您的聯絡資料。'}[act];
+        cancelsel:b.dataset.unl==='1'?'確定要取消目前選擇的老師嗎？\n\n⚠ 這位老師已經取得您的聯絡資料，取消選擇也無法收回。':'確定要取消目前選擇的老師嗎？\n\n• 該老師會看到「家長已取消選擇」，在您重新選擇前無法取得您的聯絡資料\n• 之後您仍可以重新選擇這位老師，或改選其他老師'}[act];
       if(!await askConfirm(text))return;
       b.disabled=true;
       try{
@@ -1771,7 +1771,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 08:35';
+const APP_VERSION='2026-12-17 08:38';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
