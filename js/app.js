@@ -1531,9 +1531,16 @@ function applicantsHTML(r,list,sels,failed,pend){
   let head='';
   const activeApp=active&&list.find(a=>Number(a.teacher_id)===Number(active.teacher_id));
   const activeUnl=!!(activeApp&&activeApp.unlocked);
-  if(active)head=`<div class="ok selbanner" role="status">已選擇老師：${esc(active.teacher_name)}</div><p class="note selnote" style="margin:4px 0 0">${activeUnl?'這位老師已同意，並取得您留下的聯絡資料，之後取消選擇也無法收回。':'目前尚未正式成立家教合作。'}</p>`;
+  // 狀態列：每筆需求都顯示目前進度（不同狀態不同顏色）
+  if(active)head=activeUnl
+    ?`<div class="ok selbanner" role="status">✓ 老師已同意：${esc(active.teacher_name)}</div><p class="note selnote" style="margin:4px 0 0">這位老師已取得您留下的聯絡資料，之後取消選擇也無法收回。</p>`
+    :`<div class="ok selbanner" role="status">已選擇老師：${esc(active.teacher_name)}</div><p class="note selnote" style="margin:4px 0 0">目前尚未正式成立家教合作，等待老師同意。</p>`;
   else if(sels[0]&&['teacher_withdrew','teacher_unavailable'].includes(sels[0].cancel_reason))
-    head=`<p class="notice" style="margin:6px 0">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'已撤回意願或婉拒邀請':'目前無法被選擇'}，請重新選擇。</p>`;
+    head=`<div class="selbanner st-warn" role="status">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'已撤回意願或婉拒邀請':'目前無法被選擇'}</div><p class="note selnote" style="margin:4px 0 0">請從下方老師中重新選擇一位。</p>`;
+  else if(r.status==='open'&&list.length)
+    head=`<div class="selbanner st-todo" role="status">👉 尚未選擇老師</div><p class="note selnote" style="margin:4px 0 0">請從下方表達意願的老師中，選一位洽談。</p>`;
+  else if(r.status==='open')
+    head=`<div class="selbanner st-wait" role="status">⏳ 等待老師表達意願</div><p class="note selnote" style="margin:4px 0 0">老師表達意願後會顯示在下方，您可以查看履歷再選擇。</p>`;
   if(!list.length)return head+`<p class="note" style="margin:6px 0 0">目前還沒有老師表達意願（0／${Number(r.max_teachers)||3} 位）。</p>`;
   const open=r.status==='open';
   return head+`<p style="margin:8px 0 4px"><strong>已有 ${list.length}／${Number(r.max_teachers)||3} 位老師表達意願</strong><small class="applhint">只有您選擇且同意接案的老師能看到您的聯絡資料，取得後無法收回。</small></p><ul class="applicants cards applcards">${list.map(a=>{
@@ -1772,7 +1779,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 08:52';
+const APP_VERSION='2026-12-17 08:54';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

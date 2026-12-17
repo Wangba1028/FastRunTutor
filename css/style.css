@@ -416,3 +416,8 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .applicants.applcards{grid-template-columns:repeat(auto-fill,minmax(250px,340px))}
 @media(max-width:600px){.applicants.applcards{grid-template-columns:1fr}}
 .selnote{font-size:.8rem}
+/* 我的發布：需求狀態列（綠＝已選老師、橘＝該您選、藍＝等老師、黃＝需重選） */
+.selbanner.st-todo,.selbanner.st-wait,.selbanner.st-warn{padding:12px 16px;border-radius:12px;font-weight:500}
+.selbanner.st-todo{background:#FFF7ED;border:1px solid #FDBA74;color:#C2410C;font-weight:700}
+.selbanner.st-wait{background:#EFF6FF;border:1px solid #BFDBFE;color:#1D4ED8}
+.selbanner.st-warn{background:#FEFCE8;border:1px solid #FDE047;color:#A16207}
