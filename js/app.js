@@ -1536,7 +1536,7 @@ function applicantsHTML(r,list,sels,failed,pend){
     head=`<p class="notice" style="margin:6px 0">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'已撤回意願或婉拒邀請':'目前無法被選擇'}，請重新選擇。</p>`;
   if(!list.length)return head+`<p class="note" style="margin:6px 0 0">目前還沒有老師表達意願（0／${Number(r.max_teachers)||3} 位）。</p>`;
   const open=r.status==='open';
-  return head+`<p style="margin:8px 0 4px"><strong>已有 ${list.length}／${Number(r.max_teachers)||3} 位老師表達意願</strong><small class="applhint">老師表達意願，就表示接受您開的時薪。</small></p><ul class="applicants cards applcards">${list.map(a=>{
+  return head+`<p style="margin:8px 0 4px"><strong>已有 ${list.length}／${Number(r.max_teachers)||3} 位老師表達意願</strong><small class="applhint">老師表達意願，就表示接受您開的時薪。只有您選擇且同意接案的老師能看到您的聯絡資料，取得後無法收回。</small></p><ul class="applicants cards applcards">${list.map(a=>{
     const tid=Number(a.teacher_id),isSel=!!active&&Number(active.teacher_id)===tid;
     let action='';
     if(open){
@@ -1550,7 +1550,7 @@ function applicantsHTML(r,list,sels,failed,pend){
     return `<li class="card tcx appcard${isSel?' picked':''}" style="--h:${(tid*47)%360}">${avatarTag(a,'tcxphoto')}<span class="tcxshade" aria-hidden="true"></span>
       <span class="tcxchip tcxrate">${n?`<b>★ ${Number(a.rating).toFixed(1)}</b><small>${n} 則評價</small>`:'<small>尚無評價</small>'}</span>
       <span class="tcxname">${tags?`<span class="apptags">${tags}</span>`:''}<a class="appname" href="#teacher/${tid}">${esc(a.name)} ›</a><small>${esc(a.university||'')}</small></span>
-      <span class="appact">${action}${a.unlocked&&pend.has(tid)?`<a class="btn cta sm" href="#teacher/${tid}" data-goreview="1">評價</a>`:''}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></span></li>`;}).join('')}</ul><p class="note" style="margin:2px 0 0">只有被您選擇、而且同意接案的老師，才能看到您留下的聯絡資料；其他老師看不到。老師同意後，已取得的資料無法收回。</p>`;
+      <span class="appact">${action}${a.unlocked&&pend.has(tid)?`<a class="btn cta sm" href="#teacher/${tid}" data-goreview="1">評價</a>`:''}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></span></li>`;}).join('')}</ul>`;
 }
 let lastReqMsg=null;
 async function loadMyRequests(seq){
@@ -1772,7 +1772,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 08:45';
+const APP_VERSION='2026-12-17 08:48';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
