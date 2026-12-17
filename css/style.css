@@ -431,3 +431,11 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .subtabs button[data-atab="match"].active{background:#16A34A;border-color:#16A34A;color:#fff}
 nav.tabs a[href="#request/match"]{border-color:#86EFAC;color:#15803D}
 nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A;color:#fff}
+/* 我的接單子分頁變 5 個：手機再縮緊，一排放得下 */
+@media(max-width:600px){
+ .subtabs{gap:4px}
+ .subtabs button{padding:5px 7px;font-size:.76rem}
+ .subtabs .count{margin-left:3px;min-width:15px;height:15px;font-size:.62rem;padding:0 4px}
+ .subtabs button[data-sep]{margin-left:9px}.subtabs button[data-sep]::before{left:-6.5px}
+}
+@media(max-width:600px){.subtabs{gap:3px}.subtabs button{padding:4px 6px;font-size:.72rem}.subtabs .count{margin-left:2px;min-width:14px;height:14px;font-size:.6rem;padding:0 3px}.subtabs button[data-sep]{margin-left:8px}.subtabs button[data-sep]::before{left:-6px}}
