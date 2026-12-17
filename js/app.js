@@ -1605,18 +1605,18 @@ async function loadMyRequests(seq){
     const apps=byReq[r.id]||[],sel=(selReq[r.id]||[]).find(x=>x.status==='active'),m=mByReq[r.id],max=Number(r.max_teachers)||3;
     const selApp=sel&&apps.find(a=>Number(a.teacher_id)===Number(sel.teacher_id)),unl=!!(selApp&&selApp.unlocked);
     const cnt=`${apps.length}／${max} 位老師表達意願`;
-    if(r.status==='matched')return ['gr','媒合成功',sel?`老師：${sel.teacher_name}`:'',2];
-    if(r.status==='hidden')return ['gy','已下架','',3];
-    if(r.status==='closed')return ['gy','已關閉',cnt,3];
-    if(sel&&unl&&m&&m.parent_confirmed_at&&!m.matched_at)return ['bl','等待老師確認完成媒合',`已選擇：${sel.teacher_name}`,1];
-    if(sel&&unl)return ['or','談好了嗎？請確認',`已選擇：${sel.teacher_name}（已同意）`,0];
-    if(sel)return ['bl','等待老師最終確認',`等待${sel.teacher_name}`,1];
+    if(r.status==='matched')return ['gr','媒合成功',sel?`老師：${sel.teacher_name}`:'',5];
+    if(r.status==='hidden')return ['gy','已下架','',9];
+    if(r.status==='closed')return ['gy','已關閉',cnt,9];
+    if(sel&&unl&&m&&m.parent_confirmed_at&&!m.matched_at)return ['bl','等待老師確認完成媒合',`已選擇：${sel.teacher_name}`,4];
+    if(sel&&unl)return ['or','談好了嗎？請確認',`已選擇：${sel.teacher_name}（已同意）`,3];
+    if(sel)return ['bl','等待老師最終確認',`等待${sel.teacher_name}`,2];
     const last=(selReq[r.id]||[])[0];
-    if(last&&['teacher_withdrew','teacher_unavailable'].includes(last.cancel_reason))return ['or','請重新選擇老師',cnt,0];
-    return ['or','請選擇老師',cnt,0];   // 有沒有老師表達意願都顯示「請選擇老師」（0／3 也一樣）
+    if(last&&['teacher_withdrew','teacher_unavailable'].includes(last.cancel_reason))return ['or','請重新選擇老師',cnt,1];
+    return ['or','請選擇老師',cnt,1];   // 有沒有老師表達意願都顯示「請選擇老師」（0／3 也一樣）
   };
   list.forEach(r=>{r._st=stateOf(r);});
-  list.sort((a,b)=>a._st[3]-b._st[3]);   // 需要家長動作的排最前面，已關閉的最後
+  list.sort((a,b)=>a._st[3]-b._st[3]||String(a.case_no||'').localeCompare(String(b.case_no||'')));   // 依流程 1~5 排序，同一步驟案件編號小的在上面；已關閉／下架最後
   $('#myRequests').innerHTML=pendingReviewNotice(pend)+(list.length?'<p class="reqlegend"><span class="reqst or">請您處理</span><span class="reqst bl">等老師回覆</span><span class="reqst gr">已媒合</span><span class="reqst gy">已結束</span></p>':'')+list.map(r=>{
     const start=r.start_asap?'盡快開始':(r.start_date||'');
     const [cls,txt,sub]=r._st,apps=byReq[r.id]||[];
@@ -1835,7 +1835,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 16:43';
+const APP_VERSION='2026-12-17 16:46';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
