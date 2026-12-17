@@ -450,3 +450,6 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 /* 老師端：等候家長確認（藍色狀態列＋右側按鈕） */
 .selbanner.st-info{background:#E6F1FB;border:1px solid #85B7EB;color:#0C447C;font-weight:600}
 .selbanner.st-info .btn{font-weight:500;background:#fff}
+/* 家長「我的發布」狀態顏色圖例 */
+.reqlegend{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px;font-size:.8rem}
+.reqlegend .reqst{font-weight:600}
