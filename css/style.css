@@ -453,3 +453,4 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 /* 家長「我的發布」狀態顏色圖例 */
 .reqlegend{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px;font-size:.8rem}
 .reqlegend .reqst{font-weight:600}
+.badge.waitp{background:#E6F1FB;color:#0C447C;border:1px solid #B5D4F4}
