@@ -413,3 +413,5 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .flow4 li.done{border-color:#86EFAC;background:#F0FDF4}
 .flow4 li.done .fno{background:#16A34A}
 [data-rpane="mine"] .flow4{margin-bottom:10px}
+.applicants.applcards{grid-template-columns:repeat(auto-fill,minmax(250px,340px))}
+@media(max-width:600px){.applicants.applcards{grid-template-columns:1fr}}
