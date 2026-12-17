@@ -902,7 +902,10 @@ async function renderMyApps(t,seq,opt={}){
       ${a.application_status==='active'?`<div class="row" style="margin-top:6px"><button class="btn ghost sm" type="button" data-act="withdraw">${a.source==='parent_invite'?'婉拒邀請':'取消接單'}</button></div>`:''}</details>
       <div class="rmsg" role="status"></div></div>`;};
   // 已解鎖：精簡一列，點開才看到聯絡資料
-  const pendMap={};(pend||[]).forEach(x=>{pendMap[x.request_id]=x;});
+  // 評價學生只在「媒合成功」或「已結束」後才出現；還在「聯絡家長」階段不顯示待評價
+  const revOK=x=>{const a=list.find(y=>Number(y.request_id)===Number(x.request_id));return a&&['match','done'].includes(grp(a));};
+  pend=(pend||[]).filter(revOK);
+  const pendMap={};pend.forEach(x=>{pendMap[x.request_id]=x;});
   const tsrHTML=a=>pendMap[a.request_id]
     ?`<div class="tsrbox"><button class="btn cta sm" type="button" data-tsr="open">評價這位學生</button><p class="note" style="margin:4px 0 0">評價只有平台看得到，學生和家長看不到。</p><div class="tsrform"></div></div>`
     :'<p class="note" style="margin:6px 0 0">✓ 您已評價過這位學生（只有平台看得到）。</p>';
@@ -1850,7 +1853,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 19:50';
+const APP_VERSION='2026-12-17 20:49';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
