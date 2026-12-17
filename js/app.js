@@ -127,7 +127,7 @@ function friendlyWriteError(e){
   if(/ERR_FEE_INVALID/.test(m))return '費用必須是 0 到 10000 之間的整數。';
   if(/ERR_FORBIDDEN/.test(m))return '只有管理員可以執行這個操作。';
   if(/ERR_NOT_UNLOCKED/.test(m))return '老師還沒解鎖您的聯絡資料，無法確認媒合。';
-  if(/ERR_UNLOCKED/.test(m))return '您已經解鎖這筆需求，不能取消接單；不再合作請到「已解鎖」按「結束這筆」。';
+  if(/ERR_UNLOCKED/.test(m))return '您已經解鎖這筆需求，不能取消接單；不再合作請到「聯絡家長」按「結束這筆」。';
   if(/ERR_PHONE/.test(m))return '請填寫可以聯絡到您的手機號碼（09 開頭共 10 碼）。';
   if(/ERR_NAME/.test(m))return '請填寫真實姓名或稱呼，例如：王媽媽、陳先生。';
   if(/ERR_EMAIL/.test(m))return '請填寫可以收信的 Email。';
@@ -880,7 +880,7 @@ async function renderMyApps(t,seq,opt={}){
     if(a.application_status==='active'&&a.request_status==='open')return 'wait';   // 家長取消或改選他人時，意願仍有效，家長還能再選回來 → 仍算等待家長
     return 'done';
   };
-  const G=[['wait','等待家長'],['todo','待解鎖'],['unl','已解鎖'],['match','媒合成功'],['done','已結束']];   // 依流程順序；「已結束」前有分隔線
+  const G=[['wait','等家長選'],['todo','可解鎖'],['unl','聯絡家長'],['match','媒合成功'],['done','已結束']];   // 依流程順序；「已結束」前有分隔線
   const by={todo:[],unl:[],wait:[],match:[],done:[]};list.forEach(a=>by[grp(a)].push(a));
   by.todo.sort((x,y)=>(y.source==='parent_invite')-(x.source==='parent_invite'));
   by.unl.sort((x,y)=>String(y.unlocked_at).localeCompare(String(x.unlocked_at)));   // 已解鎖：最新解鎖的在上面，解鎖越久越下面（與上方提醒一致）
@@ -906,7 +906,7 @@ async function renderMyApps(t,seq,opt={}){
   // 右欄「其他」：評價學生、結束這筆／移回已解鎖
   const actOther=a=>{
     const rv=pendMap[a.request_id]?'<button class="btn cta sm" type="button" data-tsr="open">評價學生</button>':'<span class="actdone">✓ 已評價學生</span>';
-    const cl=!a.unlocked_at||a.request_status!=='open'?'':a.teacher_closed_at?'<button class="btn ghost sm" type="button" data-act="reopen">移回已解鎖</button>':'<button class="btn ghost sm" type="button" data-act="close">結束這筆</button>';
+    const cl=!a.unlocked_at||a.request_status!=='open'?'':a.teacher_closed_at?'<button class="btn ghost sm" type="button" data-act="reopen">移回聯絡家長</button>':'<button class="btn ghost sm" type="button" data-act="close">結束這筆</button>';
     return `<span class="fblabel">其他</span>${rv}${cl}`;};
   const fbNeed=a=>a.unlocked_at&&!a.contact_feedback&&Date.now()-new Date(a.unlocked_at).getTime()>3*864e5;   // 解鎖超過 3 天還沒回報聯絡結果
   const unlRow=a=>{
@@ -939,7 +939,7 @@ async function renderMyApps(t,seq,opt={}){
   const fbDueNotice=()=>fbDue.length?`<div class="notice reviewdue" role="status"><strong>📞 有 ${fbDue.length} 筆案件還沒回報聯絡結果</strong><p style="margin:4px 0">有聯絡上家長嗎？點一下案件回報，幫其他老師避開聯絡不上的家長。</p><div class="fbduelist">${fbDue.slice(0,5).map(a=>`<button type="button" class="linkbtn" data-fbgo="${Number(a.request_id)}"><strong>${esc((unlMap[a.request_id]&&unlMap[a.request_id].parent_name)||'家長')}</strong>｜${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}｜解鎖於 ${esc(dateText(a.unlocked_at))}（${Math.floor((Date.now()-new Date(a.unlocked_at))/864e5)} 天前）›</button>`).join('')}</div></div>`:'';
   const unlEndWhy=a=>a.request_status==='hidden'?'需求已被下架':a.request_status==='closed'?'家長已關閉需求':'您已結束';
   const closeCtl=a=>!a.unlocked_at||a.request_status!=='open'?''
-    :a.teacher_closed_at?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="reopen">移回已解鎖</button></div>'
+    :a.teacher_closed_at?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="reopen">移回聯絡家長</button></div>'
     :'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="close">結束這筆</button></div><p class="note" style="margin:4px 0 0">談完或確定不合作時按「結束這筆」，聯絡資料仍可在「已結束」查看。</p>';
   const smallRow=a=>{
     const wait=appTab==='wait',active=a.application_status==='active';
@@ -949,7 +949,7 @@ async function renderMyApps(t,seq,opt={}){
       ${wait&&active?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button></div>':''}
       <div class="rmsg" role="status"></div></details>`;};
   const hint={match:'家長和您都確認媒合的案件。聯絡資料仍可查看，也可以評價學生。',todo:'家長已選擇您，按「解鎖」取得家長聯絡資料。',unl:'點一下案件即可看到家長聯絡資料；電話、LINE、Email 可直接點開聯絡。',wait:'您已表達接單意願，正在等家長選擇。點一下案件可看詳細內容或取消接單。',done:'「曾解鎖」的案件點開仍可看到家長聯絡資料，也還能評價；「未成交」是家長選擇其他老師、取消選擇或您取消接單的案件。'};
-  const empty={match:'目前還沒有媒合成功的案件。',todo:'目前沒有待解鎖的案件。',unl:'您還沒有解鎖過案件。',wait:'目前沒有等待中的案件。',done:'目前沒有已結束的案件。'};
+  const empty={match:'目前還沒有媒合成功的案件。',todo:'目前沒有可解鎖的案件。',unl:'您還沒有解鎖過案件。',wait:'目前沒有等待中的案件。',done:'目前沒有已結束的案件。'};
   const cur=by[appTab];
   $('#tabBody').innerHTML=`<div class="tabs subtabs" role="tablist">${G.map(([k,n])=>`<button type="button" role="tab" data-atab="${k}" class="${k===appTab?'active':''}"${k==='done'?' data-sep="1"':''} aria-selected="${k===appTab}">${n}${by[k].length?`<span class="count"${k==='todo'?'':' style="background:#94a3b8"'}>${by[k].length}</span>`:''}</button>`).join('')}</div>
     ${pendingReviewNotice(pend||[])}${fbDueNotice()}<p class="note">${hint[appTab]}</p>${cur.length?cur.map(appTab==='unl'||appTab==='match'?unlRow:appTab==='todo'?todoCard:a=>appTab==='done'?(a.unlocked_at?unlRow(a):smallRow(a)):smallRow(a)).join(''):`<p class="note">${empty[appTab]}</p>`}`;
@@ -1023,9 +1023,9 @@ async function renderMyApps(t,seq,opt={}){
       if(closing&&ap&&!ap.contact_feedback){   // 還沒回報聯絡結果：結束時順便問，一鍵完成
         const v=await askChoice(`${info}\n\n結束後會移到「已結束」，聯絡資料仍可查看，也能再移回。\n你的回饋會匿名統計，幫其他老師避開聯絡不上的家長。`,{title:'結束前：有聯絡上家長嗎？',choices:[{value:'ok',label:'👍 有聯絡上',cls:'cta'},{value:'unreachable',label:'👎 聯絡不上'},{value:'skip',label:'不回饋，直接結束'}]});
         if(!v)return;if(v!=='skip')fbPick=v;
-      }else if(closing&&!await askConfirm(`${info}\n\n• 會移到「已結束」\n• 家長聯絡資料仍可查看，也還能評價\n• 結束後可以再「移回已解鎖」`,{title:'確定要結束這筆案件嗎？',ok:'確定結束'}))return;
+      }else if(closing&&!await askConfirm(`${info}\n\n• 會移到「已結束」\n• 家長聯絡資料仍可查看，也還能評價\n• 結束後可以再「移回聯絡家長」`,{title:'確定要結束這筆案件嗎？',ok:'確定結束'}))return;
       b.disabled=true;
-      try{if(fbPick){await Store.setContactFeedback(id,fbPick);ap.contact_feedback=fbPick;}await Store.setUnlockClosed(id,closing);appTab=closing?'done':'unl';lastAppMsg={id,html:`<p class="ok">${closing?'已結束這筆案件。':'已移回「已解鎖」。'}</p>`};renderMyApps(t,navSeq);}
+      try{if(fbPick){await Store.setContactFeedback(id,fbPick);ap.contact_feedback=fbPick;}await Store.setUnlockClosed(id,closing);appTab=closing?'done':'unl';lastAppMsg={id,html:`<p class="ok">${closing?'已結束這筆案件。':'已移回「聯絡家長」。'}</p>`};renderMyApps(t,navSeq);}
       catch(e){b.disabled=false;msg.innerHTML=`<p class="err">${esc(friendlyWriteError(e))}</p>`;}
       return;
     }
@@ -1540,7 +1540,7 @@ function pendingReviewNotice(list){
   const due=list.filter(x=>x.due);if(!due.length)return '';
   const isT=due[0].role==='teacher';
   const items=due.slice(0,5).map(x=>isT?`<li>${esc(String(x.title).replace(/／(國小|國中|高中)/,'／'))}（解鎖於 ${esc(dateText(x.unlocked_at))}）</li>`:`<li><a href="#teacher/${x.teacher_id}" data-goreview="1">${esc(x.title)}</a>（解鎖於 ${esc(dateText(x.unlocked_at))}）</li>`).join('');
-  return `<div class="notice reviewdue" role="status"><strong>⭐ 您有 ${due.length} 筆待評價</strong><p style="margin:4px 0">${isT?'這些學生解鎖已超過 7 天。評價只有平台看得到，學生和家長看不到。':'這些老師同意已超過 7 天。您的評價能幫助其他家長找到好老師。'}</p><ul style="margin:4px 0 0;padding-left:20px">${items}</ul>${isT?'<p class="note" style="margin:4px 0 0">到「已解鎖」點開案件，按「評價這位學生」。</p>':''}</div>`;
+  return `<div class="notice reviewdue" role="status"><strong>⭐ 您有 ${due.length} 筆待評價</strong><p style="margin:4px 0">${isT?'這些學生解鎖已超過 7 天。評價只有平台看得到，學生和家長看不到。':'這些老師同意已超過 7 天。您的評價能幫助其他家長找到好老師。'}</p><ul style="margin:4px 0 0;padding-left:20px">${items}</ul>${isT?'<p class="note" style="margin:4px 0 0">到「聯絡家長」點開案件，按「評價這位學生」。</p>':''}</div>`;
 }
 // 一位家長對一筆需求只能選一位老師：沒選時顯示「選擇這位老師」；已選時，被選者可「取消選擇」，其他人顯示「目前未選擇」並可「改選」
 function applicantsHTML(r,list,sels,failed,pend,m){
@@ -1835,7 +1835,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 15:53';
+const APP_VERSION='2026-12-17 15:58';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
