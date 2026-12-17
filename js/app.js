@@ -1771,7 +1771,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 08:39';
+const APP_VERSION='2026-12-17 08:40';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
@@ -1824,7 +1824,7 @@ async function updateReviewBar(){
 function setupVersion(){
   const el=$('#siteVer');if(el)el.textContent=`網站版本：${APP_VERSION}`;
   // 開發期間：網頁最上方也顯示版本，方便確認是否已更新（正式營運前可拿掉）
-  if(!$('#topVer')){const t=document.createElement('div');t.id='topVer';t.textContent=`網站版本：${APP_VERSION}`;document.body.prepend(t);}
+  if(!$('#topVer')){const t=document.createElement('div');t.id='topVer';t.textContent=`⚠ 網站測試中，資料可能隨時清除，請勿實際使用｜網站版本：${APP_VERSION}`;document.body.prepend(t);}
   const check=async()=>{try{
     const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
     const v=(await r.json()).version;if(!v||v===APP_VERSION||$('#newVerBar'))return;
