@@ -1610,7 +1610,7 @@ async function loadMyRequests(seq){
     if(r.status==='closed')return ['gy','已關閉',cnt,3];
     if(sel&&unl&&m&&m.parent_confirmed_at&&!m.matched_at)return ['bl','等待老師確認完成媒合',`已選擇：${sel.teacher_name}`,1];
     if(sel&&unl)return ['or','請確定請老師上課',`已選擇：${sel.teacher_name}（已同意）`,0];
-    if(sel)return ['bl','等待已選擇老師同意',`等待${sel.teacher_name}同意`,1];
+    if(sel)return ['bl','等待老師最終確認',`等待${sel.teacher_name}`,1];
     const last=(selReq[r.id]||[])[0];
     if(last&&['teacher_withdrew','teacher_unavailable'].includes(last.cancel_reason))return ['or','請重新選擇老師',cnt,0];
     if(apps.length)return ['or','請選擇老師',cnt,0];
@@ -1836,7 +1836,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 16:32';
+const APP_VERSION='2026-12-17 16:33';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
