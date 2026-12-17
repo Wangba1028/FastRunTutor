@@ -127,7 +127,7 @@ function friendlyWriteError(e){
   if(/ERR_FEE_INVALID/.test(m))return '費用必須是 0 到 10000 之間的整數。';
   if(/ERR_FORBIDDEN/.test(m))return '只有管理員可以執行這個操作。';
   if(/ERR_NOT_UNLOCKED/.test(m))return '老師還沒解鎖您的聯絡資料，無法確認媒合。';
-  if(/ERR_UNLOCKED/.test(m))return '您已經解鎖這筆需求，不能取消接單；不再合作請到「聯絡家長」按「結束這筆」。';
+  if(/ERR_UNLOCKED/.test(m))return '您已經解鎖這筆需求，不能取消接單。';
   if(/ERR_PHONE/.test(m))return '請填寫可以聯絡到您的手機號碼（09 開頭共 10 碼）。';
   if(/ERR_NAME/.test(m))return '請填寫真實姓名或稱呼，例如：王媽媽、陳先生。';
   if(/ERR_EMAIL/.test(m))return '請填寫可以收信的 Email。';
@@ -906,8 +906,8 @@ async function renderMyApps(t,seq,opt={}){
   // 右欄「其他」：評價學生、結束這筆／移回已解鎖
   const actOther=a=>{
     const rv=pendMap[a.request_id]?'<button class="btn cta sm" type="button" data-tsr="open">評價學生</button>':'<span class="actdone">✓ 已評價學生</span>';
-    const cl=!a.unlocked_at||a.request_status!=='open'?'':a.teacher_closed_at?'<button class="btn ghost sm" type="button" data-act="reopen">移回聯絡家長</button>':'<button class="btn ghost sm" type="button" data-act="close">結束這筆</button>';
-    return cl;};   // 暫時拿掉「評價學生」與「聯絡結果」按鈕（使用者還在考慮），右欄只留結束這筆
+    const cl=!a.unlocked_at||a.request_status!=='open'?'':a.teacher_closed_at?'<button class="btn ghost sm" type="button" data-act="reopen">移回聯絡家長</button>':'';   // 「結束這筆」已取消（與家長確認後的「未媒合」重複）；已結束的案件仍可「移回聯絡家長」
+    return cl;};   // 暫時拿掉「評價學生」與「聯絡結果」按鈕（使用者還在考慮）
   const fbNeed=a=>a.unlocked_at&&!a.contact_feedback&&Date.now()-new Date(a.unlocked_at).getTime()>3*864e5;   // 解鎖超過 3 天還沒回報聯絡結果
   const unlRow=a=>{
     const u=unlMap[a.request_id],gone=a.selection_state==='cancelled'||a.selection_state==='other_selected';
@@ -1835,7 +1835,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 16:10';
+const APP_VERSION='2026-12-17 16:13';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
