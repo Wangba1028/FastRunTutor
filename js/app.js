@@ -927,7 +927,7 @@ async function renderMyApps(t,seq,opt={}){
         <div class="kvtbl"><span>上課方式</span><b>${esc(a.mode)}</b><span>預算／頻率</span><b>${Number(a.budget)} 元／小時｜${esc(a.frequency)}</b></div>
         ${a.public_note?`<div class="pubnote"><span>公開說明</span><p>${esc(a.public_note)}</p></div>`:''}</div>
       ${gone?'<p class="note" style="margin:6px 0 0">您解鎖時取得的聯絡資料授權仍保留，但請先確認家長仍有意願再聯絡。</p>':''}
-      ${!a.match_state||a.match_state==='rejected'?(a.request_status==='open'&&!a.teacher_closed_at?'<p class="note" style="margin:8px 0 0">談好後，請家長在他的頁面按橘色按鈕<b>「確定請這位老師上課」</b>。</p>':''):''}
+      ${!a.match_state||a.match_state==='rejected'?(a.request_status==='open'&&!a.teacher_closed_at?'<p class="note" style="margin:8px 0 0">談好後，請家長在他的頁面按橘色按鈕<b>「已談好，確認上課」</b>。</p>':''):''}
       <p class="note" style="margin:8px 0 0">聯絡資料僅限這筆需求使用，請勿轉傳。聯絡結果會匿名統計給其他老師參考；學生評價只有平台看得到。</p>
       ${pendMap[a.request_id]?'<div class="tsrform"></div>':''}
       <div class="rmsg" role="status"></div></details>`;};
@@ -1556,7 +1556,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
   else if(active&&activeUnl&&m&&m.parent_confirmed_at&&!m.matched_at)
     head=`<div class="selbanner st-wait bnrow" role="status"><span>等待老師確認完成媒合</span><button class="btn ghost sm" type="button" data-act="pwithdraw">撤回確認</button></div><p class="note selnote" style="margin:4px 0 0">${esc(active.teacher_name)}確認後就完成媒合。</p>`;
   else if(active)head=activeUnl
-    ?`<div class="ok selbanner bnrow" role="status"><span>✓ 老師已同意：${esc(active.teacher_name)}</span>${r.status==='open'?`<button class="btn cta sm" type="button" data-act="pconfirm" data-tname="${esc(active.teacher_name)}">確定請這位老師上課</button>`:''}</div><p class="note selnote" style="margin:4px 0 0">${m&&m.teacher_rejected_at?'老師表示尚未媒合，如有疑問請直接聯絡老師。':'談好要上課後，按右邊按鈕確認。這位老師已取得您留下的聯絡資料，之後取消選擇也無法收回。'}</p>`
+    ?`<div class="ok selbanner bnrow" role="status"><span>✓ 老師已同意：${esc(active.teacher_name)}</span>${r.status==='open'?`<button class="btn cta sm" type="button" data-act="pconfirm" data-tname="${esc(active.teacher_name)}">已談好，確認上課</button>`:''}</div><p class="note selnote" style="margin:4px 0 0">${m&&m.teacher_rejected_at?'老師表示尚未媒合，如有疑問請直接聯絡老師。':'雙方談好要上課後，請按右邊按鈕確認；還沒談好可以先不用按。這位老師已取得您留下的聯絡資料，之後取消選擇也無法收回。'}</p>`
     :`<div class="selbanner st-info" role="status">等待老師最終確認：${esc(active.teacher_name)}</div><p class="note selnote" style="margin:4px 0 0">老師同意後，才會取得您的聯絡資料並主動聯絡您。</p>`;
   else if(sels[0]&&['teacher_withdrew','teacher_unavailable'].includes(sels[0].cancel_reason))
     head=`<div class="selbanner st-warn" role="status">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'已撤回意願或婉拒邀請':'目前無法被選擇'}</div><p class="note selnote" style="margin:4px 0 0">請從下方老師中重新選擇一位。</p>`;
@@ -1591,7 +1591,7 @@ async function loadMyRequests(seq){
   if(seq!==navSeq||!$('#myRequests'))return;
   const isMatchTab=reqTab==='match';
   list=list.filter(r=>isMatchTab?r.status==='matched':r.status!=='matched');   // 「媒合成功」分頁只放已媒合；「我的發布」放其他
-  if(!list.length){$('#myRequests').innerHTML=isMatchTab?'<p class="note">目前還沒有媒合成功的需求。老師解鎖並和您談好後，請在「我的發布」按「確定請這位老師上課」。</p>':'<p class="note">目前沒有進行中的需求。</p><button type="button" class="btn cta" id="goNewReq">發布新需求</button>';const g=$('#goNewReq');if(g)g.onclick=()=>{location.hash='#request/new';};return;}
+  if(!list.length){$('#myRequests').innerHTML=isMatchTab?'<p class="note">目前還沒有媒合成功的需求。老師解鎖並和您談好後，請在「我的發布」按「已談好，確認上課」。</p>':'<p class="note">目前沒有進行中的需求。</p><button type="button" class="btn cta" id="goNewReq">發布新需求</button>';const g=$('#goNewReq');if(g)g.onclick=()=>{location.hash='#request/new';};return;}
   let apps=[],sels=[],appsErr=false,pend=[],mts=[];
   try{[apps,sels]=await Promise.all([Store.listApplicants(),Store.listSelections()]);}catch(e){appsErr=true;}
   try{mts=await Store.listMyMatches();}catch(e){}
@@ -1609,7 +1609,7 @@ async function loadMyRequests(seq){
     if(r.status==='hidden')return ['gy','已下架','',3];
     if(r.status==='closed')return ['gy','已關閉',cnt,3];
     if(sel&&unl&&m&&m.parent_confirmed_at&&!m.matched_at)return ['bl','等待老師確認完成媒合',`已選擇：${sel.teacher_name}`,1];
-    if(sel&&unl)return ['or','請確定請老師上課',`已選擇：${sel.teacher_name}（已同意）`,0];
+    if(sel&&unl)return ['or','談好了嗎？請確認',`已選擇：${sel.teacher_name}（已同意）`,0];
     if(sel)return ['bl','等待老師最終確認',`等待${sel.teacher_name}`,1];
     const last=(selReq[r.id]||[])[0];
     if(last&&['teacher_withdrew','teacher_unavailable'].includes(last.cancel_reason))return ['or','請重新選擇老師',cnt,0];
@@ -1636,7 +1636,7 @@ async function loadMyRequests(seq){
     const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card);
     if(b.dataset.act==='pconfirm'||b.dataset.act==='pwithdraw'){
       const yes=b.dataset.act==='pconfirm';
-      if(!await askConfirm(yes?`確定請「${b.dataset.tname||''}」上課嗎？\n\n• 老師按「媒合成功」後就完成媒合，這筆需求會自動關閉\n• 老師確認前，您可以撤回`:'確定要撤回確認嗎？老師將無法按「媒合成功」。',{title:yes?'確定請這位老師上課':'撤回確認',ok:yes?'確定':'撤回'}))return;
+      if(!await askConfirm(yes?`已和「${b.dataset.tname||''}」談好，確認要上課嗎？\n\n• 老師按「媒合成功」後就完成媒合，這筆需求會自動關閉\n• 老師確認前，您可以撤回`:'確定要撤回確認嗎？老師將無法按「媒合成功」。',{title:yes?'已談好，確認上課':'撤回確認',ok:yes?'確定':'撤回'}))return;
       b.disabled=true;
       try{await (yes?Store.parentConfirmMatch(id):Store.parentWithdrawMatch(id));lastReqMsg={id,html:`<p class="ok">${yes?'已送出，等待老師確認媒合。':'已撤回確認。'}</p>`};}
       catch(e){lastReqMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
@@ -1835,7 +1835,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 16:40';
+const APP_VERSION='2026-12-17 16:43';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
