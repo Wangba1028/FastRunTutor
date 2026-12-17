@@ -421,3 +421,13 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .selbanner.st-todo{background:#FFF7ED;border:1px solid #FDBA74;color:#C2410C;font-weight:700}
 .selbanner.st-wait{background:#EFF6FF;border:1px solid #BFDBFE;color:#1D4ED8}
 .selbanner.st-warn{background:#FEFCE8;border:1px solid #FDE047;color:#A16207}
+.bnrow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+/* 老師卡片：成功媒合次數（評價下方綠色小標） */
+.tcx .tcxmatch{margin-top:3px;padding:1px 7px;border-radius:999px;background:#16A34A;color:#fff;font-size:.7rem;font-weight:700;white-space:nowrap}
+/* 媒合成功按鈕（綠） */
+.btn.okbtn{background:#16A34A;border-color:#16A34A;color:#fff}
+/* 子分頁「媒合成功」綠色 */
+.subtabs button[data-atab="match"]{border-color:#86EFAC;color:#15803D}
+.subtabs button[data-atab="match"].active{background:#16A34A;border-color:#16A34A;color:#fff}
+nav.tabs a[href="#request/match"]{border-color:#86EFAC;color:#15803D}
+nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A;color:#fff}
