@@ -1538,9 +1538,9 @@ function applicantsHTML(r,list,sels,failed,pend){
   else if(sels[0]&&['teacher_withdrew','teacher_unavailable'].includes(sels[0].cancel_reason))
     head=`<div class="selbanner st-warn" role="status">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'已撤回意願或婉拒邀請':'目前無法被選擇'}</div><p class="note selnote" style="margin:4px 0 0">請從下方老師中重新選擇一位。</p>`;
   else if(r.status==='open'&&list.length)
-    head=`<div class="selbanner st-todo" role="status">👉 尚未選擇老師</div><p class="note selnote" style="margin:4px 0 0">請從下方表達意願的老師中，選一位洽談。</p>`;
+    head=`<div class="selbanner st-todo" role="status">尚未選擇老師</div><p class="note selnote" style="margin:4px 0 0">請從下方表達意願的老師中，選一位洽談。</p>`;
   else if(r.status==='open')
-    head=`<div class="selbanner st-wait" role="status">⏳ 等待老師表達意願</div><p class="note selnote" style="margin:4px 0 0">老師表達意願後會顯示在下方，您可以查看履歷再選擇。</p>`;
+    head=`<div class="selbanner st-wait" role="status">等待老師表達意願</div><p class="note selnote" style="margin:4px 0 0">老師表達意願後會顯示在下方，您可以查看履歷再選擇。</p>`;
   if(!list.length)return head+`<p class="note" style="margin:6px 0 0">目前還沒有老師表達意願（0／${Number(r.max_teachers)||3} 位）。</p>`;
   const open=r.status==='open';
   return head+`<p style="margin:8px 0 4px"><strong>已有 ${list.length}／${Number(r.max_teachers)||3} 位老師表達意願</strong><small class="applhint">只有您選擇且同意接案的老師能看到您的聯絡資料，取得後無法收回。</small></p><ul class="applicants cards applcards">${list.map(a=>{
@@ -1779,7 +1779,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 08:54';
+const APP_VERSION='2026-12-17 08:56';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
