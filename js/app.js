@@ -1571,7 +1571,7 @@ async function loadMyRequests(seq){
     return `<article class="card" style="margin-bottom:12px" data-rid="${r.id}">
       <h3 style="margin:0 0 4px">${caseNo(r)}${esc(r.level)}／${esc(subjLabel(r.subject))}　<span class="badge ${st[1]}">${esc(st[0])}</span></h3>
       <p style="margin:0">${esc(r.district)}｜${esc(r.mode)}｜${r.budget} 元／小時｜${esc(r.frequency)}</p>
-      <p class="note" style="margin:0">開始：${esc(start)}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
+      <p class="note selnote" style="margin:0">開始：${esc(start)}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
       ${applicantsHTML(r,byReq[r.id]||[],selReq[r.id]||[],appsErr,pendSet)}
       ${r.status==='hidden'?'<p class="note">這筆需求已被管理者下架，如有疑問請聯絡平台。</p>':(()=>{const locked=(byReq[r.id]||[]).some(a=>a.unlocked);
         return `<div class="row" style="margin-top:8px">${r.status==='open'?'<button class="btn ghost" type="button" data-act="close">關閉需求</button>':''}${locked?'':'<button class="btn ghost" type="button" data-act="delete">刪除</button>'}</div>${locked?`<p class="note" style="margin:4px 0 0">已有老師同意並取得這筆需求的聯絡資料，為保留紀錄，這筆需求無法刪除${r.status==='open'?'；不想再有新老師表達意願，請按「關閉需求」':''}。</p>`:''}`;})()}
@@ -1772,7 +1772,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 08:51';
+const APP_VERSION='2026-12-17 08:52';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
