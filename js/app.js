@@ -1615,6 +1615,7 @@ async function loadMyRequests(seq){
     if(last&&['teacher_withdrew','teacher_unavailable'].includes(last.cancel_reason))return ['or','請重新選擇老師',cnt,1];
     return ['or','請選擇老師',cnt,1];   // 有沒有老師表達意願都顯示「請選擇老師」（0／3 也一樣）
   };
+  const SHOW_STEP_NO=true;   // 測試用：狀態標籤前顯示流程編號 1~5，正式上線前改成 false
   list.forEach(r=>{r._st=stateOf(r);});
   list.sort((a,b)=>a._st[3]-b._st[3]||String(a.case_no||'').localeCompare(String(b.case_no||'')));   // 依流程 1~5 排序，同一步驟案件編號小的在上面；已關閉／下架最後
   $('#myRequests').innerHTML=pendingReviewNotice(pend)+(list.length?'<p class="reqlegend"><span class="reqst or">請您處理</span><span class="reqst bl">等老師回覆</span><span class="reqst gr">已媒合</span><span class="reqst gy">已結束</span></p>':'')+list.map(r=>{
@@ -1624,7 +1625,7 @@ async function loadMyRequests(seq){
     const avs=apps.slice(0,4).map(a=>avatarTag(a,'miniav')).join('');
     return `<details class="unlrow reqrow" data-rid="${r.id}"${open?' open':''}>
       <summary><span class="unlmain">${caseNo(r)}<strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}｜<b class="feeinline">${Number(r.budget)} 元／時</b></span>
-        <span class="unlsub"><span class="reqst ${cls}">${esc(txt)}</span>${avs?`<span class="miniavs">${avs}</span>`:''}${sub?`<span>${esc(sub)}</span>`:''}</span></summary>
+        <span class="unlsub"><span class="reqst ${cls}">${SHOW_STEP_NO&&r._st[3]<9?r._st[3]+'．':''}${esc(txt)}</span>${avs?`<span class="miniavs">${avs}</span>`:''}${sub?`<span>${esc(sub)}</span>`:''}</span></summary>
       <p class="note selnote" style="margin:6px 0 0">${esc(r.mode)}｜${esc(r.frequency)}｜開始：${esc(start)}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
       ${applicantsHTML(r,apps,selReq[r.id]||[],appsErr,pendSet,mByReq[r.id])}
       ${r.status==='matched'?'':r.status==='hidden'?'<p class="note">這筆需求已被管理者下架，如有疑問請聯絡平台。</p>':(()=>{const locked=apps.some(a=>a.unlocked);
