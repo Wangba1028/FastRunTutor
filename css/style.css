@@ -410,3 +410,6 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 #topVer{background:#B91C1C;color:#fff;font-weight:700;font-size:.78rem;padding:4px 8px}
 .testbadge{margin-left:8px;padding:1px 8px;border-radius:999px;background:#DC2626;color:#fff;font-size:.7rem;font-weight:700;letter-spacing:0;vertical-align:middle;white-space:nowrap}
 @media(max-width:600px){.logo small{display:none}.testbadge{margin-left:6px}}
+.flow4 li.done{border-color:#86EFAC;background:#F0FDF4}
+.flow4 li.done .fno{background:#16A34A}
+[data-rpane="mine"] .flow4{margin-bottom:10px}

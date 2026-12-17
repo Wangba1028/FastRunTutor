@@ -1476,16 +1476,17 @@ let reqFlash='',reqTab='mine',pendingInvite=null;  // pendingInvite：從老師�
 // 「我有家教需求」底下的三顆分頁按鈕：我發布的需求／找老師／發布新需求
 const parentTabsHTML=cur=>`<nav class="tabs" aria-label="家教需求選單">${[['mine','我的發布','#request'],['search','找老師','#search'],['new','發布新需求','#request/new']].map(x=>`<a href="${x[2]}" class="${cur===x[0]?'active':''}"${x[0]==='search'?' data-sep="1"':''}${cur===x[0]?' aria-current="page"':''}>${x[1]}</a>`).join('')}</nav>`;
 const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
+// 家長流程圖：done＝已完成到第幾步（已完成的步驟顯示綠色 ✓）
+function flowHTML(done){
+  const st=[['您發布需求','登入 Google，免費發布'],['老師表達意願','老師只看得到需求摘要'],['您選一位老師','到「我的發布」看履歷'],['老師聯絡您','老師同意後取得聯絡資料']];
+  return `<ol class="flow4" aria-label="家長使用流程">${st.map(([b,sm],k)=>`<li${k<done?' class="done"':''}><span class="fno">${k<done?'✓':k+1}</span><b>${b}</b><small>${sm}</small></li>`).join('')}</ol>`;
+}
 async function renderRequest(seq,arg){
   if(arg===undefined)arg=location.hash.replace(/^#/,'').split('?')[0].split('/')[1];   // 登入狀態更新時重畫：沿用網址上的分頁，不要跳回「我的發布」
   reqTab=arg==='new'?'new':'mine';
   const v=$('#requestView');if(!v)return;
   // 流程圖（A 版）：四步驟橫排，手機兩排兩格
-  const intro=`<h2>發布新需求</h2><ol class="flow4" aria-label="發布需求流程">
-    <li><span class="fno">1</span><b>您發布需求</b><small>登入 Google，免費發布</small></li>
-    <li><span class="fno">2</span><b>老師表達意願</b><small>老師只看得到需求摘要</small></li>
-    <li><span class="fno">3</span><b>您選一位老師</b><small>到「我的發布」看履歷</small></li>
-    <li><span class="fno">4</span><b>老師聯絡您</b><small>老師同意後取得聯絡資料</small></li></ol>
+  const intro=`<h2>發布新需求</h2>${flowHTML(0)}
     <p class="flowpriv">🔒 您的姓名、電話、Email、LINE 只有第 3 步選中的老師看得到，取得後無法收回</p>
     <p class="note" style="margin:6px 0 14px">平台不保證媒合、不安排上課、不代收學費。</p>`;
   if(!DB){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div class="notice" role="alert">目前無法連線到資料庫，暫時無法發布需求。</div>';return;}
@@ -1494,7 +1495,7 @@ async function renderRequest(seq,arg){
   if(!Auth.user){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div id="reqLogin"></div>';renderLoginPrompt($('#reqLogin'),'發布家教需求前，請先使用 Google 帳號登入。');return;}
   v.innerHTML=`${reqFlash?`<div class="ok" role="status">${esc(reqFlash)}</div>`:''}
     ${parentTabsHTML(reqTab)}
-    <div data-rpane="mine"${reqTab==='mine'?'':' hidden'}><h2>我的發布</h2><p class="note">這裡列出您發布過的家教需求與目前狀態。通過審核的老師表達意願後，會顯示在該需求下方；您可以查看老師的公開履歷，並選擇一位希望洽談的老師。只有被您選擇、而且同意接案的老師可以取得您的聯絡資料，其他老師看不到（家長完全免費）。需要新的家教，請按「發布新需求」。</p><div id="myRequests">${loadingHTML}</div></div>
+    <div data-rpane="mine"${reqTab==='mine'?'':' hidden'}><h2>我的發布</h2>${flowHTML(1)}<p class="note">這裡列出您發布過的家教需求與目前狀態。通過審核的老師表達意願後，會顯示在該需求下方；您可以查看老師的公開履歷，並選擇一位希望洽談的老師。只有被您選擇、而且同意接案的老師可以取得您的聯絡資料，其他老師看不到（家長完全免費）。需要新的家教，請按「發布新需求」。</p><div id="myRequests">${loadingHTML}</div></div>
     <div data-rpane="new"${reqTab==='new'?'':' hidden'}>${pendingInvite?`<div class="ok invitebar" role="status">發布這筆需求後，會自動邀請「${esc(pendingInvite.name)}」老師。</div>`:''}${intro}<form class="card form" id="requestForm" novalidate></form></div>`;
   reqFlash='';
   setupForm($('#requestForm'),reqFields(),async d=>{
@@ -1771,7 +1772,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 08:40';
+const APP_VERSION='2026-12-17 08:42';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
