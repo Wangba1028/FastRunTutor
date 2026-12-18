@@ -1857,7 +1857,7 @@ function askPreReview(tname,opt={}){
       <textarea class="prerev-note" maxlength="500" rows="2" placeholder="想對老師說的話（選填）"></textarea>
       
       <div class="cfm-btns"><button type="button" class="btn ghost" data-a="cancel">取消</button><button type="button" class="btn cta" data-a="ok">${esc(opt.ok||'送出評價並確認')}</button></div>`;
-    $('.cfm-text',d).textContent=opt.text||`已和「${tname}」談好，確認要上課嗎？\n• 老師按「媒合成功」後就完成媒合，這筆需求會自動關閉\n• 送出後無法撤回`;
+    $('.cfm-text',d).textContent=opt.text||`已和「${tname}」談好，確認要上課嗎？\n• 老師按「媒合成功」後就完成媒合，這筆需求會自動關閉`;
     const sc=[0,0,0];
     const paint=i=>{const row=$(`.prerev-row[data-i="${i}"]`,d);$$('.star',row).forEach(b=>{const on=Number(b.dataset.n)<=sc[i];b.classList.toggle('on',on);b.setAttribute('aria-checked',String(Number(b.dataset.n)===sc[i]));});};
     const done=v=>{d.close();d.remove();res(v);};
@@ -1919,7 +1919,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 08:43';
+const APP_VERSION='2026-12-18 08:47';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
