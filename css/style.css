@@ -522,3 +522,4 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 /* 媒合成功：自己的上課後評價 */
 .myrev{font-size:.85rem;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:6px 10px;margin-top:6px;line-height:1.6}
 .myrev .muted{color:#64748B}
+.selbanner.st-done{background:#F1F5F9;border:1px solid #CBD5E1;color:#334155;padding:12px 16px;border-radius:12px;font-weight:700}
