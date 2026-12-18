@@ -1671,7 +1671,7 @@ async function loadMyRequests(seq){
     const [cls,txt,sub]=r._st,apps=byReq[r.id]||[];
     const open=reqOpen.has(r.id)||list.length===1||(lastReqMsg&&lastReqMsg.id===r.id);
     const selA=(selReq[r.id]||[]).find(x=>x.status==='active'),selApp=selA&&apps.find(a=>Number(a.teacher_id)===Number(selA.teacher_id));
-    const avs=(selApp?[selApp]:selA?[]:apps.slice(0,4)).map(a=>avatarTag(a,'miniav')).join('');   // 已選老師後只顯示被選的那位
+    const avs=r._st[3]>=9?'':(selApp?[selApp]:selA?[]:apps.slice(0,4)).map(a=>avatarTag(a,'miniav')).join('');   // 已選老師後只顯示被選的那位
     return `<details class="unlrow reqrow" data-rid="${r.id}"${open?' open':''}>
       <summary><span class="unlmain">${caseNo(r)}<strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}</span><b class="feeinline">${Number(r.budget)} 元／時</b>
         <span class="unlsub"><span class="reqst ${cls}">${SHOW_STEP_NO&&r._st[3]<9?r._st[3]+'．':''}${esc(txt)}</span>${avs?`<span class="miniavs">${avs}</span>`:''}${sub?`<span>${esc(sub)}</span>`:''}</span></summary>
@@ -1963,7 +1963,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 10:50';
+const APP_VERSION='2026-12-18 10:51';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
