@@ -940,7 +940,7 @@ async function renderMyApps(t,seq,opt={}){
         <div class="ctrow"><span>Email</span><a href="mailto:${esc(u.email)}">${esc(u.email)}</a></div>
         ${u.parent_note?`<div class="ctrow"><span>私人說明</span><span class="ctnote">${esc(u.parent_note)}</span></div>`:''}</div>`
       :`<p class="notice" style="margin:6px 0">${unlErr?'聯絡資料暫時無法載入，請重新整理頁面。':'聯絡資料目前無法顯示（需求可能已被管理者下架）。'}</p>`;
-    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${who}</strong>｜${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}</span><b class="feeinline">${Number(a.budget)} 元／時</b><span class="unlsub">${appTab==='done'?`<span class="endtag unl">曾解鎖</span>${esc(unlEndWhy(a))}｜`:''}解鎖於 ${esc(dateText(a.unlocked_at))}${pendMap[a.request_id]?'｜<span class="badge pending">待評價</span>':''}${fbNeed(a)?' <span class="badge pending fbtag">待回報聯絡</span>':''}${gone?' <span class="badge info">家長已取消選擇或改選</span>':''}${(!a.match_state||a.match_state==='rejected')&&a.request_status==='open'&&!a.teacher_closed_at?'｜<span class="badge pending">請聯絡家長</span>':''}${a.match_state==='parent_confirmed'?' <span class="badge urgent">待確認媒合</span>':''}${a.match_state==='matched'?` <span class="badge approved">媒合成功</span>${a.matched_at?' 媒合於 '+esc(dateText(a.matched_at)):''}`:''}</span></summary>
+    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${who}</strong>｜${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}</span><b class="feeinline">${Number(a.budget)} 元／時</b><span class="unlsub">${appTab==='done'?(unreach(a)?'<span class="badge unreach">📵 聯絡不上家長，已主動取消媒合</span>｜':`<span class="endtag unl">曾解鎖</span>${esc(unlEndWhy(a))}｜`):''}解鎖於 ${esc(dateText(a.unlocked_at))}${pendMap[a.request_id]&&!unreach(a)?'｜<span class="badge pending">待評價</span>':''}${fbNeed(a)?' <span class="badge pending fbtag">待回報聯絡</span>':''}${gone?' <span class="badge info">家長已取消選擇或改選</span>':''}${(!a.match_state||a.match_state==='rejected')&&a.request_status==='open'&&!a.teacher_closed_at?'｜<span class="badge pending">請聯絡家長</span>':''}${a.match_state==='parent_confirmed'?' <span class="badge urgent">待確認媒合</span>':''}${a.match_state==='matched'?` <span class="badge approved">媒合成功</span>${a.matched_at?' 媒合於 '+esc(dateText(a.matched_at)):''}`:''}</span></summary>
       ${a.match_state==='parent_confirmed'?`<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>家長已確認請您上課</span><span class="row" style="gap:6px;margin:0"><button class="btn sm okbtn" type="button" data-act="maccept">媒合成功</button><button class="btn ghost sm" type="button" data-act="mreject">未媒合</button></span></div>`:''}
       ${(!a.match_state||a.match_state==='rejected')&&a.request_status==='open'&&!a.teacher_closed_at&&a.application_status!=='ended'?'<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>請聯絡家長，談好後請家長按「已談好，確認上課」</span><button class="btn ghost sm" type="button" data-act="close">家長沒回應，結束這筆</button></div>':''}
       <div class="ctwrap">${body}${actOther(a)?`<div class="actcol">${actOther(a)}</div>`:''}</div>
@@ -958,6 +958,7 @@ async function renderMyApps(t,seq,opt={}){
   // 解鎖超過 3 天還沒回報聯絡結果：上方提醒，點一下直接打開那筆
   const fbDue=list.filter(fbNeed).sort((x,y)=>new Date(y.unlocked_at)-new Date(x.unlocked_at));   // 與已解鎖列表同順序：解鎖越久越下面
   const fbDueNotice=()=>fbDue.length?`<div class="notice reviewdue" role="status"><strong>📞 有 ${fbDue.length} 筆案件還沒回報聯絡結果</strong><p style="margin:4px 0">有聯絡上家長嗎？點一下案件回報，幫其他老師避開聯絡不上的家長。</p><div class="fbduelist">${fbDue.slice(0,5).map(a=>`<button type="button" class="linkbtn" data-fbgo="${Number(a.request_id)}"><strong>${esc((unlMap[a.request_id]&&unlMap[a.request_id].parent_name)||'家長')}</strong>｜${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}｜解鎖於 ${esc(dateText(a.unlocked_at))}（${Math.floor((Date.now()-new Date(a.unlocked_at))/864e5)} 天前）›</button>`).join('')}</div></div>`:'';
+  const unreach=a=>!!a.teacher_closed_at&&a.contact_feedback==='unreachable';   // 老師結束時回報「聯絡不上」
   const unlEndWhy=a=>a.teacher_closed_at?'您已結束':a.application_status==='ended'?'家長表示沒談成':a.request_status==='hidden'?'需求已被下架':a.request_status==='closed'?'家長已關閉需求':'您已結束';
   const closeCtl=a=>!a.unlocked_at||a.request_status!=='open'?''
     :a.teacher_closed_at?''
@@ -2016,7 +2017,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 14:35';
+const APP_VERSION='2026-12-18 15:17';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
