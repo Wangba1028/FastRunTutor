@@ -803,9 +803,9 @@ async function renderBoard(t,seq,opt={}){
   if(seq!==navSeq||!$('#tabBody'))return;
   if(list instanceof Error||!Array.isArray(list)){$('#tabBody').innerHTML=errorHTML(list);return;}
   $('#tabBody').innerHTML=`<p class="note">這裡是家長公開的課程需求。您看不到家長的電話、Email 或 LINE；被家長選擇後，才能在「我的接單」解鎖取得聯絡資料。按「我要接單」只是向家長表達意願，家長會在自己的頁面看到您的公開履歷。</p>
+    <p class="note" id="quotaLine" role="status" style="margin:8px 0 8px"></p>
     <form class="card form boardfilter" id="boardFilter" aria-label="篩選需求" novalidate>
       <label>學生年級<select name="level">${opts(CONFIG.levels,'不限')}</select></label><label>科目<select name="subject">${subjOpts('','不限')}</select></label><label>上課地區<select name="district">${opts(DISTRICTS,'不限')}</select></label></form>
-    <p class="note" id="quotaLine" role="status" style="margin:12px 0 0"></p>
     <div id="boardNotice" role="alert"></div><p id="boardCount" role="status" aria-live="polite" style="margin:12px 0 4px"></p><div id="boardList"></div>`;
   const draw=()=>{
     const f=$('#boardFilter'),g=n=>f.elements[n].value;
@@ -2066,7 +2066,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 20:52';
+const APP_VERSION='2026-12-18 20:59';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
