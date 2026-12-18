@@ -1657,7 +1657,7 @@ async function loadMyRequests(seq){
       loadMyRequests(navSeq);return;
     }
     if(b.dataset.act==='restart'){
-      const rv=await askPreReview(b.dataset.tname||'',{title:'沒談好，重選老師',ok:'送出評價並重選老師',text:`確定和「${b.dataset.tname||''}」沒談好，要重新選老師嗎？\n\n• 這筆需求會回到第 1 步「請選擇老師」，空出來的名額可以讓其他老師表達意願\n• 這位老師已經取得的聯絡資料無法收回`});if(!rv)return;   // 重選老師前也必須先評價這位老師
+      const rv=await askPreReview(b.dataset.tname||'',{title:'沒談好，重選老師',ok:'送出評價並重選老師',q:`確定和「${b.dataset.tname||''}」沒談好，要重新選老師嗎？`,bullets:['這筆需求會回到第 1 步「請選擇老師」，空出來的名額可以讓其他老師表達意願','這位老師已經取得的聯絡資料無法收回']});if(!rv)return;   // 重選老師前也必須先評價這位老師
       b.disabled=true;
       try{await Store.restartSelection(id,rv);lastReqMsg={id,html:'<p class="ok">已回到「請選擇老師」，請從表達意願的老師中重新選擇。</p>'};}
       catch(e){lastReqMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
@@ -1846,18 +1846,19 @@ function askChoice(text,{title='請確認',choices=[],cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();
   });
 }
+// 評價視窗共用的開頭：問句＋灰色重點列點（三個視窗排版一致）
+const dlgHead=(q,bul)=>`<p class="dq">${esc(q)}</p>${bul.length?`<ul class="dbul">${bul.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}`;
 // 家長按「已談好，確認上課」：必須先給老師上課前評價（三項星等全部自己點過才能送出，評語選填）
 function askPreReview(tname,opt={}){
   const KEYS=['聯絡態度','回覆速度','說明清楚'];
   return new Promise(res=>{
     const d=document.createElement('dialog');d.className='cfm prerev';
-    d.innerHTML=`<h2>${esc(opt.title||'已談好，確認上課')}</h2><p class="cfm-text"></p>
+    d.innerHTML=`<h2>${esc(opt.title||'已談好，確認上課')}</h2>${dlgHead(opt.q||`已和「${tname}」談好，確認要上課嗎？`,opt.bullets||['老師按「媒合成功」後就完成媒合，這筆需求會自動關閉'])}
       <p class="prerev-hd">請評價這次聯絡的感受 <span class="req">*每項必填</span></p>
       ${KEYS.map((k,i)=>`<div class="prerev-row" data-i="${i}"><span>${k}</span><span class="stars" role="radiogroup" aria-label="${k}">${[1,2,3,4,5].map(n=>`<button type="button" class="star" data-n="${n}" role="radio" aria-checked="false" aria-label="${n} 星">★</button>`).join('')}</span></div><p class="prerev-err" hidden>請點選${k}的星等</p>`).join('')}
       <textarea class="prerev-note" maxlength="500" rows="2" placeholder="想對老師說的話（選填）"></textarea>
       
       <div class="cfm-btns"><button type="button" class="btn ghost" data-a="cancel">取消</button><button type="button" class="btn cta" data-a="ok">${esc(opt.ok||'送出評價並確認')}</button></div>`;
-    $('.cfm-text',d).textContent=opt.text||`已和「${tname}」談好，確認要上課嗎？\n• 老師按「媒合成功」後就完成媒合，這筆需求會自動關閉`;
     const sc=[0,0,0];
     const paint=i=>{const row=$(`.prerev-row[data-i="${i}"]`,d);$$('.star',row).forEach(b=>{const on=Number(b.dataset.n)<=sc[i];b.classList.toggle('on',on);b.setAttribute('aria-checked',String(Number(b.dataset.n)===sc[i]));});};
     const done=v=>{d.close();d.remove();res(v);};
@@ -1881,7 +1882,7 @@ function askCloseFeedback(){
   const KEYS=['找老師容易嗎','操作好用嗎','整體滿意度'];
   return new Promise(res=>{
     const d=document.createElement('dialog');d.className='cfm prerev';
-    d.innerHTML=`<h2>關閉需求</h2><p class="cfm-text">關閉後，老師就不會再看到這筆需求，也無法重新開啟。</p>
+    d.innerHTML=`<h2>關閉需求</h2>${dlgHead('確定要結束這筆家教需求嗎？',['老師就不會再看到這筆需求，也無法重新開啟'])}
       <p class="prerev-hd">關閉原因 <span class="req">*必選</span></p>
       <div class="closereasons">${REASONS.map(([v,t])=>`<label class="closeopt"><input type="radio" name="closeReason" value="${v}"> ${t}</label>`).join('')}</div>
       <p class="prerev-err reasonerr" hidden>請選擇關閉原因</p>
@@ -1919,7 +1920,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 08:50';
+const APP_VERSION='2026-12-18 08:53';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

@@ -486,3 +486,10 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .closeopt input{width:auto!important;flex:none;margin:0;min-height:0;height:auto}
 .cfm h2:focus{outline:none}
 .selbanner.st-info{padding:12px 16px;border-radius:12px;font-weight:700}
+/* 三個評價視窗統一排版 */
+.prerev h2{margin:0 0 10px}
+.prerev .dq{margin:0 0 4px;font-size:1rem}
+.prerev .dbul{margin:0;padding-left:1.2em;color:var(--muted,#555);font-size:.9rem;line-height:1.6}
+.prerev .dbul li{margin:0}
+.prerev .prerev-hd{margin:14px 0 6px}
+.prerev .cfm-btns .btn.ghost{flex:none;white-space:nowrap}
