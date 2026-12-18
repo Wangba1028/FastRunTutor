@@ -1657,7 +1657,7 @@ async function loadMyRequests(seq){
       loadMyRequests(navSeq);return;
     }
     if(b.dataset.act==='restart'){
-      const rv=await askPreReview(b.dataset.tname||'',{title:'沒談好，重選老師',ok:'送出評價並重選',text:`確定和「${b.dataset.tname||''}」沒談好，要重新選老師嗎？\n\n• 這筆需求會回到第 1 步「請選擇老師」，空出來的名額可以讓其他老師表達意願\n• 這位老師已經取得的聯絡資料無法收回`});if(!rv)return;   // 重選老師前也必須先評價這位老師
+      const rv=await askPreReview(b.dataset.tname||'',{title:'沒談好，重選老師',ok:'送出評價並重選老師',text:`確定和「${b.dataset.tname||''}」沒談好，要重新選老師嗎？\n\n• 這筆需求會回到第 1 步「請選擇老師」，空出來的名額可以讓其他老師表達意願\n• 這位老師已經取得的聯絡資料無法收回`});if(!rv)return;   // 重選老師前也必須先評價這位老師
       b.disabled=true;
       try{await Store.restartSelection(id,rv);lastReqMsg={id,html:'<p class="ok">已回到「請選擇老師」，請從表達意願的老師中重新選擇。</p>'};}
       catch(e){lastReqMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
@@ -1919,7 +1919,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 08:47';
+const APP_VERSION='2026-12-18 08:48';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
