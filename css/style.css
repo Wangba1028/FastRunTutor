@@ -545,3 +545,5 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 /* 老師「已解鎖」列：聯絡資料＋公開需求改灰底 */
 .unlrow .contactbox,.unlrow .pubbox{background:#F3F4F6;border-color:#D1D5DB}
 .unlrow .pubnote{border-top-color:#D1D5DB}
+.pubtxt{white-space:pre-wrap;overflow-wrap:anywhere}
+.unlrow:not(.admrow):not(.reqrow)[open]{background:#F3F4F6}
