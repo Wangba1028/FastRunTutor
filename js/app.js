@@ -1540,7 +1540,7 @@ const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hid
 // 家長流程圖：done＝已完成到第幾步（已完成的步驟顯示綠色 ✓）
 function flowHTML(done){
   const st=[['您發布需求','登入 Google，免費發布'],['老師表達意願','老師只看得到需求摘要'],['您選一位老師','到「我的發布」看履歷'],['老師聯絡您','老師同意後取得聯絡資料']];
-  return `<ol class="flow4" aria-label="家長使用流程">${st.map(([b,sm],k)=>`<li${k<done?' class="done"':''}><span class="fno">${k<done?'✓':k+1}</span><b>${b}</b><small>${sm}</small></li>`).join('')}</ol>`;
+  return `<ol class="flow4" aria-label="家長使用流程">${st.map(([b,sm],k)=>`<li${k<done?' class="done"':''}><span class="fno">${k<done?'✓':'ABCD'[k]}</span><b>${b}</b><small>${sm}</small></li>`).join('')}</ol>`;
 }
 async function renderRequest(seq,arg){
   if(arg===undefined)arg=location.hash.replace(/^#/,'').split('?')[0].split('/')[1];   // 登入狀態更新時重畫：沿用網址上的分頁，不要跳回「我的發布」
@@ -1548,7 +1548,7 @@ async function renderRequest(seq,arg){
   const v=$('#requestView');if(!v)return;
   // 流程圖（A 版）：四步驟橫排，手機兩排兩格
   const intro=`<h2>發布新需求</h2>${flowHTML(0)}
-    <p class="flowpriv">🔒 您的姓名、電話、Email、LINE 只有第 3 步選中的老師看得到，取得後無法收回</p>
+    <p class="flowpriv">🔒 您的姓名、電話、Email、LINE 只有步驟 C 選中的老師看得到，取得後無法收回</p>
     <p class="note" style="margin:6px 0 14px">平台不保證媒合、不安排上課、不代收學費。</p>`;
   if(!DB){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div class="notice" role="alert">目前無法連線到資料庫，暫時無法發布需求。</div>';return;}
   v.innerHTML=loadingHTML;
@@ -1987,7 +1987,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 11:01';
+const APP_VERSION='2026-12-18 11:03';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
