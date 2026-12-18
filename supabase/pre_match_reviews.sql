@@ -1,0 +1,3 @@
+-- 上課前評價（家長按「已談好，確認上課」時必填）；已透過 migration pre_match_reviews_parent 套用
+-- 表 pre_match_reviews(request_id, teacher_id, direction p2t/t2p, s1..s3, comment, status)
+-- parent_confirm_match(p_request_id, p_s1, p_s2, p_s3, p_comment) 先寫入評價再確認

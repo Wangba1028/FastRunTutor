@@ -127,6 +127,7 @@ function friendlyWriteError(e){
   if(/ERR_FEE_INVALID/.test(m))return '費用必須是 0 到 10000 之間的整數。';
   if(/ERR_FORBIDDEN/.test(m))return '只有管理員可以執行這個操作。';
   if(/ERR_NOT_UNLOCKED/.test(m))return '老師還沒解鎖您的聯絡資料，無法確認媒合。';
+  if(/ERR_REVIEW/.test(m))return '請先完成三項評分再確認。';
   if(/ERR_UNLOCKED/.test(m))return '您已經解鎖這筆需求，不能取消接單。';
   if(/ERR_PHONE/.test(m))return '請填寫可以聯絡到您的手機號碼（09 開頭共 10 碼）。';
   if(/ERR_NAME/.test(m))return '請填寫真實姓名或稱呼，例如：王媽媽、陳先生。';
@@ -330,7 +331,7 @@ const Store={
   // 我發布的需求（只有摘要；RLS 只讓本人讀到自己的）
   async listMyMatches(){
     const {data,error}=await DB.from('request_matches').select('*');if(error)throw error;return data||[];},
-  async parentConfirmMatch(id){const {error}=await DB.rpc('parent_confirm_match',{p_request_id:Number(id)});if(error)throw error;},
+  async parentConfirmMatch(id,r){const {error}=await DB.rpc('parent_confirm_match',{p_request_id:Number(id),p_s1:r.s1,p_s2:r.s2,p_s3:r.s3,p_comment:r.comment||''});if(error)throw error;},
   async parentWithdrawMatch(id){const {error}=await DB.rpc('parent_withdraw_match',{p_request_id:Number(id)});if(error)throw error;},
   async teacherRespondMatch(id,ok){const {error}=await DB.rpc('teacher_respond_match',{p_request_id:Number(id),p_accept:!!ok});if(error)throw error;},
   async listMyRequests(){
@@ -1647,9 +1648,11 @@ async function loadMyRequests(seq){
     const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card);
     if(b.dataset.act==='pconfirm'||b.dataset.act==='pwithdraw'){
       const yes=b.dataset.act==='pconfirm';
-      if(!await askConfirm(yes?`已和「${b.dataset.tname||''}」談好，確認要上課嗎？\n\n• 老師按「媒合成功」後就完成媒合，這筆需求會自動關閉\n• 老師確認前，您可以撤回`:'確定要撤回確認嗎？老師將無法按「媒合成功」。',{title:yes?'已談好，確認上課':'撤回確認',ok:yes?'確定':'撤回'}))return;
+      let rv=null;
+      if(yes){rv=await askPreReview(b.dataset.tname||'');if(!rv)return;}   // 確認上課前必須先評價老師（上課前評價）
+      else if(!await askConfirm('確定要撤回確認嗎？老師將無法按「媒合成功」。',{title:'撤回確認',ok:'撤回'}))return;
       b.disabled=true;
-      try{await (yes?Store.parentConfirmMatch(id):Store.parentWithdrawMatch(id));lastReqMsg={id,html:`<p class="ok">${yes?'已送出，等待老師確認媒合。':'已撤回確認。'}</p>`};}
+      try{await (yes?Store.parentConfirmMatch(id,rv):Store.parentWithdrawMatch(id));lastReqMsg={id,html:`<p class="ok">${yes?'已送出，等待老師確認媒合。':'已撤回確認。'}</p>`};}
       catch(e){lastReqMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
       loadMyRequests(navSeq);return;
     }
@@ -1841,6 +1844,35 @@ function askChoice(text,{title='請確認',choices=[],cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();
   });
 }
+// 家長按「已談好，確認上課」：必須先給老師上課前評價（三項星等全部自己點過才能送出，評語選填）
+function askPreReview(tname){
+  const KEYS=['聯絡態度','回覆速度','說明清楚'];
+  return new Promise(res=>{
+    const d=document.createElement('dialog');d.className='cfm prerev';
+    d.innerHTML=`<h2>已談好，確認上課</h2><p class="cfm-text"></p>
+      <p class="prerev-hd">請評價這次聯絡的感受 <span class="req">*每項必填</span></p>
+      ${KEYS.map((k,i)=>`<div class="prerev-row" data-i="${i}"><span>${k}</span><span class="stars" role="radiogroup" aria-label="${k}">${[1,2,3,4,5].map(n=>`<button type="button" class="star" data-n="${n}" role="radio" aria-checked="false" aria-label="${n} 星">★</button>`).join('')}</span></div><p class="prerev-err" hidden>請點選${k}的星等</p>`).join('')}
+      <textarea class="prerev-note" maxlength="500" rows="2" placeholder="想對老師說的話（選填）"></textarea>
+      <p class="note" style="margin:4px 0 0">上課一段時間後，還可以再補充上課評價。</p>
+      <div class="cfm-btns"><button type="button" class="btn ghost" data-a="cancel">取消</button><button type="button" class="btn cta" data-a="ok">送出評價並確認</button></div>`;
+    $('.cfm-text',d).textContent=`已和「${tname}」談好，確認要上課嗎？\n• 老師按「媒合成功」後就完成媒合，這筆需求會自動關閉\n• 老師確認前，您可以撤回`;
+    const sc=[0,0,0];
+    const paint=i=>{const row=$(`.prerev-row[data-i="${i}"]`,d);$$('.star',row).forEach(b=>{const on=Number(b.dataset.n)<=sc[i];b.classList.toggle('on',on);b.setAttribute('aria-checked',String(Number(b.dataset.n)===sc[i]));});};
+    const done=v=>{d.close();d.remove();res(v);};
+    d.addEventListener('cancel',e=>{e.preventDefault();done(null);});
+    d.addEventListener('click',e=>{
+      if(e.target===d)return done(null);
+      const st=e.target.closest('.star');
+      if(st){const row=st.closest('.prerev-row'),i=Number(row.dataset.i);sc[i]=Number(st.dataset.n);paint(i);row.nextElementSibling.hidden=true;return;}
+      const b=e.target.closest('button[data-a]');if(!b)return;
+      if(b.dataset.a==='cancel')return done(null);
+      let bad=false;sc.forEach((v,i)=>{const err=$(`.prerev-row[data-i="${i}"]`,d).nextElementSibling;err.hidden=!!v;if(!v)bad=true;});
+      if(bad)return;
+      done({s1:sc[0],s2:sc[1],s3:sc[2],comment:$('.prerev-note',d).value.trim()});
+    });
+    document.body.appendChild(d);d.showModal();const h=$('h2',d);h.tabIndex=-1;h.focus();
+  });
+}
 function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
   return new Promise(res=>{
     const d=document.createElement('dialog');d.className='cfm';
@@ -1852,7 +1884,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 08:14';
+const APP_VERSION='2026-12-18 08:28';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

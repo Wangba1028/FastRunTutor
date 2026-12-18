@@ -467,3 +467,13 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .todoright{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .unlrow .unlmain{white-space:normal;overflow:visible;text-overflow:clip}
 @media(max-width:600px){.unlrow>summary>.feeinline,.todoright .feeinline{font-size:.9rem}}
+/* 上課前評價視窗 */
+.prerev .cfm-text{white-space:pre-line}
+.prerev-hd{margin:10px 0 4px;font-weight:700}.prerev-hd .req{color:#B91C1C;font-size:.8rem;font-weight:500}
+.prerev-row{display:flex;justify-content:space-between;align-items:center;padding:3px 0}
+.prerev .stars{display:flex;gap:2px}
+.prerev .star{border:0;background:none;font-size:1.6rem;line-height:1;color:#CBD5E1;cursor:pointer;padding:2px}
+.prerev .star.on{color:#F59E0B}
+.prerev-err{color:#B91C1C;font-size:.8rem;margin:0 0 4px;text-align:right}
+.prerev-note{width:100%;margin-top:8px;box-sizing:border-box}
+.prerev-note{min-height:56px!important;height:56px}
