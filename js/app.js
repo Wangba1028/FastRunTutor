@@ -1590,7 +1590,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
     return `<li class="card tcx appcard${isSel?' picked':''}" style="--h:${(tid*47)%360}">${avatarTag(a,'tcxphoto')}<span class="tcxshade" aria-hidden="true"></span>
       <span class="tcxchip tcxrate">${n?`<b>★ ${Number(a.rating).toFixed(1)}</b><small>${n} 則評價</small>`:'<small>尚無評價</small>'}</span>
       <span class="tcxname">${tags?`<span class="apptags">${tags}</span>`:''}<a class="appname" href="#teacher/${tid}">${esc(a.name)} ›</a><small>${esc(a.university||'')}</small></span>
-      <span class="appact">${action}${a.unlocked&&pend.has(tid)?`<a class="btn cta sm" href="#teacher/${tid}" data-goreview="1">評價</a>`:''}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></span></li>`;}).join('')}</ul>`;
+      <span class="appact">${action}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></span></li>`;}).join('')}</ul>`;
 }
 let lastReqMsg=null;const reqOpen=new Set();   // 記住哪幾筆需求是展開的
 async function loadMyRequests(seq){
@@ -1852,7 +1852,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-17 22:33';
+const APP_VERSION='2026-12-18 08:14';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
