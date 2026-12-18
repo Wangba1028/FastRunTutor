@@ -542,3 +542,6 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 /* 家長信用標籤：統一灰底 */
 .credtags .cred,.credtags .cred.good,.credtags .cred.bad,.credtags .cred.star{background:#EEF2F7;color:#475569;border-color:transparent}
 .credtags .cred{font-weight:500}
+/* 老師「已解鎖」列：聯絡資料＋公開需求改灰底 */
+.unlrow .contactbox,.unlrow .pubbox{background:#F3F4F6;border-color:#D1D5DB}
+.unlrow .pubnote{border-top-color:#D1D5DB}
