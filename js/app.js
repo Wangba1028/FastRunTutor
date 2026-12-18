@@ -1542,6 +1542,8 @@ async function renderRequest(seq,arg){
 const avatarHTML=a=>avatarTag(a);
 const ratingText=a=>Number(a.review_count)>0?`★ ${Number(a.rating).toFixed(1)}（${Number(a.review_count)} 則評價）`:'尚無評價';
 const expText=a=>{const x=String(a.exp||'').trim();return x?(x.length>80?x.slice(0,80)+'…':x):'未填寫';};
+// 家長端「待評價」提醒暫時關閉（評價入口還沒放回）；放回時改成 true
+const SHOW_PARENT_REVIEW_DUE=false;
 // 待評價提醒：解鎖滿 7 天還沒評價的才提醒（parent 連到老師頁，teacher 連到我的接單）
 function pendingReviewNotice(list){
   const due=list.filter(x=>x.due);if(!due.length)return '';
@@ -1587,7 +1589,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
     }
     // 全版照片卡片（跟「找老師」一樣）：右上評價、右中學校、左下姓名與狀態、右下按鈕
     const n=Number(a.review_count)||0;
-    const tags=[a.source==='parent_invite'?'<span class="apptag inv">您邀請的</span>':'',isSel?'<span class="apptag sel">已選擇</span>':'',a.unlocked?'<span class="apptag ok">已取得聯絡資料</span>':'',a.unlocked&&pend.has(tid)?'<span class="apptag pend">待評價</span>':''].join('');
+    const tags=[a.source==='parent_invite'?'<span class="apptag inv">您邀請的</span>':'',isSel?'<span class="apptag sel">已選擇</span>':'',a.unlocked?'<span class="apptag ok">已取得聯絡資料</span>':'',SHOW_PARENT_REVIEW_DUE&&a.unlocked&&pend.has(tid)?'<span class="apptag pend">待評價</span>':''].join('');
     return `<li class="card tcx appcard${isSel?' picked':''}" style="--h:${(tid*47)%360}">${avatarTag(a,'tcxphoto')}<span class="tcxshade" aria-hidden="true"></span>
       <span class="tcxchip tcxrate">${n?`<b>★ ${Number(a.rating).toFixed(1)}</b><small>${n} 則評價</small>`:'<small>尚無評價</small>'}</span>
       <span class="tcxname">${tags?`<span class="apptags">${tags}</span>`:''}<a class="appname" href="#teacher/${tid}">${esc(a.name)} ›</a><small>${esc(a.university||'')}</small></span>
@@ -1628,7 +1630,7 @@ async function loadMyRequests(seq){
   const SHOW_STEP_NO=true;   // 測試用：狀態標籤前顯示流程編號 1~5，正式上線前改成 false
   list.forEach(r=>{r._st=stateOf(r);});
   list.sort((a,b)=>a._st[3]-b._st[3]||String(a.case_no||'').localeCompare(String(b.case_no||'')));   // 依流程 1~5 排序，同一步驟案件編號小的在上面；已關閉／下架最後
-  $('#myRequests').innerHTML=pendingReviewNotice(pend)+(list.length?'<p class="reqlegend"><span class="reqst or">請您處理</span><span class="reqst bl">等老師回覆</span><span class="reqst gr">已媒合</span><span class="reqst gy">已結束</span></p>':'')+list.map(r=>{
+  $('#myRequests').innerHTML=(SHOW_PARENT_REVIEW_DUE?pendingReviewNotice(pend):'')+(list.length?'<p class="reqlegend"><span class="reqst or">請您處理</span><span class="reqst bl">等老師回覆</span><span class="reqst gr">已媒合</span><span class="reqst gy">已結束</span></p>':'')+list.map(r=>{
     const start=r.start_asap?'盡快開始':(r.start_date||'');
     const [cls,txt,sub]=r._st,apps=byReq[r.id]||[];
     const open=reqOpen.has(r.id)||list.length===1||(lastReqMsg&&lastReqMsg.id===r.id);
@@ -1920,7 +1922,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 09:01';
+const APP_VERSION='2026-12-18 09:02';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
@@ -1962,6 +1964,8 @@ async function updateReviewBar(){
   let due=[];
   if(DB&&Auth.user&&!['request','dashboard','admin','login'].includes(page)){try{due=(await Store.myPendingReviews()).filter(x=>x.due);}catch(e){}}
   if(my!==reviewBarSeq)return;
+  if(!due.length){if(old)old.remove();return;}
+  if(!SHOW_PARENT_REVIEW_DUE)due=due.filter(x=>x.role!=='parent');
   if(!due.length){if(old)old.remove();return;}
   const p=due.filter(x=>x.role==='parent').length,tc=due.length-p;
   const links=[p?`<a href="#request">${p} 位老師待評價</a>`:'',tc?`<a href="#dashboard/applications">${tc} 位學生待評價</a>`:''].filter(Boolean).join('｜');
