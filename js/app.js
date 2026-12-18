@@ -908,7 +908,7 @@ async function renderMyApps(t,seq,opt={}){
     if(a.application_status==='active'&&a.request_status==='open')return 'wait';   // 家長取消或改選他人時，意願仍有效，家長還能再選回來 → 仍算等待家長
     return 'done';
   };
-  const G=[['wait','等家長選'],['todo','解鎖聯絡資料'],['unl','聯絡家長'],['match','媒合成功'],['done','已結束']];   // 依流程順序；「已結束」前有分隔線
+  const G=[['wait','等家長'],['todo','解鎖資料'],['unl','聯絡家長'],['match','成功'],['done','已結束']];   // 依流程順序；「已結束」前有分隔線
   const by={todo:[],unl:[],wait:[],match:[],done:[]};list.forEach(a=>by[grp(a)].push(a));
   by.todo.sort((x,y)=>(y.source==='parent_invite')-(x.source==='parent_invite'));
   by.unl.sort((x,y)=>String(y.unlocked_at).localeCompare(String(x.unlocked_at)));   // 已解鎖：最新解鎖的在上面，解鎖越久越下面（與上方提醒一致）
@@ -2060,7 +2060,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 17:00';
+const APP_VERSION='2026-12-18 17:03';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
