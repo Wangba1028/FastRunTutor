@@ -1050,7 +1050,7 @@ async function renderMyApps(t,seq,opt={}){
         v=await askChoice(`${info}\n\n結束後會移到「已結束」，聯絡資料仍可查看；家長會被通知重新選擇老師。\n你的回饋會匿名統計，幫其他老師避開聯絡不上的家長。`,{title:'結束這筆？有聯絡上家長嗎？',choices:[{value:'ok',label:'👍 有聯絡上',cls:'cta'},{value:'unreachable',label:'👎 聯絡不上'}]});
         if(!v)return;
         if(v==='unreachable')break;
-        rv=await askPreReview(pname,{title:'評價這位家長',q:`和${pname}家長聯絡的感受如何？`,bullets:['評價只有平台看得到，家長和其他老師看不到'],hd:'請評價這位家長',keys:T2P_KEYS,ph:'想補充的話（選填）',ok:'送出評價並結束'});
+        rv=await askPreReview(pname,{title:'評價這位家長',q:`和${pname}家長聯絡的感受如何？`,bullets:[],hd:'請評價這位家長',keys:T2P_KEYS,ph:'想補充的話（選填）',ok:'送出評價並結束'});
         if(!rv)return;break;   // 按「取消」就不結束
       }
       b.disabled=true;
@@ -2026,7 +2026,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 16:04';
+const APP_VERSION='2026-12-18 16:06';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
