@@ -527,3 +527,4 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .reqwarn{background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;border-radius:999px;padding:1px 8px;font-size:.75rem;font-weight:600;white-space:nowrap}
 .yelnote{background:#FEF3C7;border:1px solid #FCD34D;color:#92400E;border-radius:8px;padding:7px 10px;margin:6px 0 0;font-size:.85rem}
 .badge.unreach{background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5}
+.cred.star{background:#FFF7ED;color:#9A4A06}
