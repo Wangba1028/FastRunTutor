@@ -792,12 +792,14 @@ function credHTML(r){
   if(!ok&&!bad&&!rn&&!cn)tags.push('<span class="cred">尚無老師回饋</span>');
   return `<span class="credtags" aria-label="家長信用">${tags.join('')}</span>`;
 }
-async function renderBoard(t,seq){
+let boardCache=null;   // 「找學生」清單快取：流程按鈕切換時不用重新讀取
+async function renderBoard(t,seq,opt={}){
   const box=$('#tabBody');if(!box)return;
   if(t.status!=='approved'){box.innerHTML=`<div class="notice">只有通過審核的老師可以瀏覽並接單公開課程需求。您目前的審核狀態是「${esc(TSTATUS[t.status]||t.status)}」。</div>`;return;}
-  box.innerHTML=loadingHTML;
   const fetchList=async()=>{try{return await Store.listOpenRequests();}catch(e){return e;}};
-  let list=await fetchList();
+  let list;
+  if(opt.cached&&boardCache)list=boardCache;
+  else{box.innerHTML=loadingHTML;list=await fetchList();if(Array.isArray(list))boardCache=list;}
   if(seq!==navSeq||!$('#tabBody'))return;
   if(list instanceof Error||!Array.isArray(list)){$('#tabBody').innerHTML=errorHTML(list);return;}
   $('#tabBody').innerHTML=`<p class="note">這裡是家長公開的課程需求。您看不到家長的電話、Email 或 LINE；被家長選擇後，才能在「我的接單」解鎖取得聯絡資料。按「我要接單」只是向家長表達意願，家長會在自己的頁面看到您的公開履歷。</p>
@@ -839,7 +841,8 @@ async function renderBoard(t,seq){
         if(/ERR_CLOSED|ERR_NOT_FOUND|ERR_FULL/.test((e&&e.message)||'')){const nl=await fetchList();if(Array.isArray(nl)&&$('#boardList')){list=nl;draw();$('#boardNotice').innerHTML=`<p class="err">${esc(friendlyWriteError(e))}（清單已更新）</p>`;}}return;}
       const nl=await fetchList();
       if(seq!==navSeq||!$('#boardList'))return;
-      if(Array.isArray(nl))list=nl;
+      if(Array.isArray(nl)){list=nl;boardCache=nl;}
+      if($('#stepTabs'))renderMyApps(t,seq,{stepsOnly:true});   // 接單／取消後更新上方流程的數字與快取
       draw();
       let left='';if(apply){try{const q=await Store.myApplyQuota();showQuota(q);left=`本週剩餘 ${q.remaining} 次。`;}catch(e){}}
       const okMsg=`<p class="ok">${apply?'已向家長表達接單意願，可以到「我的接單」查看進度。'+left:'已取消接單（本週次數不退還）。'}</p>`;
@@ -991,7 +994,7 @@ async function renderMyApps(t,seq,opt={}){
   const onBoard=!!opt.stepsOnly;
   const stepEl=$('#stepTabs');
   if(stepEl)stepEl.innerHTML=`<div class="tabs subtabs flowtabs" role="tablist"><button type="button" role="tab" data-atab="board" class="${onBoard?'active':''}" aria-selected="${onBoard}">找學生<span class="count soft" id="boardTabCount" hidden></span></button><span class="flowar" aria-hidden="true">→</span>${G.map(([k,n],i)=>`${i&&k!=='done'?'<span class="flowar" aria-hidden="true">→</span>':''}<button type="button" role="tab" data-atab="${k}" class="${!onBoard&&k===appTab?'active':''}"${k==='done'?' data-sep="1"':''} aria-selected="${!onBoard&&k===appTab}">${n}${by[k].length?`<span class="count"${k==='todo'?'':' style="background:#94a3b8"'}>${by[k].length}</span>`:''}</button>`).join('')}</div>`;
-  if(stepEl)$$('[data-atab]',stepEl).forEach(b=>{b.onclick=()=>{const k=b.dataset.atab;if(k==='board'){if(!onBoard)location.hash='#dashboard/requests';return;}appTab=k;if(onBoard){appTabKeep=true;location.hash='#dashboard/applications';return;}renderMyApps(t,navSeq,{cached:true});};});
+  if(stepEl)$$('[data-atab]',stepEl).forEach(b=>{b.onclick=()=>{const k=b.dataset.atab;if(k==='board'){if(onBoard)return;history.replaceState(null,'','#dashboard/requests');renderMyApps(t,navSeq,{cached:true,stepsOnly:true});renderBoard(t,navSeq,{cached:true});return;}appTab=k;if(onBoard)history.replaceState(null,'','#dashboard/applications');renderMyApps(t,navSeq,{cached:true});};});
   if(boardN!==null)setBoardCount(boardN);
   if(onBoard)return;
   $('#tabBody').innerHTML=`    ${pendingReviewNotice(pend||[])}${fbDueNotice()}<p class="note">${hint[appTab]}</p>${cur.length?cur.map(appTab==='unl'||appTab==='match'?unlRow:appTab==='todo'?todoCard:a=>appTab==='done'?(a.unlocked_at?unlRow(a):smallRow(a)):smallRow(a)).join(''):`<p class="note">${empty[appTab]}</p>`}`;
@@ -1501,7 +1504,7 @@ async function renderDashboard(seq){
   if(t.status==='approved'){try{myApps=await Store.listMyApplications();selN=myApps.filter(a=>a.selection_state==='selected'&&!a.unlocked_at).length;}catch(e){}}
   if(seq!==navSeq)return;
   const tabsHTML=`<nav class="tabs" aria-label="老師管理選單">${[['applications','我的接單','#dashboard/applications'],['profile','我的履歷','#dashboard/profile']].map(x=>`<a href="${x[2]}" class="${tab===x[0]||(tab==='requests'&&x[0]==='applications')?'active':''}"${x[0]==='profile'?' data-sep="1"':''}${tab===x[0]?' aria-current="page"':''}>${x[1]}${x[0]==='applications'&&selN?`<span class="count" aria-label="${selN} 筆案件被家長選擇">${selN}</span>`:''}</a>`).join('')}</nav>`;
-  if(t.status==='approved')Store.listOpenRequests().then(l=>{if(seq===navSeq)setBoardCount(l.filter(r=>!r.applied).length);}).catch(()=>{});   // 「找學生」分頁上的數字＝目前可接的需求數
+  if(t.status==='approved')Store.listOpenRequests().then(l=>{boardCache=l;if(seq===navSeq)setBoardCount(l.filter(r=>!r.applied).length);}).catch(()=>{});   // 「找學生」分頁上的數字＝目前可接的需求數
   // 「找學生」併入「我的接單」流程的第一步：找學生 → 等家長選 → 解鎖聯絡資料 → 聯絡家長 → 媒合成功 ｜ 已結束
   if(tab==='requests'){v.innerHTML=tabsHTML+'<h2>我的接單</h2><div id="stepTabs"></div><div id="tabBody"></div>';renderMyApps(t,seq,{list:myApps||undefined,stepsOnly:true});renderBoard(t,seq);return;}
   if(tab==='applications'){v.innerHTML=tabsHTML+'<h2>我的接單</h2><div id="stepTabs"></div><div id="tabBody"></div>';renderMyApps(t,seq,{list:myApps||undefined,fresh:!appTabKeep});appTabKeep=false;return;}
@@ -2060,7 +2063,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 17:03';
+const APP_VERSION='2026-12-18 20:35';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
