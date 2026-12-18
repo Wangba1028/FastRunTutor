@@ -541,3 +541,4 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .h2hint{font-size:.8rem;font-weight:400;color:#94A3B8;margin-left:6px}
 /* 家長信用標籤：統一灰底 */
 .credtags .cred,.credtags .cred.good,.credtags .cred.bad,.credtags .cred.star{background:#EEF2F7;color:#475569;border-color:transparent}
+.credtags .cred{font-weight:500}
