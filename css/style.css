@@ -538,3 +538,4 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .subtabs.flowtabs .flowar{font-size:.8rem;margin:0 -1px}
 .subtabs.flowtabs button[data-sep]{margin-left:10px}
 .subtabs.flowtabs button[data-sep]::before{left:-7px}
+.h2hint{font-size:.8rem;font-weight:400;color:#94A3B8;margin-left:6px}

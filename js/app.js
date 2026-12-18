@@ -1509,8 +1509,8 @@ async function renderDashboard(seq){
   const tabsHTML=`<nav class="tabs" aria-label="老師管理選單">${[['applications','我的接單','#dashboard/applications'],['profile','我的履歷','#dashboard/profile']].map(x=>`<a href="${x[2]}" class="${tab===x[0]||(tab==='requests'&&x[0]==='applications')?'active':''}"${x[0]==='profile'?' data-sep="1"':''}${tab===x[0]?' aria-current="page"':''}>${x[1]}${x[0]==='applications'&&selN?`<span class="count" aria-label="${selN} 筆案件被家長選擇">${selN}</span>`:''}</a>`).join('')}</nav>`;
   if(t.status==='approved')Store.listOpenRequests().then(l=>{boardCache=l;if(seq===navSeq)setBoardCount(l.filter(r=>!r.applied).length);}).catch(()=>{});   // 「找學生」分頁上的數字＝目前可接的需求數
   // 「找學生」併入「我的接單」流程的第一步：找學生 → 等家長選 → 解鎖聯絡資料 → 聯絡家長 → 媒合成功 ｜ 已結束
-  if(tab==='requests'){v.innerHTML=tabsHTML+'<h2>我的接單</h2><div id="stepTabs"></div><div id="tabBody"></div>';renderMyApps(t,seq,{list:myApps||undefined,stepsOnly:true});renderBoard(t,seq);return;}
-  if(tab==='applications'){v.innerHTML=tabsHTML+'<h2>我的接單</h2><div id="stepTabs"></div><div id="tabBody"></div>';renderMyApps(t,seq,{list:myApps||undefined,fresh:!appTabKeep});appTabKeep=false;return;}
+  if(tab==='requests'){v.innerHTML=tabsHTML+'<h2>我的接單 <small class="h2hint">點下方按鈕切換各步驟</small></h2><div id="stepTabs"></div><div id="tabBody"></div>';renderMyApps(t,seq,{list:myApps||undefined,stepsOnly:true});renderBoard(t,seq);return;}
+  if(tab==='applications'){v.innerHTML=tabsHTML+'<h2>我的接單 <small class="h2hint">點下方按鈕切換各步驟</small></h2><div id="stepTabs"></div><div id="tabBody"></div>';renderMyApps(t,seq,{list:myApps||undefined,fresh:!appTabKeep});appTabKeep=false;return;}
   const ST={
     pending:['審核中','pending','您的履歷正在等待平台審核。審核通過後才會出現在家長的搜尋結果。'],
     approved:['已通過','approved',t.searchable?'您的履歷已公開，家長可以在搜尋中找到您。':'您的履歷已通過審核，目前設定為不公開，家長在「找老師」搜尋不到您。'],
@@ -2066,7 +2066,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 20:38';
+const APP_VERSION='2026-12-18 20:42';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
