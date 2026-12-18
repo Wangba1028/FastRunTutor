@@ -858,7 +858,7 @@ async function renderBoard(t,seq,opt={}){
 let lastAppMsg=null,appTab=null,boardShowApplied=false,appTabKeep=false;   // appTabKeep：從流程按鈕切換時保留選的分頁
 const timeText=v=>{try{return new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});}catch(e){return String(v||'').slice(0,16);}};
 const ntd=n=>'NT$'+Number(n);
-let appCache=null;  // 我的接單資料快取：切換小分頁時不重新讀資料庫
+let appCache=null,myAppsFoldOpen=false;  // 我的接單資料快取：切換小分頁時不重新讀資料庫
 async function renderMyApps(t,seq,opt={}){
   const box=$('#tabBody');if(!box)return;
   let list,fee=null,unl=[],unlErr=false,pend=[],myCls=[];
@@ -992,14 +992,16 @@ async function renderMyApps(t,seq,opt={}){
       <div class="rmsg" role="status"></div></details>`;};
   const hint={match:'家長和您都確認媒合的案件。聯絡資料仍可查看，也可以評價學生。',todo:'家長已選擇您，按「解鎖」取得家長聯絡資料。',unl:'點一下案件即可看到家長聯絡資料；電話、LINE、Email 可直接點開聯絡。',wait:'您已表達接單意願，正在等家長選擇。點一下案件可看詳細內容或取消接單。',done:'結束的案件都在這裡。下一個學生正在「找學生」等您！'};
   const empty={match:'目前還沒有媒合成功的案件。',todo:'目前沒有要解鎖聯絡資料的案件。',unl:'您還沒有解鎖過案件。',wait:'目前沒有等待中的案件。',done:'目前沒有已結束的案件。'};
-  const cur=by[appTab];
-  const onBoard=!!opt.stepsOnly;
-  const stepEl=$('#stepTabs');
-  if(stepEl)stepEl.innerHTML=`<div class="tabs subtabs flowtabs" role="tablist">${G.map(([k,n],i)=>`${i&&k!=='done'?'<span class="flowar" aria-hidden="true">→</span>':''}<button type="button" role="tab" data-atab="${k}" class="${!onBoard&&k===appTab?'active':''}"${k==='done'?' data-sep="1"':''} aria-selected="${!onBoard&&k===appTab}">${n}${by[k].length?`<span class="count"${k==='todo'?'':' style="background:#94a3b8"'}>${by[k].length}</span>`:''}</button>`).join('')}</div>`;
-  if(stepEl)$$('[data-atab]',stepEl).forEach(b=>{b.onclick=()=>{const k=b.dataset.atab;if(k==='board'){if(onBoard)return;history.replaceState(null,'','#dashboard/requests');renderMyApps(t,navSeq,{cached:true,stepsOnly:true});renderBoard(t,navSeq,{cached:true});return;}appTab=k;if(onBoard)history.replaceState(null,'','#dashboard/applications');renderMyApps(t,navSeq,{cached:true});};});
+  // 版本 4：不分步驟按鈕，全部放同一個清單（跟家長「我的發布」一樣）。依步驟排序，同步驟案件編號小的在上；已結束收在最下面
+  const rank=a=>{const g=grp(a);if(g==='todo')return 1;if(g==='unl')return a.match_state==='parent_confirmed'?3:2;if(g==='match')return clsMap[a.request_id]?6:4;if(g==='wait')return 5;return 9;};
+  const ordered=list.slice().sort((x,y)=>rank(x)-rank(y)||String(x.case_no||'').localeCompare(String(y.case_no||''))||Number(x.request_id)-Number(y.request_id));
+  const rowOf=a=>{const g=grp(a);appTab=g;return g==='todo'?todoCard(a):g==='unl'||g==='match'?unlRow(a):g==='done'&&a.unlocked_at?unlRow(a):smallRow(a);};
+  const act=ordered.filter(a=>rank(a)<9),ended=ordered.filter(a=>rank(a)>=9);
+  const foldOpen=myAppsFoldOpen||(lastAppMsg&&ended.some(a=>Number(a.request_id)===Number(lastAppMsg.id)));
   if(boardN!==null)setBoardCount(boardN);
-  if(onBoard)return;
-  $('#tabBody').innerHTML=`    ${pendingReviewNotice(pend||[])}${fbDueNotice()}<p class="note">${hint[appTab]}</p>${cur.length?cur.map(appTab==='unl'||appTab==='match'?unlRow:appTab==='todo'?todoCard:a=>appTab==='done'?(a.unlocked_at?unlRow(a):smallRow(a)):smallRow(a)).join(''):`<p class="note">${empty[appTab]}</p>`}`;
+  if(opt.stepsOnly)return;
+  $('#tabBody').innerHTML=`${pendingReviewNotice(pend||[])}${fbDueNotice()}<p class="reqlegend"><span class="reqst or">請您處理</span><span class="reqst bl">等家長回覆</span><span class="reqst gy">已完成</span></p>${act.map(rowOf).join('')}${ended.length?`<details class="endfold"${foldOpen?' open':''}><summary>已結束的案件（${ended.length}）</summary>${ended.map(rowOf).join('')}</details>`:''}`;
+  {const f=$('#tabBody details.endfold');if(f)f.addEventListener('toggle',()=>{myAppsFoldOpen=f.open;});}
   if(lastAppMsg){const d=$(`#tabBody details[data-rid="${lastAppMsg.id}"]`);if(d)d.open=true;const c=$(`#tabBody [data-rid="${lastAppMsg.id}"] .rmsg`);if(c)c.innerHTML=lastAppMsg.html;lastAppMsg=null;}
   $$('#tabBody [data-tsr]').forEach(b=>{b.onclick=()=>{
     const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),a=list.find(x=>Number(x.request_id)===id);if(!a)return;
@@ -1509,7 +1511,7 @@ async function renderDashboard(seq){
   if(t.status==='approved')Store.listOpenRequests().then(l=>{boardCache=l;if(seq===navSeq)setBoardCount(l.filter(r=>!r.applied).length);}).catch(()=>{});   // 「找學生」分頁上的數字＝目前可接的需求數
   // 「找學生」是上方獨立按鈕；我的接單的步驟：等家長 → 解鎖資料 → 聯絡家長 → 成功 ｜ 已結束
   if(tab==='requests'){v.innerHTML=tabsHTML+'<h2>找學生</h2><div id="tabBody"></div>';renderBoard(t,seq);return;}   // 每次進入都重新讀取
-  if(tab==='applications'){v.innerHTML=tabsHTML+'<h2>我的接單 <small class="h2hint">點下方按鈕切換各步驟</small></h2><div id="stepTabs"></div><div id="tabBody"></div>';renderMyApps(t,seq,{list:myApps||undefined,fresh:!appTabKeep});appTabKeep=false;return;}
+  if(tab==='applications'){v.innerHTML=tabsHTML+'<h2>我的接單</h2><div id="tabBody"></div>';renderMyApps(t,seq,{list:myApps||undefined,fresh:!appTabKeep});appTabKeep=false;return;}
   const ST={
     pending:['審核中','pending','您的履歷正在等待平台審核。審核通過後才會出現在家長的搜尋結果。'],
     approved:['已通過','approved',t.searchable?'您的履歷已公開，家長可以在搜尋中找到您。':'您的履歷已通過審核，目前設定為不公開，家長在「找老師」搜尋不到您。'],
@@ -2065,7 +2067,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-19 07:13';
+const APP_VERSION='2026-12-19 07:35';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
