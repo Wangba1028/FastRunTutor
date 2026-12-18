@@ -226,7 +226,7 @@ const Store={
   // 摘要與私人聯絡資料由函式分別寫入兩張表；前端沒有直接寫入需求資料表的權限
   async submitRequest(d){
     if(!DB||!Auth.user)throw new Error('ERR_AUTH');
-    const asap=d.startMode==='盡快開始';
+    const asap=d.startMode==='盡快';
     const {data,error}=await DB.rpc('create_tutoring_request',{
       p_level:d.level,p_subject:d.subject,p_district:d.district,p_mode:d.mode,p_budget:d.budget,p_frequency:d.freq,
       p_start_date:asap?null:(d.start_date||null),p_start_asap:asap,p_max_teachers:Number(d.maxT),
@@ -582,7 +582,7 @@ const reqFields=()=>{
  {name:'mode',label:'上課方式',type:'select',options:MODES,required:true,half:true},
  {name:'budget',label:'每小時預算（元）',half:true,type:'number',attrs:'min="200" max="3000" step="50"',nmin:200,nmax:3000,required:true},
  {name:'freq',label:'上課頻率',type:'select',options:FREQ,required:true,half:true},
- {name:'startMode',label:'開始時間',type:'select',options:['盡快開始','期望開始'],required:true,half:true},
+ {name:'startMode',label:'開始時間',type:'select',options:['盡快','期望開始'],required:true,half:true},
  {name:'start_date',label:'期望開始日期',type:'date',half:true,attrs:`min="${ymd(t0)}" max="${ymd(t1)}"`,requiredIf:{name:'startMode',value:'期望開始'}},
  {name:'maxT',label:'最多幾位老師可聯絡',type:'select',options:['1','2','3'],required:true,hint:'額滿後，這筆需求就不會再顯示給其他老師。您同意其中 1 位後，他才能取得您的聯絡資料。'},
  {name:'public_note',label:'公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡方式',
@@ -1562,13 +1562,13 @@ async function renderRequest(seq,arg){
       try{await Store.inviteTeacher(Number(rid),pi.tid);msg=`需求已發布，並已邀請「${pi.name}」。老師登入後會看到邀請，同意後就能和您聯絡。`;}
       catch(e){msg='需求已發布，但邀請老師失敗：'+friendlyWriteError(e);}}
     return {saved:true,message:msg,after:()=>{reqFlash=msg;if(location.hash==='#request')renderRequest(++navSeq);else location.hash='#request';}};
-  },'發布需求','',{demo:false,values:{startMode:'盡快開始',maxT:'3',email:Auth.user.email||'',parent:Auth.displayName()}});
+  },'發布需求','',{demo:false,values:{startMode:'盡快',maxT:'3',email:Auth.user.email||'',parent:Auth.displayName()}});
   { // 科目跟著學生年級變動
     const rf=$('#requestForm');
     const syncReq=()=>{const lv=rf.elements.level.value;if(lv)syncSubject(lv,rf.elements.subject,'請選擇');else rf.elements.subject.innerHTML='<option value="">請先選擇學生年級</option>';};
     syncReq();rf.elements.level.addEventListener('change',syncReq);
   }
-  { // 「開始時間」選「期望開始」才顯示日期欄；改回「盡快開始」時清空並藏起來
+  { // 「開始時間」選「期望開始」才顯示日期欄；改回「盡快」時清空並藏起來
     const rf=$('#requestForm'),box=$('[data-f="start_date"]',rf);
     const syncStart=()=>{const on=rf.elements.startMode.value==='期望開始';if(box)box.hidden=!on;if(!on)rf.elements.start_date.value='';};
     syncStart();rf.elements.startMode.addEventListener('change',syncStart);
@@ -1667,7 +1667,7 @@ async function loadMyRequests(seq){
   list.forEach(r=>{r._st=stateOf(r);});
   list.sort((a,b)=>a._st[3]-b._st[3]||String(a.case_no||'').localeCompare(String(b.case_no||'')));   // 依流程 1~5 排序，同一步驟案件編號小的在上面；已關閉／下架最後
   $('#myRequests').innerHTML=(SHOW_PARENT_REVIEW_DUE?pendingReviewNotice(pend):'')+(list.length?'<p class="reqlegend"><span class="reqst or">請您處理</span><span class="reqst bl">等老師回覆</span><span class="reqst gr">已媒合</span><span class="reqst gy">已結束</span></p>':'')+(()=>{const rowHTML=r=>{
-    const start=r.start_asap?'盡快開始':(r.start_date||'');
+    const start=r.start_asap?'盡快':(r.start_date||'');
     const [cls,txt,sub]=r._st,apps=byReq[r.id]||[];
     const open=reqOpen.has(r.id)||list.length===1||(lastReqMsg&&lastReqMsg.id===r.id);
     const selA=(selReq[r.id]||[]).find(x=>x.status==='active'),selApp=selA&&apps.find(a=>Number(a.teacher_id)===Number(selA.teacher_id));
@@ -1963,7 +1963,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 10:51';
+const APP_VERSION='2026-12-18 10:53';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
