@@ -1,0 +1,3 @@
+-- 老師評家長（上課前）：已透過 migration teacher_reviews_parent_on_end_and_match 套用
+-- pre_match_reviews direction t2p（s1容易聯絡 s2需求資料正確 s3溝通態度）
+-- teacher_end_contact：結束這筆（有聯絡上需評價）；teacher_respond_match：媒合成功／不同意媒合都需評價，不同意＝結束並讓家長重選
