@@ -342,6 +342,10 @@ const Store={
     if(error)throw error;
     return arr(data);
   },
+  async myRequestDetail(id){   // 家長查看自己填的內容（公開說明＋私人聯絡資料）
+    const [a,b]=await Promise.all([DB.from('tutoring_requests').select('public_note').eq('id',id).maybeSingle(),DB.from('tutoring_request_private').select('parent_name,phone,email,line_id,note').eq('request_id',id).maybeSingle()]);
+    if(a.error)throw a.error;if(b.error)throw b.error;return {pub:a.data||{},pv:b.data||{}};
+  },
   async closeRequest(id,f){   // 關閉需求必須附上回饋（原因＋三項評分）
     const {error}=await DB.rpc('parent_close_request',{p_request_id:Number(id),p_reason:f.reason,p_s_find:f.s1,p_s_ease:f.s2,p_s_overall:f.s3,p_comment:f.comment||''});
     if(error)throw error;
@@ -1675,7 +1679,7 @@ async function loadMyRequests(seq){
     return `<details class="unlrow reqrow" data-rid="${r.id}"${open?' open':''}>
       <summary><span class="unlmain">${caseNo(r)}<strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}</span><b class="feeinline">${Number(r.budget)} 元／時</b>
         <span class="unlsub"><span class="reqst ${cls}">${SHOW_STEP_NO&&r._st[3]<9?r._st[3]+'．':''}${esc(txt)}</span>${avs?`<span class="miniavs">${avs}</span>`:''}${sub?`<span>${esc(sub)}</span>`:''}</span></summary>
-      <p class="note selnote" style="margin:6px 0 0">${esc(r.mode)}｜${esc(r.frequency)}｜期望開始：${esc(start)}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
+      <p class="note selnote" style="margin:6px 0 0">${esc(r.mode)}｜${esc(r.frequency)}｜期望開始：${esc(start)}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}｜<a href="#" class="viewmine" data-view="${r.id}">查看我填的內容</a></p>
       ${r._st[3]>=9?'':applicantsHTML(r,apps,selReq[r.id]||[],appsErr,pendSet,mByReq[r.id])}
       ${r.status==='matched'?'':r.status==='hidden'?'<p class="note">這筆需求已被管理者下架，如有疑問請聯絡平台。</p>':(()=>{const locked=apps.some(a=>a.unlocked);
         return `<div class="row" style="margin-top:8px">${r.status==='open'?'<button class="btn ghost" type="button" data-act="close">關閉需求</button>':''}${r.status==='open'&&r._st[3]===3?`<button class="btn ghost" type="button" data-act="restart" data-tname="${esc(r._st[2])}">沒談好，重選老師</button>`:''}</div>`;})()}
@@ -1684,6 +1688,7 @@ async function loadMyRequests(seq){
     const act=list.filter(r=>r._st[3]<9),ended=list.filter(r=>r._st[3]>=9);
     const foldOpen=endFoldOpen||(lastReqMsg&&ended.some(r=>r.id===lastReqMsg.id));
     return act.map(rowHTML).join('')+(ended.length?`<details class="endfold"${foldOpen?' open':''}><summary>已結束的需求（${ended.length}）</summary>${ended.map(rowHTML).join('')}</details>`:'');})();
+  $$('#myRequests [data-view]').forEach(a=>{a.onclick=e=>{e.preventDefault();const r=list.find(x=>x.id===Number(a.dataset.view));if(r)showMyRequestDetail(r);};});
   {const f=$('#myRequests details.endfold');if(f)f.addEventListener('toggle',()=>{endFoldOpen=f.open;});}
   $$('#myRequests details.reqrow').forEach(d=>d.addEventListener('toggle',()=>{const id=Number(d.dataset.rid);d.open?reqOpen.add(id):reqOpen.delete(id);}));
   if(lastReqMsg){const c=$(`#myRequests [data-rid="${lastReqMsg.id}"] .rmsg`);if(c)c.innerHTML=lastReqMsg.html;lastReqMsg=null;}
@@ -1952,6 +1957,25 @@ function askCloseFeedback(){
     document.body.appendChild(d);d.showModal();const h=$('h2',d);h.tabIndex=-1;h.focus();
   });
 }
+// 家長「查看我填的內容」：只能看，不能改
+async function showMyRequestDetail(r){
+  const d=document.createElement('dialog');d.className='cfm prerev mydetail';
+  const start=r.start_asap?'盡快':(r.start_date||'');
+  d.innerHTML=`<h2>我填的內容</h2><p class="note" style="margin:0 0 6px">${esc(r.case_no||'')}｜${esc(r.level)}／${esc(subjLabel(r.subject))}｜${esc(r.district)}（發布後無法修改）</p><div class="mdbody">${loadingHTML}</div><div class="cfm-btns"><button type="button" class="btn ghost" data-a="close">關閉</button></div>`;
+  const done=()=>{d.close();d.remove();};
+  d.addEventListener('cancel',e=>{e.preventDefault();done();});
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-a="close"]'))done();});
+  document.body.appendChild(d);d.showModal();const h=$('h2',d);h.tabIndex=-1;h.focus();
+  let x;try{x=await Store.myRequestDetail(r.id);}catch(e){$('.mdbody',d).innerHTML=errorHTML(e);return;}
+  const v=t=>String(t||'').trim()?esc(t):'<span class="muted">未填寫</span>';
+  const kv=rows=>`<div class="mdkv">${rows.map(([k,t])=>`<span>${k}</span><span>${t}</span>`).join('')}</div>`;
+  $('.mdbody',d).innerHTML=`<div class="mdbox pub"><div class="mdhd">📋 公開需求資訊<small>所有老師都看得到</small></div>
+      ${kv([['上課方式',esc(r.mode)],['預算／頻率',`${Number(r.budget)} 元／時｜${esc(r.frequency)}`],['期望開始',esc(start)],['最多可聯絡',`${Number(r.max_teachers)||3} 位老師`]])}
+      <div class="mdnote"><span class="muted">公開說明：</span>${v(x.pub.public_note)}</div></div>
+    <div class="mdbox pv"><div class="mdhd">🔒 您的聯絡資料<small>只有您選擇且同意的老師看得到</small></div>
+      ${kv([['姓名',v(x.pv.parent_name)],['手機',v(x.pv.phone)],['Email',v(x.pv.email)],['LINE ID',v(x.pv.line_id)]])}
+      <div class="mdnote"><span class="muted">私人說明：</span>${v(x.pv.note)}</div></div>`;
+}
 function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
   return new Promise(res=>{
     const d=document.createElement('dialog');d.className='cfm';
@@ -1963,7 +1987,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 10:56';
+const APP_VERSION='2026-12-18 11:01';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

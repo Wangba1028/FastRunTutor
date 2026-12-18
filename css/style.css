@@ -506,3 +506,16 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .endfold>summary{justify-content:flex-start}
 .endfold>summary::after{margin-left:auto}
 .endfold .reqrow{opacity:.8}
+/* 家長「查看我填的內容」視窗 */
+.mydetail .mdbox{border-radius:10px;padding:10px 12px;margin-top:8px}
+.mydetail .mdbox.pub{background:#FFF7ED;border:1px solid #FAC775}
+.mydetail .mdbox.pv{background:#F1F5F9;border:1px solid #CBD5E1}
+.mydetail .mdhd{font-weight:700;margin-bottom:6px;font-size:.92rem}
+.mydetail .mdbox.pub .mdhd{color:#854F0B}.mydetail .mdbox.pv .mdhd{color:#334155}
+.mydetail .mdhd small{font-weight:400;color:#64748B;margin-left:6px;font-size:.78rem}
+.mydetail .mdkv{display:grid;grid-template-columns:5.5em 1fr;gap:3px 8px;font-size:.88rem}
+.mydetail .mdkv span:nth-child(odd){color:#64748B}
+.mydetail .mdkv span{overflow-wrap:anywhere}
+.mydetail .mdnote{background:#fff;border-radius:6px;padding:6px 8px;font-size:.88rem;margin-top:6px;white-space:pre-line;overflow-wrap:anywhere}
+.mydetail .muted{color:#94A3B8}
+.viewmine{white-space:nowrap}
