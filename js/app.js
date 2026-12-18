@@ -783,8 +783,10 @@ function credHTML(r){
   if(ok)tags.push(`<span class="cred good">👍 聯絡順利 ${ok}</span>`);
   if(bad)tags.push(`<span class="cred bad">👎 聯絡不上 ${bad}</span>`);
   const rn=Number(r.parent_rev_n)||0;   // 老師給這位家長的評分（容易聯絡／需求資料正確／溝通態度的平均，匿名）
-  if(rn)tags.push(`<span class="cred star">⭐ 老師評分 ${Number(r.parent_rev_avg).toFixed(1)}（${rn} 位）</span>`);
-  if(!ok&&!bad&&!rn)tags.push('<span class="cred">尚無老師回饋</span>');
+  if(rn)tags.push(`<span class="cred star">⭐ 聯絡評分 ${Number(r.parent_rev_avg).toFixed(1)}（${rn} 位）</span>`);
+  const cn=Number(r.parent_class_n)||0;   // 老師上課後給這位家長的評分（四項平均，匿名）
+  if(cn)tags.push(`<span class="cred star">📚 上課評分 ${Number(r.parent_class_avg).toFixed(1)}（${cn} 位）</span>`);
+  if(!ok&&!bad&&!rn&&!cn)tags.push('<span class="cred">尚無老師回饋</span>');
   return `<span class="credtags" aria-label="家長信用">${tags.join('')}</span>`;
 }
 async function renderBoard(t,seq){
@@ -2034,7 +2036,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 16:13';
+const APP_VERSION='2026-12-18 16:18';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
