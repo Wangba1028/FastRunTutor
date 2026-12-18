@@ -133,7 +133,7 @@ function friendlyWriteError(e){
   if(/ERR_PHONE/.test(m))return '請填寫可以聯絡到您的手機號碼（09 開頭共 10 碼）。';
   if(/ERR_NAME/.test(m))return '請填寫真實姓名或稱呼，例如：王媽媽、陳先生。';
   if(/ERR_EMAIL/.test(m))return '請填寫可以收信的 Email。';
-  if(/ERR_CONFIRMED/.test(m))return '您已按「確認上課」，請先撤回確認再重選老師。';
+  if(/ERR_CONFIRMED/.test(m))return '您已確認上課，無法重選老師。請重新整理頁面。';
   if(/ERR_ENDED/.test(m))return '家長已表示這筆沒有談成，不能再接同一筆需求。';
   if(/ERR_FULL/.test(m))return '這筆需求的接單人數已滿。';
   if(/ERR_ALREADY_APPLIED/.test(m))return '您已經對這筆需求表達過接單意願了。';
@@ -1920,7 +1920,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 08:53';
+const APP_VERSION='2026-12-18 09:01';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
