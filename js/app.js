@@ -996,7 +996,7 @@ async function renderMyApps(t,seq,opt={}){
   const cur=by[appTab];
   const onBoard=!!opt.stepsOnly;
   const stepEl=$('#stepTabs');
-  if(stepEl)stepEl.innerHTML=`<div class="tabs subtabs flowtabs" role="tablist"><button type="button" role="tab" data-atab="board" class="${onBoard?'active':''}" aria-selected="${onBoard}"><span class="sn">1</span>找學生<span class="count soft" id="boardTabCount" hidden></span></button><span class="flowar" aria-hidden="true">→</span>${G.map(([k,n],i)=>`${i&&k!=='done'?'<span class="flowar" aria-hidden="true">→</span>':''}<button type="button" role="tab" data-atab="${k}" class="${!onBoard&&k===appTab?'active':''}"${k==='done'?' data-sep="1"':''} aria-selected="${!onBoard&&k===appTab}">${k!=='done'?`<span class="sn">${i+2}</span>`:''}${n}${by[k].length?`<span class="count"${k==='todo'?'':' style="background:#94a3b8"'}>${by[k].length}</span>`:''}</button>`).join('')}</div>`;
+  if(stepEl)stepEl.innerHTML=`<div class="tabs subtabs flowtabs" role="tablist"><button type="button" role="tab" data-atab="board" class="${onBoard?'active':''}" aria-selected="${onBoard}">找學生<span class="count soft" id="boardTabCount" hidden></span></button><span class="flowar" aria-hidden="true">→</span>${G.map(([k,n],i)=>`${i&&k!=='done'?'<span class="flowar" aria-hidden="true">→</span>':''}<button type="button" role="tab" data-atab="${k}" class="${!onBoard&&k===appTab?'active':''}"${k==='done'?' data-sep="1"':''} aria-selected="${!onBoard&&k===appTab}">${n}${by[k].length?`<span class="count"${k==='todo'?'':' style="background:#94a3b8"'}>${by[k].length}</span>`:''}</button>`).join('')}</div>`;
   if(stepEl)$$('[data-atab]',stepEl).forEach(b=>{b.onclick=()=>{const k=b.dataset.atab;if(k==='board'){if(onBoard)return;history.replaceState(null,'','#dashboard/requests');renderMyApps(t,navSeq,{cached:true,stepsOnly:true});renderBoard(t,navSeq,{cached:true});return;}appTab=k;if(onBoard)history.replaceState(null,'','#dashboard/applications');renderMyApps(t,navSeq,{cached:true});};});
   if(boardN!==null)setBoardCount(boardN);
   if(onBoard)return;
@@ -2066,7 +2066,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 20:47';
+const APP_VERSION='2026-12-18 20:42';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
