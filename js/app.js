@@ -583,7 +583,7 @@ const reqFields=()=>{
  {name:'budget',label:'每小時預算（元）',half:true,type:'number',attrs:'min="200" max="3000" step="50"',nmin:200,nmax:3000,required:true},
  {name:'freq',label:'上課頻率',type:'select',options:FREQ,required:true,half:true},
  {name:'startMode',label:'開始時間',type:'select',options:['盡快開始','期望開始'],required:true,half:true},
- {name:'start_date',label:'指定開始日期',type:'date',half:true,attrs:`min="${ymd(t0)}" max="${ymd(t1)}"`,requiredIf:{name:'startMode',value:'期望開始'}},
+ {name:'start_date',label:'期望開始日期',type:'date',half:true,attrs:`min="${ymd(t0)}" max="${ymd(t1)}"`,requiredIf:{name:'startMode',value:'期望開始'}},
  {name:'maxT',label:'最多幾位老師可聯絡',type:'select',options:['1','2','3'],required:true,hint:'額滿後，這筆需求就不會再顯示給其他老師。您同意其中 1 位後，他才能取得您的聯絡資料。'},
  {name:'public_note',label:'公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡方式',
    tips:['⚠ 不要寫電話、Email、LINE 或孩子全名（會被擋下）'],
@@ -800,7 +800,7 @@ async function renderBoard(t,seq){
         <span class="unlmain">${caseNo(r)}<strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}</span>
         <span class="unlsub">已接單 ${Number(r.application_count)}／${Number(r.max_teachers)||3} 位｜發布於 ${esc(dateText(r.created_at))}</span>${credHTML(r)}</div><div class="todoright"><b class="feeinline">${Number(r.budget)} 元／時</b>${btn}</div></div>
         <details><summary class="todomore">詳細內容</summary>
-        <p class="note" style="margin:4px 0 0">上課方式：${esc(r.mode)}｜上課頻率：${esc(r.frequency)}｜希望開始：${esc(startText(r))}</p>
+        <p class="note" style="margin:4px 0 0">上課方式：${esc(r.mode)}｜上課頻率：${esc(r.frequency)}｜期望開始：${esc(startText(r))}</p>
         ${r.public_note?`<p class="note" style="margin:2px 0 0">公開說明：${esc(r.public_note)}</p>`:''}${r.applied?'<p style="margin:8px 0 0"><button class="linkbtn" type="button" data-act="withdraw">取消接單</button><small class="note">（本週次數不退還）</small></p>':''}</details>
         <div class="rmsg" role="status"></div></div>`;}).join(''):(all.length?'<div class="card empty"><h3>沒有其他可接的需求</h3><p>符合條件的需求您都接過了，可以到「我的接單」查看進度，或勾選「顯示已接單」。</p></div>':list.length?'<div class="card empty"><h3>找不到符合條件的需求</h3><p>請放寬年級、科目或地區條件。</p></div>':'<div class="card empty"><h3>目前沒有開放中的需求</h3><p>有新的需求時會顯示在這裡。</p></div>');
     $$('#boardList [data-act]').forEach(b=>{b.onclick=async()=>{
@@ -899,7 +899,7 @@ async function renderMyApps(t,seq,opt={}){
     const btn=fee?`<button class="btn cta sm" type="button" data-act="unlock" data-fee="${Number(fee.fee)}" data-budget="${Number(a.budget)}">解鎖 ${esc(ntd(fee.fee))}</button>`:'<span class="note">費用載入失敗</span>';
     return `<div class="unlrow todorow" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><span class="unlsub">${a.source==='parent_invite'?'<span class="srctag inv">家長主動邀請</span> 家長邀請您':'<span class="srctag">您接的公告</span> 家長已選擇您'}${a.selected_at?'｜'+esc(dateText(a.selected_at)):''}</span>${credHTML(a)}</div><div class="todoright"><b class="feeinline">${Number(a.budget)} 元／時</b>${btn}</div></div>
       <details><summary class="todomore">詳細內容</summary>
-      <p class="note" style="margin:4px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
+      <p class="note" style="margin:4px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜期望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
       ${a.public_note?`<p class="note" style="margin:2px 0 0">公開說明：${esc(a.public_note)}</p>`:''}
       <p class="note" style="margin:2px 0 0">尚未正式成立家教合作，解鎖後才能取得家長的聯絡資料。</p>
       ${a.application_status==='active'?`<div class="row" style="margin-top:6px"><button class="btn ghost sm" type="button" data-act="withdraw">${a.source==='parent_invite'?'婉拒邀請':'取消接單'}</button></div>`:''}</details>
@@ -953,7 +953,7 @@ async function renderMyApps(t,seq,opt={}){
   const smallRow=a=>{
     const wait=appTab==='wait',active=a.application_status==='active';
     return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><b class="feeinline">${Number(a.budget)} 元／時</b><span class="unlsub">接單於 ${esc(dateText(a.applied_at))}${wait&&active&&!['cancelled','other_selected'].includes(a.selection_state)?' <span class="badge waitp">等家長選擇</span>':''}${wait&&active&&a.selection_state==='cancelled'?' <span class="badge info">家長曾選擇您後取消</span>':''}${wait&&active&&a.selection_state==='other_selected'?' <span class="badge info">家長目前選擇其他老師</span>':''}${wait?'':`｜<span class="endtag">未成交</span><span class="warn">${esc(endWhy(a))}</span>`}</span></summary>
-      <p class="note" style="margin:4px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜希望開始：${esc(startText(a))}</p>
+      <p class="note" style="margin:4px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜期望開始：${esc(startText(a))}</p>
       ${a.public_note?`<p class="note" style="margin:2px 0 0">公開說明：${esc(a.public_note)}</p>`:''}
       ${wait&&active?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button></div>':''}
       <div class="rmsg" role="status"></div></details>`;};
@@ -1958,7 +1958,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 10:33';
+const APP_VERSION='2026-12-18 10:34';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
