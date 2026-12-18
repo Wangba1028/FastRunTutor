@@ -755,7 +755,7 @@ async function renderBecome(seq){
   },'送出登記','',{demo:false,values:{name:Auth.displayName(),email:Auth.user.email||''}});
 }
 const TSTATUS={pending:'審核中',approved:'已通過',rejected:'未通過',suspended:'已停權'};
-const startText=r=>r.start_asap?'盡快開始':(r.start_date||'');
+const startText=r=>r.start_asap?'盡快':(r.start_date||'');
 const dateText=v=>String(v||'').slice(0,10);
 // 公開課程需求：只有已審核老師看得到；沒有任何家長聯絡資料
 const setBoardCount=n=>{const el=$('#boardTabCount');if(!el)return;el.textContent=n;el.hidden=!n;el.setAttribute('aria-label',`${n} 筆可接的需求`);};
@@ -1264,7 +1264,7 @@ function admReasonForm(){return `<form class="admreason" hidden novalidate><labe
   <div class="admlog" hidden></div><div class="rmsg" role="status"></div>`;}
 function admReqRow(r){
   const [stN,stC]=REQ_ST[r.status]||[r.status,'suspended'];
-  const when=r.start_asap?'盡快開始':(r.start_date?dateText(r.start_date)+' 開始':'');
+  const when=r.start_asap?'盡快':(r.start_date?dateText(r.start_date)+' 開始':'');
   return `<details class="unlrow admrow" data-cid="${Number(r.id)}"><summary><span class="unlmain">${caseNo(r)}<strong>${esc(r.subject||'')}</strong>｜${esc(r.district||'')} <span class="badge ${esc(stC)}">${esc(stN)}</span></span>
       <span class="unlsub">發布於 ${esc(dateText(r.created_at))}｜接單 ${Number(r.apply_count)||0}${r.selected_teacher?'｜已選 '+esc(r.selected_teacher):''}${Number(r.unlock_count)?'｜已解鎖 '+Number(r.unlock_count):''}</span></summary>
     <p class="note" style="margin:6px 0 0">${[r.level,r.mode,Number(r.budget)?'預算 '+Number(r.budget)+' 元／小時':'',r.frequency,when].filter(Boolean).map(esc).join('｜')}</p>
@@ -1963,7 +1963,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 10:53';
+const APP_VERSION='2026-12-18 10:54';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
