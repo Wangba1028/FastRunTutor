@@ -128,6 +128,7 @@ function friendlyWriteError(e){
   if(/ERR_FORBIDDEN/.test(m))return '只有管理員可以執行這個操作。';
   if(/ERR_NOT_UNLOCKED/.test(m))return '老師還沒解鎖您的聯絡資料，無法確認媒合。';
   if(/ERR_REVIEW/.test(m))return '請先完成三項評分再確認。';
+  if(/ERR_FEEDBACK/.test(m))return '請先選擇關閉原因並完成三項評分。';
   if(/ERR_UNLOCKED/.test(m))return '您已經解鎖這筆需求，不能取消接單。';
   if(/ERR_PHONE/.test(m))return '請填寫可以聯絡到您的手機號碼（09 開頭共 10 碼）。';
   if(/ERR_NAME/.test(m))return '請填寫真實姓名或稱呼，例如：王媽媽、陳先生。';
@@ -341,10 +342,9 @@ const Store={
     if(error)throw error;
     return arr(data);
   },
-  async closeRequest(id){
-    const {data,error}=await DB.from('tutoring_requests').update({status:'closed'}).eq('id',id).select('id,status');
+  async closeRequest(id,f){   // 關閉需求必須附上回饋（原因＋三項評分）
+    const {error}=await DB.rpc('parent_close_request',{p_request_id:Number(id),p_reason:f.reason,p_s_find:f.s1,p_s_ease:f.s2,p_s_overall:f.s3,p_comment:f.comment||''});
     if(error)throw error;
-    if(!arr(data).length)throw Object.assign(new Error('blocked'),{code:'BLOCKED'});
   },
   async deleteRequest(id){
     const {data,error}=await DB.from('tutoring_requests').delete().eq('id',id).select('id');
@@ -1678,9 +1678,11 @@ async function loadMyRequests(seq){
       loadMyRequests(navSeq);return;
     }
     const close=b.dataset.act==='close';
-    if(!await askConfirm(close?'關閉後，老師就不會再看到這筆需求。確定要關閉嗎？':'刪除後無法復原，這筆需求與您的聯絡資料都會被刪除。確定要刪除嗎？'))return;
+    let fb=null;
+    if(close){fb=await askCloseFeedback();if(!fb)return;}   // 關閉需求：一律先填回饋（第 5 種回饋，只有平台看得到）
+    else if(!await askConfirm('刪除後無法復原，這筆需求與您的聯絡資料都會被刪除。確定要刪除嗎？'))return;
     b.disabled=true;
-    try{await (close?Store.closeRequest(id):Store.deleteRequest(id));loadMyRequests(navSeq);}
+    try{await (close?Store.closeRequest(id,fb):Store.deleteRequest(id));loadMyRequests(navSeq);}
     catch(e){b.disabled=false;msg.innerHTML=`<p class="err">${esc(e&&e.code==='BLOCKED'?(close?'無法關閉這筆需求，請重新整理頁面。':'無法刪除：可能已有老師取得這筆需求的聯絡資料，或需求已被下架。您可以先關閉需求。'):friendlyWriteError(e))}</p>`;}
   };});
 }
@@ -1873,6 +1875,39 @@ function askPreReview(tname,opt={}){
     document.body.appendChild(d);d.showModal();const h=$('h2',d);h.tabIndex=-1;h.focus();
   });
 }
+// 家長關閉需求：關閉原因（必選）＋評價快跑家教三項（必填）＋留言（選填）
+function askCloseFeedback(){
+  const REASONS=[['found','已經找到家教'],['no_fit','沒有合適的老師'],['other','其他']];
+  const KEYS=['找老師容易嗎','操作好用嗎','整體滿意度'];
+  return new Promise(res=>{
+    const d=document.createElement('dialog');d.className='cfm prerev';
+    d.innerHTML=`<h2>關閉需求</h2><p class="cfm-text">關閉後，老師就不會再看到這筆需求，也無法重新開啟。</p>
+      <p class="prerev-hd">關閉原因 <span class="req">*必選</span></p>
+      <div class="closereasons">${REASONS.map(([v,t])=>`<label class="closeopt"><input type="radio" name="closeReason" value="${v}"> ${t}</label>`).join('')}</div>
+      <p class="prerev-err reasonerr" hidden>請選擇關閉原因</p>
+      <p class="prerev-hd">評價快跑家教 <span class="req">*每項必填</span></p>
+      ${KEYS.map((k,i)=>`<div class="prerev-row" data-i="${i}"><span>${k}</span><span class="stars" role="radiogroup" aria-label="${k}">${[1,2,3,4,5].map(n=>`<button type="button" class="star" data-n="${n}" role="radio" aria-checked="false" aria-label="${n} 星">★</button>`).join('')}</span></div><p class="prerev-err" hidden>請點選${k}的星等</p>`).join('')}
+      <textarea class="prerev-note" maxlength="500" rows="2" placeholder="想對我們說的話（選填）"></textarea>
+      <div class="cfm-btns"><button type="button" class="btn ghost" data-a="cancel">取消</button><button type="button" class="btn cta" data-a="ok">送出並關閉</button></div>`;
+    const sc=[0,0,0];
+    const paint=i=>{const row=$(`.prerev-row[data-i="${i}"]`,d);$$('.star',row).forEach(b=>{b.classList.toggle('on',Number(b.dataset.n)<=sc[i]);b.setAttribute('aria-checked',String(Number(b.dataset.n)===sc[i]));});};
+    const done=v=>{d.close();d.remove();res(v);};
+    d.addEventListener('cancel',e=>{e.preventDefault();done(null);});
+    d.addEventListener('change',e=>{if(e.target.name==='closeReason')$('.reasonerr',d).hidden=true;});
+    d.addEventListener('click',e=>{
+      if(e.target===d)return done(null);
+      const st=e.target.closest('.star');
+      if(st){const row=st.closest('.prerev-row'),i=Number(row.dataset.i);sc[i]=Number(st.dataset.n);paint(i);row.nextElementSibling.hidden=true;return;}
+      const b=e.target.closest('button[data-a]');if(!b)return;
+      if(b.dataset.a==='cancel')return done(null);
+      const r=$('input[name="closeReason"]:checked',d);let bad=!r;$('.reasonerr',d).hidden=!!r;
+      sc.forEach((v,i)=>{const err=$(`.prerev-row[data-i="${i}"]`,d).nextElementSibling;err.hidden=!!v;if(!v)bad=true;});
+      if(bad)return;
+      done({reason:r.value,s1:sc[0],s2:sc[1],s3:sc[2],comment:$('.prerev-note',d).value.trim()});
+    });
+    document.body.appendChild(d);d.showModal();const h=$('h2',d);h.tabIndex=-1;h.focus();
+  });
+}
 function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
   return new Promise(res=>{
     const d=document.createElement('dialog');d.className='cfm';
@@ -1884,7 +1919,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 08:33';
+const APP_VERSION='2026-12-18 08:39';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

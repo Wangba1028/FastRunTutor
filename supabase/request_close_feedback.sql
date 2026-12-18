@@ -1,0 +1,2 @@
+-- 家長關閉需求回饋（第 5 種回饋，只有平台看得到）；已透過 migration request_close_feedback 套用
+-- 表 request_close_feedback；RPC parent_close_request；trigger treq_require_close_feedback（非管理者關閉必須先有回饋）
