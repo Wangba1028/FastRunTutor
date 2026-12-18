@@ -519,3 +519,6 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .mydetail .mdnote{background:#fff;border-radius:6px;padding:6px 8px;font-size:.88rem;margin-top:6px;white-space:pre-line;overflow-wrap:anywhere}
 .mydetail .muted{color:#94A3B8}
 .viewmine{white-space:nowrap}
+/* 媒合成功：自己的上課後評價 */
+.myrev{font-size:.85rem;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:6px 10px;margin-top:6px;line-height:1.6}
+.myrev .muted{color:#64748B}

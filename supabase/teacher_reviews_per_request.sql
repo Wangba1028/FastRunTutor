@@ -1,0 +1,3 @@
+-- 上課後評價改成每筆需求一次；已透過 migration teacher_reviews_per_request 套用
+-- teacher_reviews.request_id + unique(request_id)；拿掉 (teacher_id, reviewer_id) 唯一；comment 可空
+-- RPC parent_review_match(p_request_id, a,b,c,d, comment)：媒合成功後才能評，每筆一次
