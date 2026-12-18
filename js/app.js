@@ -876,7 +876,6 @@ async function renderMyApps(t,seq,opt={}){
   if(seq!==navSeq||!$('#tabBody'))return;
   appCache={list,fee,unl,unlErr,pend,myCls};
   }
-  if(opt.fresh&&!opt.stepsOnly&&!lastAppMsg){location.hash='#dashboard/requests';return;}   // 進入「我的接單」：預設停在「找學生」
   if(!list.length&&!opt.stepsOnly){$('#tabBody').innerHTML='<div class="card empty"><h3>您還沒有接過單</h3><p>到「找學生」看看有沒有適合的案件。</p><a class="btn cta" href="#dashboard/requests">瀏覽公開課程需求</a></div>';return;}
   const unlMap={};unl.forEach(u=>{unlMap[u.request_id]=u;});
   const RS={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
@@ -916,6 +915,9 @@ async function renderMyApps(t,seq,opt={}){
   by.todo.sort((x,y)=>(y.source==='parent_invite')-(x.source==='parent_invite'));
   by.unl.sort((x,y)=>String(y.unlocked_at).localeCompare(String(x.unlocked_at)));   // 已解鎖：最新解鎖的在上面，解鎖越久越下面（與上方提醒一致）
   if(lastAppMsg){const hit=list.find(a=>Number(a.request_id)===Number(lastAppMsg.id));if(hit)appTab=grp(hit);}
+  if(opt.fresh&&!opt.stepsOnly&&!lastAppMsg){   // 進入「我的接單」：有要解鎖的就先顯示「解鎖資料」，沒有就到「找學生」
+    if(by.todo.length)appTab='todo';else{location.hash='#dashboard/requests';return;}
+  }
   if(!appTab||!by[appTab])appTab=(G.find(([k])=>by[k].length)||G[0])[0];
   const lineUrl=id=>'https://line.me/ti/p/~'+encodeURIComponent(String(id).trim());
   const telUrl=p=>'tel:'+String(p).replace(/[^\d+]/g,'');
@@ -2063,7 +2065,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 20:35';
+const APP_VERSION='2026-12-18 20:37';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
