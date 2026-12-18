@@ -876,6 +876,7 @@ async function renderMyApps(t,seq,opt={}){
   if(seq!==navSeq||!$('#tabBody'))return;
   appCache={list,fee,unl,unlErr,pend,myCls};
   }
+  if(!list.length&&opt.fresh&&!opt.stepsOnly){location.hash='#dashboard/requests';return;}   // 還沒接過單：直接到「找學生」
   if(!list.length&&!opt.stepsOnly){$('#tabBody').innerHTML='<div class="card empty"><h3>您還沒有接過單</h3><p>到「找學生」看看有沒有適合的案件。</p><a class="btn cta" href="#dashboard/requests">瀏覽公開課程需求</a></div>';return;}
   const unlMap={};unl.forEach(u=>{unlMap[u.request_id]=u;});
   const RS={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
@@ -2065,7 +2066,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 20:37';
+const APP_VERSION='2026-12-18 20:38';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
