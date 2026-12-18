@@ -1631,7 +1631,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
       <span class="tcxname">${tags?`<span class="apptags">${tags}</span>`:''}<a class="appname" href="#teacher/${tid}">${esc(a.name)} ›</a><small>${esc(a.university||'')}</small></span>
       <span class="appact">${action}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></span></li>`;}).join('')}</ul>`;
 }
-let lastReqMsg=null;const reqOpen=new Set();   // 記住哪幾筆需求是展開的
+let lastReqMsg=null;const reqOpen=new Set();let endFoldOpen=false;   // 記住哪幾筆需求是展開的
 async function loadMyRequests(seq){
   const box=$('#myRequests');if(!box)return;
   let list;
@@ -1655,7 +1655,7 @@ async function loadMyRequests(seq){
     const cnt=`${apps.length}／${max} 位老師表達意願`;
     if(r.status==='matched')return ['gr','媒合成功',sel?sel.teacher_name:'',5];
     if(r.status==='hidden')return ['gy','已下架','',9];
-    if(r.status==='closed')return ['gy','已關閉',cnt,9];
+    if(r.status==='closed')return ['gy','已關閉','',9];   // 已結束的需求不顯示老師人數
     if(sel&&unl&&m&&m.parent_confirmed_at&&!m.matched_at)return ['bl','等待老師確認完成媒合',sel.teacher_name,4];
     if(sel&&unl)return ['or','談好了嗎？請確認',sel.teacher_name,3];
     if(sel)return ['bl','等待老師最終確認',sel.teacher_name,2];
@@ -1666,7 +1666,7 @@ async function loadMyRequests(seq){
   const SHOW_STEP_NO=true;   // 測試用：狀態標籤前顯示流程編號 1~5，正式上線前改成 false
   list.forEach(r=>{r._st=stateOf(r);});
   list.sort((a,b)=>a._st[3]-b._st[3]||String(a.case_no||'').localeCompare(String(b.case_no||'')));   // 依流程 1~5 排序，同一步驟案件編號小的在上面；已關閉／下架最後
-  $('#myRequests').innerHTML=(SHOW_PARENT_REVIEW_DUE?pendingReviewNotice(pend):'')+(list.length?'<p class="reqlegend"><span class="reqst or">請您處理</span><span class="reqst bl">等老師回覆</span><span class="reqst gr">已媒合</span><span class="reqst gy">已結束</span></p>':'')+list.map(r=>{
+  $('#myRequests').innerHTML=(SHOW_PARENT_REVIEW_DUE?pendingReviewNotice(pend):'')+(list.length?'<p class="reqlegend"><span class="reqst or">請您處理</span><span class="reqst bl">等老師回覆</span><span class="reqst gr">已媒合</span><span class="reqst gy">已結束</span></p>':'')+(()=>{const rowHTML=r=>{
     const start=r.start_asap?'盡快開始':(r.start_date||'');
     const [cls,txt,sub]=r._st,apps=byReq[r.id]||[];
     const open=reqOpen.has(r.id)||list.length===1||(lastReqMsg&&lastReqMsg.id===r.id);
@@ -1679,7 +1679,12 @@ async function loadMyRequests(seq){
       ${applicantsHTML(r,apps,selReq[r.id]||[],appsErr,pendSet,mByReq[r.id])}
       ${r.status==='matched'?'':r.status==='hidden'?'<p class="note">這筆需求已被管理者下架，如有疑問請聯絡平台。</p>':(()=>{const locked=apps.some(a=>a.unlocked);
         return `<div class="row" style="margin-top:8px">${r.status==='open'?'<button class="btn ghost" type="button" data-act="close">關閉需求</button>':''}${r.status==='open'&&r._st[3]===3?`<button class="btn ghost" type="button" data-act="restart" data-tname="${esc(r._st[2])}">沒談好，重選老師</button>`:''}</div>`;})()}
-      <div class="rmsg" role="status"></div></details>`;}).join('');
+      <div class="rmsg" role="status"></div></details>`;};
+    // 已關閉／已下架收在最下面的「已結束的需求」區塊（預設收起）
+    const act=list.filter(r=>r._st[3]<9),ended=list.filter(r=>r._st[3]>=9);
+    const foldOpen=endFoldOpen||(lastReqMsg&&ended.some(r=>r.id===lastReqMsg.id));
+    return act.map(rowHTML).join('')+(ended.length?`<details class="endfold"${foldOpen?' open':''}><summary>已結束的需求（${ended.length}）</summary>${ended.map(rowHTML).join('')}</details>`:'');})();
+  {const f=$('#myRequests details.endfold');if(f)f.addEventListener('toggle',()=>{endFoldOpen=f.open;});}
   $$('#myRequests details.reqrow').forEach(d=>d.addEventListener('toggle',()=>{const id=Number(d.dataset.rid);d.open?reqOpen.add(id):reqOpen.delete(id);}));
   if(lastReqMsg){const c=$(`#myRequests [data-rid="${lastReqMsg.id}"] .rmsg`);if(c)c.innerHTML=lastReqMsg.html;lastReqMsg=null;}
   $$('#myRequests [data-act]').forEach(b=>{b.onclick=async()=>{
@@ -1958,7 +1963,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 10:40';
+const APP_VERSION='2026-12-18 10:47';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

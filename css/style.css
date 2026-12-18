@@ -494,3 +494,15 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .prerev .prerev-hd{margin:14px 0 6px}
 .prerev .cfm-btns .btn.ghost{flex:none;white-space:nowrap}
 [data-f][hidden]{display:none!important}
+/* 家長「我的發布」：已結束的需求收在最下面 */
+.endfold{margin-top:14px}
+.endfold>summary{list-style:none;cursor:pointer;padding:10px 14px;border:1px dashed #CBD5E1;border-radius:12px;color:#475569;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.endfold>summary::-webkit-details-marker{display:none}
+.endfold>summary::before{content:'▸';margin-right:6px}
+.endfold[open]>summary::before{content:'▾'}
+.endfold>summary::after{content:'展開 ▾';font-size:.8rem;color:#1D4ED8;font-weight:500}
+.endfold[open]>summary{border-style:solid}
+.endfold[open]>summary::after{content:'收合 ▴'}
+.endfold>summary{justify-content:flex-start}
+.endfold>summary::after{margin-left:auto}
+.endfold .reqrow{opacity:.8}
