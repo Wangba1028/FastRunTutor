@@ -532,3 +532,9 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .flowtabs{align-items:center}
 .flowtabs .flowar{color:#94A3B8;font-size:.9rem;flex:none}
 @media(max-width:700px){.subtabs.flowtabs{flex-wrap:wrap;overflow-x:visible;row-gap:6px}}
+/* 我的接單流程按鈕：縮小間距，電腦上排成一行 */
+.subtabs.flowtabs{gap:4px}
+.subtabs.flowtabs button{padding:5px 9px;font-size:.85rem}
+.subtabs.flowtabs .flowar{font-size:.8rem;margin:0 -1px}
+.subtabs.flowtabs button[data-sep]{margin-left:10px}
+.subtabs.flowtabs button[data-sep]::before{left:-7px}

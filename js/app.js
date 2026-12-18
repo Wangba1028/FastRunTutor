@@ -852,7 +852,7 @@ async function renderBoard(t,seq){
   $('#boardFilter').addEventListener('change',draw);$('#boardFilter').addEventListener('submit',e=>e.preventDefault());
   draw();
 }
-let lastAppMsg=null,appTab=null,boardShowApplied=false;
+let lastAppMsg=null,appTab=null,boardShowApplied=false,appTabKeep=false;   // appTabKeep：從流程按鈕切換時保留選的分頁
 const timeText=v=>{try{return new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});}catch(e){return String(v||'').slice(0,16);}};
 const ntd=n=>'NT$'+Number(n);
 let appCache=null;  // 我的接單資料快取：切換小分頁時不重新讀資料庫
@@ -873,6 +873,7 @@ async function renderMyApps(t,seq,opt={}){
   if(seq!==navSeq||!$('#tabBody'))return;
   appCache={list,fee,unl,unlErr,pend,myCls};
   }
+  if(opt.fresh&&!opt.stepsOnly&&!lastAppMsg){location.hash='#dashboard/requests';return;}   // 進入「我的接單」：預設停在「找學生」
   if(!list.length&&!opt.stepsOnly){$('#tabBody').innerHTML='<div class="card empty"><h3>您還沒有接過單</h3><p>到「找學生」看看有沒有適合的案件。</p><a class="btn cta" href="#dashboard/requests">瀏覽公開課程需求</a></div>';return;}
   const unlMap={};unl.forEach(u=>{unlMap[u.request_id]=u;});
   const RS={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
@@ -990,7 +991,7 @@ async function renderMyApps(t,seq,opt={}){
   const onBoard=!!opt.stepsOnly;
   const stepEl=$('#stepTabs');
   if(stepEl)stepEl.innerHTML=`<div class="tabs subtabs flowtabs" role="tablist"><button type="button" role="tab" data-atab="board" class="${onBoard?'active':''}" aria-selected="${onBoard}">找學生<span class="count soft" id="boardTabCount" hidden></span></button><span class="flowar" aria-hidden="true">→</span>${G.map(([k,n],i)=>`${i&&k!=='done'?'<span class="flowar" aria-hidden="true">→</span>':''}<button type="button" role="tab" data-atab="${k}" class="${!onBoard&&k===appTab?'active':''}"${k==='done'?' data-sep="1"':''} aria-selected="${!onBoard&&k===appTab}">${n}${by[k].length?`<span class="count"${k==='todo'?'':' style="background:#94a3b8"'}>${by[k].length}</span>`:''}</button>`).join('')}</div>`;
-  if(stepEl)$$('[data-atab]',stepEl).forEach(b=>{b.onclick=()=>{const k=b.dataset.atab;if(k==='board'){if(!onBoard)location.hash='#dashboard/requests';return;}appTab=k;if(onBoard){location.hash='#dashboard/applications';return;}renderMyApps(t,navSeq,{cached:true});};});
+  if(stepEl)$$('[data-atab]',stepEl).forEach(b=>{b.onclick=()=>{const k=b.dataset.atab;if(k==='board'){if(!onBoard)location.hash='#dashboard/requests';return;}appTab=k;if(onBoard){appTabKeep=true;location.hash='#dashboard/applications';return;}renderMyApps(t,navSeq,{cached:true});};});
   if(boardN!==null)setBoardCount(boardN);
   if(onBoard)return;
   $('#tabBody').innerHTML=`    ${pendingReviewNotice(pend||[])}${fbDueNotice()}<p class="note">${hint[appTab]}</p>${cur.length?cur.map(appTab==='unl'||appTab==='match'?unlRow:appTab==='todo'?todoCard:a=>appTab==='done'?(a.unlocked_at?unlRow(a):smallRow(a)):smallRow(a)).join(''):`<p class="note">${empty[appTab]}</p>`}`;
@@ -1503,7 +1504,7 @@ async function renderDashboard(seq){
   if(t.status==='approved')Store.listOpenRequests().then(l=>{if(seq===navSeq)setBoardCount(l.filter(r=>!r.applied).length);}).catch(()=>{});   // 「找學生」分頁上的數字＝目前可接的需求數
   // 「找學生」併入「我的接單」流程的第一步：找學生 → 等家長選 → 解鎖聯絡資料 → 聯絡家長 → 媒合成功 ｜ 已結束
   if(tab==='requests'){v.innerHTML=tabsHTML+'<h2>我的接單</h2><div id="stepTabs"></div><div id="tabBody"></div>';renderMyApps(t,seq,{list:myApps||undefined,stepsOnly:true});renderBoard(t,seq);return;}
-  if(tab==='applications'){v.innerHTML=tabsHTML+'<h2>我的接單</h2><div id="stepTabs"></div><div id="tabBody"></div>';renderMyApps(t,seq,{list:myApps||undefined});return;}
+  if(tab==='applications'){v.innerHTML=tabsHTML+'<h2>我的接單</h2><div id="stepTabs"></div><div id="tabBody"></div>';renderMyApps(t,seq,{list:myApps||undefined,fresh:!appTabKeep});appTabKeep=false;return;}
   const ST={
     pending:['審核中','pending','您的履歷正在等待平台審核。審核通過後才會出現在家長的搜尋結果。'],
     approved:['已通過','approved',t.searchable?'您的履歷已公開，家長可以在搜尋中找到您。':'您的履歷已通過審核，目前設定為不公開，家長在「找老師」搜尋不到您。'],
@@ -2059,7 +2060,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 16:56';
+const APP_VERSION='2026-12-18 17:00';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
