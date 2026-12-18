@@ -582,8 +582,8 @@ const reqFields=()=>{
  {name:'mode',label:'上課方式',type:'select',options:MODES,required:true,half:true},
  {name:'budget',label:'每小時預算（元）',half:true,type:'number',attrs:'min="200" max="3000" step="50"',nmin:200,nmax:3000,required:true},
  {name:'freq',label:'上課頻率',type:'select',options:FREQ,required:true,half:true},
- {name:'startMode',label:'開始時間',type:'select',options:['盡快開始','指定日期'],required:true,half:true},
- {name:'start_date',label:'指定開始日期',type:'date',half:true,attrs:`min="${ymd(t0)}" max="${ymd(t1)}"`,requiredIf:{name:'startMode',value:'指定日期'}},
+ {name:'startMode',label:'開始時間',type:'select',options:['盡快開始','期望開始'],required:true,half:true},
+ {name:'start_date',label:'指定開始日期',type:'date',half:true,attrs:`min="${ymd(t0)}" max="${ymd(t1)}"`,requiredIf:{name:'startMode',value:'期望開始'}},
  {name:'maxT',label:'最多幾位老師可聯絡',type:'select',options:['1','2','3'],required:true,hint:'額滿後，這筆需求就不會再顯示給其他老師。您同意其中 1 位後，他才能取得您的聯絡資料。'},
  {name:'public_note',label:'公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡方式',
    tips:['⚠ 不要寫電話、Email、LINE 或孩子全名（會被擋下）'],
@@ -1568,9 +1568,9 @@ async function renderRequest(seq,arg){
     const syncReq=()=>{const lv=rf.elements.level.value;if(lv)syncSubject(lv,rf.elements.subject,'請選擇');else rf.elements.subject.innerHTML='<option value="">請先選擇學生年級</option>';};
     syncReq();rf.elements.level.addEventListener('change',syncReq);
   }
-  { // 「開始時間」選「指定日期」才顯示日期欄；改回「盡快開始」時清空並藏起來
+  { // 「開始時間」選「期望開始」才顯示日期欄；改回「盡快開始」時清空並藏起來
     const rf=$('#requestForm'),box=$('[data-f="start_date"]',rf);
-    const syncStart=()=>{const on=rf.elements.startMode.value==='指定日期';if(box)box.hidden=!on;if(!on)rf.elements.start_date.value='';};
+    const syncStart=()=>{const on=rf.elements.startMode.value==='期望開始';if(box)box.hidden=!on;if(!on)rf.elements.start_date.value='';};
     syncStart();rf.elements.startMode.addEventListener('change',syncStart);
   }
   loadMyRequests(seq);
@@ -1675,7 +1675,7 @@ async function loadMyRequests(seq){
     return `<details class="unlrow reqrow" data-rid="${r.id}"${open?' open':''}>
       <summary><span class="unlmain">${caseNo(r)}<strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}</span><b class="feeinline">${Number(r.budget)} 元／時</b>
         <span class="unlsub"><span class="reqst ${cls}">${SHOW_STEP_NO&&r._st[3]<9?r._st[3]+'．':''}${esc(txt)}</span>${avs?`<span class="miniavs">${avs}</span>`:''}${sub?`<span>${esc(sub)}</span>`:''}</span></summary>
-      <p class="note selnote" style="margin:6px 0 0">${esc(r.mode)}｜${esc(r.frequency)}｜開始：${esc(start)}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
+      <p class="note selnote" style="margin:6px 0 0">${esc(r.mode)}｜${esc(r.frequency)}｜期望開始：${esc(start)}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}</p>
       ${applicantsHTML(r,apps,selReq[r.id]||[],appsErr,pendSet,mByReq[r.id])}
       ${r.status==='matched'?'':r.status==='hidden'?'<p class="note">這筆需求已被管理者下架，如有疑問請聯絡平台。</p>':(()=>{const locked=apps.some(a=>a.unlocked);
         return `<div class="row" style="margin-top:8px">${r.status==='open'?'<button class="btn ghost" type="button" data-act="close">關閉需求</button>':''}${r.status==='open'&&r._st[3]===3?`<button class="btn ghost" type="button" data-act="restart" data-tname="${esc(r._st[2])}">沒談好，重選老師</button>`:''}</div>`;})()}
@@ -1958,7 +1958,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 09:19';
+const APP_VERSION='2026-12-18 10:33';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
