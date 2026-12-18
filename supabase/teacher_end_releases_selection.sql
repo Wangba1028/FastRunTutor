@@ -1,0 +1,1 @@
+-- 老師按「家長沒回應，結束這筆」：取消家長選擇（teacher_unreachable／teacher_ended）、老師接單 ended、不能移回；已透過 migration teacher_end_releases_selection 套用
