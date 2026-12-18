@@ -1596,7 +1596,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
   const activeApp=active&&list.find(a=>Number(a.teacher_id)===Number(active.teacher_id));
   const activeUnl=!!(activeApp&&activeApp.unlocked);
   // 狀態列：每筆需求都顯示目前進度（不同狀態不同顏色）
-  if(r.status==='matched')head=`<div class="ok selbanner bnrow" role="status"><span>媒合成功：${esc(active?active.teacher_name:(list.find(a=>m&&Number(a.teacher_id)===Number(m.teacher_id))||{}).name||'')}</span>${m?`<a class="btn ghost sm" href="#teacher/${Number(m.teacher_id)}">履歷</a>`:''}</div><p class="note selnote" style="margin:4px 0 0">需求已自動關閉，其他老師不會再看到。${m&&m.matched_at?'媒合於 '+esc(dateText(m.matched_at))+'。':''}上課一段時間後，記得評價老師。</p>`;
+  if(r.status==='matched')head=`<div class="ok selbanner bnrow" role="status"><span>媒合成功：${esc(active?active.teacher_name:(list.find(a=>m&&Number(a.teacher_id)===Number(m.teacher_id))||{}).name||'')}</span></div><p class="note selnote" style="margin:4px 0 0">需求已自動關閉，其他老師不會再看到。${m&&m.matched_at?'媒合於 '+esc(dateText(m.matched_at))+'。':''}上課一段時間後，記得評價老師。</p>`;
   else if(active&&activeUnl&&m&&m.parent_confirmed_at&&!m.matched_at)
     head=`<div class="selbanner st-wait bnrow" role="status"><span>等待老師確認完成媒合</span></div><p class="note selnote" style="margin:4px 0 0">${esc(active.teacher_name)}確認後就完成媒合。</p>`;
   else if(active)head=activeUnl
@@ -1958,7 +1958,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 10:34';
+const APP_VERSION='2026-12-18 10:40';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
