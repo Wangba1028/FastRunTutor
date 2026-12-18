@@ -539,3 +539,13 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .subtabs.flowtabs button[data-sep]{margin-left:10px}
 .subtabs.flowtabs button[data-sep]::before{left:-7px}
 .h2hint{font-size:.8rem;font-weight:400;color:#94A3B8;margin-left:6px}
+/* 流程按鈕：字前小數字＋手機更緊湊 */
+.flowtabs .sn{display:inline-flex;align-items:center;justify-content:center;width:1.15em;height:1.15em;border-radius:50%;background:#E2E8F0;color:#475569;font-size:.68rem;font-weight:700;margin-right:3px;vertical-align:1px}
+.flowtabs button.active .sn{background:#fff;color:#1D4ED8}
+@media(max-width:600px){
+ .subtabs.flowtabs{gap:2px;row-gap:5px}
+ .subtabs.flowtabs button{padding:4px 6px;font-size:.76rem}
+ .subtabs.flowtabs .count{margin-left:2px;min-width:1.2em;font-size:.65rem}
+ .subtabs.flowtabs .flowar{font-size:.7rem;margin:0}
+ .subtabs.flowtabs button[data-sep]{margin-left:8px}.subtabs.flowtabs button[data-sep]::before{left:-5px}
+}
