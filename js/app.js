@@ -802,7 +802,7 @@ async function renderBoard(t,seq,opt={}){
   else{box.innerHTML=loadingHTML;list=await fetchList();if(Array.isArray(list))boardCache=list;}
   if(seq!==navSeq||!$('#tabBody'))return;
   if(list instanceof Error||!Array.isArray(list)){$('#tabBody').innerHTML=errorHTML(list);return;}
-  $('#tabBody').innerHTML=`<p class="note">這裡是家長公開的課程需求。您看不到家長的電話、Email 或 LINE；被家長選擇後，才能在「我的接單」解鎖取得聯絡資料。按「我要接單」只是向家長表達意願，家長會在自己的頁面看到您的公開履歷。</p>
+  $('#tabBody').innerHTML=`<p class="note">這裡是家長公開的課程需求。您看不到家長的電話、Email 或 LINE；被家長選擇後，才能在「我的接單」解鎖取得聯絡資料。</p>
     <p class="note" id="quotaLine" role="status" style="margin:8px 0 8px"></p>
     <form class="card form boardfilter" id="boardFilter" aria-label="篩選需求" novalidate>
       <label>學生年級<select name="level">${opts(CONFIG.levels,'不限')}</select></label><label>科目<select name="subject">${subjOpts('','不限')}</select></label><label>上課地區<select name="district">${opts(DISTRICTS,'不限')}</select></label></form>
@@ -833,7 +833,7 @@ async function renderBoard(t,seq,opt={}){
         b.disabled=false;if(q)showQuota(q);
         if(q&&q.remaining<=0){msg.innerHTML=`<p class="err">本週接單次數已用完（每週 ${q.limit} 次），下週一會重新計算。</p>`;return;}
         const info=card.dataset.info||'';
-        if(!await askConfirm(`${info}\n\n表達意願即表示您接受家長開的時薪。\n\n${q?`本週剩餘接單次數：${q.remaining}／${q.limit} 次\n確認後會扣 1 次，之後取消接單也不會退還。`:'目前無法讀取本週剩餘次數。'}`,{title:'確定要接這筆需求嗎？',ok:'確定接單'}))return;
+        if(!await askConfirm(`${info}\n\n按「我要接單」只是向家長表達意願，家長會在自己的頁面看到您的公開履歷。表達意願即表示您接受家長開的時薪。\n\n${q?`本週剩餘接單次數：${q.remaining}／${q.limit} 次\n確認後會扣 1 次，之後取消接單也不會退還。`:'目前無法讀取本週剩餘次數。'}`,{title:'確定要接這筆需求嗎？',ok:'確定接單'}))return;
       }
       b.disabled=true;
       try{await (apply?Store.applyToRequest(id):Store.withdrawApplication(id));}
@@ -2066,7 +2066,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 20:59';
+const APP_VERSION='2026-12-18 21:01';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
