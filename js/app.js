@@ -1560,7 +1560,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
   // 狀態列：每筆需求都顯示目前進度（不同狀態不同顏色）
   if(r.status==='matched')head=`<div class="ok selbanner bnrow" role="status"><span>媒合成功：${esc(active?active.teacher_name:(list.find(a=>m&&Number(a.teacher_id)===Number(m.teacher_id))||{}).name||'')}</span>${m?`<a class="btn ghost sm" href="#teacher/${Number(m.teacher_id)}">履歷</a>`:''}</div><p class="note selnote" style="margin:4px 0 0">需求已自動關閉，其他老師不會再看到。${m&&m.matched_at?'媒合於 '+esc(dateText(m.matched_at))+'。':''}上課一段時間後，記得評價老師。</p>`;
   else if(active&&activeUnl&&m&&m.parent_confirmed_at&&!m.matched_at)
-    head=`<div class="selbanner st-wait bnrow" role="status"><span>等待老師確認完成媒合</span><button class="btn ghost sm" type="button" data-act="pwithdraw">撤回確認</button></div><p class="note selnote" style="margin:4px 0 0">${esc(active.teacher_name)}確認後就完成媒合。</p>`;
+    head=`<div class="selbanner st-wait bnrow" role="status"><span>等待老師確認完成媒合</span></div><p class="note selnote" style="margin:4px 0 0">${esc(active.teacher_name)}確認後就完成媒合。</p>`;
   else if(active)head=activeUnl
     ?`<div class="selbanner st-todo bnrow" role="status"><span>${esc(active.teacher_name)} 老師已同意</span>${r.status==='open'?`<button class="btn cta sm" type="button" data-act="pconfirm" data-tname="${esc(active.teacher_name)}">已談好，確認上課</button>`:''}</div><p class="note selnote" style="margin:4px 0 0">${m&&m.teacher_rejected_at?'老師表示尚未媒合，如有疑問請直接聯絡老師。':'雙方談好要上課後，請按右邊按鈕確認；還沒談好可以先不用按。這位老師已取得您留下的聯絡資料，之後取消選擇也無法收回。'}</p>`
     :`<div class="selbanner st-info" role="status">等待老師最終確認：${esc(active.teacher_name)}</div><p class="note selnote" style="margin:4px 0 0">老師同意後，才會取得您的聯絡資料並主動聯絡您。</p>`;
@@ -1657,7 +1657,7 @@ async function loadMyRequests(seq){
       loadMyRequests(navSeq);return;
     }
     if(b.dataset.act==='restart'){
-      const rv=await askPreReview(b.dataset.tname||'',{title:'沒談好，重選老師',ok:'送出評價並重選',foot:false,text:`確定和「${b.dataset.tname||''}」沒談好，要重新選老師嗎？\n\n• 這筆需求會回到第 1 步「請選擇老師」，空出來的名額可以讓其他老師表達意願\n• ${b.dataset.tname||'這位老師'}會看到「家長表示沒談成」，之後不能再對這筆需求表達意願\n• 這位老師已經取得的聯絡資料無法收回`});if(!rv)return;   // 重選老師前也必須先評價這位老師
+      const rv=await askPreReview(b.dataset.tname||'',{title:'沒談好，重選老師',ok:'送出評價並重選',text:`確定和「${b.dataset.tname||''}」沒談好，要重新選老師嗎？\n\n• 這筆需求會回到第 1 步「請選擇老師」，空出來的名額可以讓其他老師表達意願\n• ${b.dataset.tname||'這位老師'}會看到「家長表示沒談成」，之後不能再對這筆需求表達意願\n• 這位老師已經取得的聯絡資料無法收回`});if(!rv)return;   // 重選老師前也必須先評價這位老師
       b.disabled=true;
       try{await Store.restartSelection(id,rv);lastReqMsg={id,html:'<p class="ok">已回到「請選擇老師」，請從表達意願的老師中重新選擇。</p>'};}
       catch(e){lastReqMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
@@ -1853,9 +1853,9 @@ function askPreReview(tname,opt={}){
       <p class="prerev-hd">請評價這次聯絡的感受 <span class="req">*每項必填</span></p>
       ${KEYS.map((k,i)=>`<div class="prerev-row" data-i="${i}"><span>${k}</span><span class="stars" role="radiogroup" aria-label="${k}">${[1,2,3,4,5].map(n=>`<button type="button" class="star" data-n="${n}" role="radio" aria-checked="false" aria-label="${n} 星">★</button>`).join('')}</span></div><p class="prerev-err" hidden>請點選${k}的星等</p>`).join('')}
       <textarea class="prerev-note" maxlength="500" rows="2" placeholder="想對老師說的話（選填）"></textarea>
-      ${opt.foot===false?'':'<p class="note" style="margin:4px 0 0">上課一段時間後，還可以再補充上課評價。</p>'}
+      
       <div class="cfm-btns"><button type="button" class="btn ghost" data-a="cancel">取消</button><button type="button" class="btn cta" data-a="ok">${esc(opt.ok||'送出評價並確認')}</button></div>`;
-    $('.cfm-text',d).textContent=opt.text||`已和「${tname}」談好，確認要上課嗎？\n• 老師按「媒合成功」後就完成媒合，這筆需求會自動關閉\n• 老師確認前，您可以撤回`;
+    $('.cfm-text',d).textContent=opt.text||`已和「${tname}」談好，確認要上課嗎？\n• 老師按「媒合成功」後就完成媒合，這筆需求會自動關閉\n• 送出後無法撤回`;
     const sc=[0,0,0];
     const paint=i=>{const row=$(`.prerev-row[data-i="${i}"]`,d);$$('.star',row).forEach(b=>{const on=Number(b.dataset.n)<=sc[i];b.classList.toggle('on',on);b.setAttribute('aria-checked',String(Number(b.dataset.n)===sc[i]));});};
     const done=v=>{d.close();d.remove();res(v);};
@@ -1884,7 +1884,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 08:30';
+const APP_VERSION='2026-12-18 08:31';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
