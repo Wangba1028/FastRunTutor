@@ -1020,7 +1020,7 @@ async function renderMyApps(t,seq,opt={}){
     if(b.dataset.act==='maccept'||b.dataset.act==='mreject'){   // 媒合成功／不同意媒合：都要先評價家長
       const yes=b.dataset.act==='maccept';
       const pname=(b.closest('[data-rid]').querySelector('.unlmain strong')||{}).textContent||'';
-      const rv=await askPreReview(pname,{title:yes?'確認媒合成功':'不同意媒合',q:`和${pname}家長聯絡的感受如何？`,bullets:yes?['評價只有平台看得到','確認後這筆需求會自動關閉，移到「媒合成功」']:['評價只有平台看得到','結束後會移到「已結束」，家長會被通知重新選擇老師，您之後不能再接這筆'],hd:'請評價這位家長',keys:T2P_KEYS,ph:'想補充的話（選填）',ok:yes?'送出評價並確認媒合':'送出評價並結束'});
+      const rv=await askPreReview(pname,{title:yes?'確認媒合成功':'不同意媒合',q:`和${pname}家長聯絡的感受如何？`,bullets:yes?['確認後這筆需求會自動關閉，移到「媒合成功」']:['結束後會移到「已結束」，家長會被通知重新選擇老師，您之後不能再接這筆'],hd:'請評價這位家長',keys:T2P_KEYS,ph:'想補充的話（選填）',ok:yes?'送出評價並確認媒合':'送出評價並結束'});
       if(!rv)return;
       b.disabled=true;
       try{await Store.teacherRespondMatch(id,yes,rv);
