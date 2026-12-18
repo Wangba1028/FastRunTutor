@@ -528,3 +528,7 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .yelnote{background:#FEF3C7;border:1px solid #FCD34D;color:#92400E;border-radius:8px;padding:7px 10px;margin:6px 0 0;font-size:.85rem}
 .badge.unreach{background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5}
 .cred.star{background:#FFF7ED;color:#9A4A06}
+/* 老師「我的接單」分頁：流程箭頭；手機上折行而不是左右滑 */
+.flowtabs{align-items:center}
+.flowtabs .flowar{color:#94A3B8;font-size:.9rem;flex:none}
+@media(max-width:700px){.subtabs.flowtabs{flex-wrap:wrap;overflow-x:visible;row-gap:6px}}
