@@ -262,7 +262,7 @@ const Store={
   async inviteTeacher(requestId,teacherId){const {error}=await DB.rpc('invite_teacher',{p_request_id:requestId,p_teacher_id:teacherId});if(error)throw error;},
   async selectTeacher(requestId,teacherId){const {error}=await DB.rpc('select_teacher',{p_request_id:requestId,p_teacher_id:teacherId});if(error)throw error;},
   async changeSelection(requestId,teacherId){const {error}=await DB.rpc('change_selection',{p_request_id:requestId,p_teacher_id:teacherId});if(error)throw error;},
-  async restartSelection(requestId){const {error}=await DB.rpc('parent_restart_selection',{p_request_id:requestId});if(error)throw error;},
+  async restartSelection(requestId,r){const {error}=await DB.rpc('parent_restart_selection',{p_request_id:requestId,p_s1:r.s1,p_s2:r.s2,p_s3:r.s3,p_comment:r.comment||''});if(error)throw error;},
   async cancelSelection(requestId){const {error}=await DB.rpc('cancel_selection',{p_request_id:requestId});if(error)throw error;},
   // ----- 2-4：老師解鎖家長聯絡資料。資格與費用一律由資料庫判斷；expectedFee 只是「畫面上看到的價格」，不一致資料庫會拒絕 -----
   async getUnlockFee(){
@@ -1657,9 +1657,9 @@ async function loadMyRequests(seq){
       loadMyRequests(navSeq);return;
     }
     if(b.dataset.act==='restart'){
-      if(!await askConfirm(`確定和「${b.dataset.tname||''}」沒談好，要重新選老師嗎？\n\n• 這筆需求會回到第 1 步「請選擇老師」，空出來的名額可以讓其他老師表達意願\n• ${b.dataset.tname||'這位老師'}會看到「家長表示沒談成」，之後不能再對這筆需求表達意願\n• 這位老師已經取得的聯絡資料無法收回`,{title:'沒談好，重選老師',ok:'確定重選'}))return;
+      const rv=await askPreReview(b.dataset.tname||'',{title:'沒談好，重選老師',ok:'送出評價並重選',foot:false,text:`確定和「${b.dataset.tname||''}」沒談好，要重新選老師嗎？\n\n• 這筆需求會回到第 1 步「請選擇老師」，空出來的名額可以讓其他老師表達意願\n• ${b.dataset.tname||'這位老師'}會看到「家長表示沒談成」，之後不能再對這筆需求表達意願\n• 這位老師已經取得的聯絡資料無法收回`});if(!rv)return;   // 重選老師前也必須先評價這位老師
       b.disabled=true;
-      try{await Store.restartSelection(id);lastReqMsg={id,html:'<p class="ok">已回到「請選擇老師」，請從表達意願的老師中重新選擇。</p>'};}
+      try{await Store.restartSelection(id,rv);lastReqMsg={id,html:'<p class="ok">已回到「請選擇老師」，請從表達意願的老師中重新選擇。</p>'};}
       catch(e){lastReqMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
       loadMyRequests(navSeq);return;
     }
@@ -1845,17 +1845,17 @@ function askChoice(text,{title='請確認',choices=[],cancel='取消'}={}){
   });
 }
 // 家長按「已談好，確認上課」：必須先給老師上課前評價（三項星等全部自己點過才能送出，評語選填）
-function askPreReview(tname){
+function askPreReview(tname,opt={}){
   const KEYS=['聯絡態度','回覆速度','說明清楚'];
   return new Promise(res=>{
     const d=document.createElement('dialog');d.className='cfm prerev';
-    d.innerHTML=`<h2>已談好，確認上課</h2><p class="cfm-text"></p>
+    d.innerHTML=`<h2>${esc(opt.title||'已談好，確認上課')}</h2><p class="cfm-text"></p>
       <p class="prerev-hd">請評價這次聯絡的感受 <span class="req">*每項必填</span></p>
       ${KEYS.map((k,i)=>`<div class="prerev-row" data-i="${i}"><span>${k}</span><span class="stars" role="radiogroup" aria-label="${k}">${[1,2,3,4,5].map(n=>`<button type="button" class="star" data-n="${n}" role="radio" aria-checked="false" aria-label="${n} 星">★</button>`).join('')}</span></div><p class="prerev-err" hidden>請點選${k}的星等</p>`).join('')}
       <textarea class="prerev-note" maxlength="500" rows="2" placeholder="想對老師說的話（選填）"></textarea>
-      <p class="note" style="margin:4px 0 0">上課一段時間後，還可以再補充上課評價。</p>
-      <div class="cfm-btns"><button type="button" class="btn ghost" data-a="cancel">取消</button><button type="button" class="btn cta" data-a="ok">送出評價並確認</button></div>`;
-    $('.cfm-text',d).textContent=`已和「${tname}」談好，確認要上課嗎？\n• 老師按「媒合成功」後就完成媒合，這筆需求會自動關閉\n• 老師確認前，您可以撤回`;
+      ${opt.foot===false?'':'<p class="note" style="margin:4px 0 0">上課一段時間後，還可以再補充上課評價。</p>'}
+      <div class="cfm-btns"><button type="button" class="btn ghost" data-a="cancel">取消</button><button type="button" class="btn cta" data-a="ok">${esc(opt.ok||'送出評價並確認')}</button></div>`;
+    $('.cfm-text',d).textContent=opt.text||`已和「${tname}」談好，確認要上課嗎？\n• 老師按「媒合成功」後就完成媒合，這筆需求會自動關閉\n• 老師確認前，您可以撤回`;
     const sc=[0,0,0];
     const paint=i=>{const row=$(`.prerev-row[data-i="${i}"]`,d);$$('.star',row).forEach(b=>{const on=Number(b.dataset.n)<=sc[i];b.classList.toggle('on',on);b.setAttribute('aria-checked',String(Number(b.dataset.n)===sc[i]));});};
     const done=v=>{d.close();d.remove();res(v);};
@@ -1884,7 +1884,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-18 08:28';
+const APP_VERSION='2026-12-18 08:30';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
