@@ -548,3 +548,7 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .pubtxt{white-space:pre-wrap;overflow-wrap:anywhere}
 .unlrow:not(.admrow):not(.reqrow)[open]{background:#F3F4F6}
 .unlrow .contactbox .ctrow a{color:var(--muted,#555);font-weight:400;text-decoration:underline}
+/* 老師卡片（解鎖資料、找學生）：「展開 ▾／收合 ▴」跟家長端同字樣，放右邊；展開時淡藍底藍框 */
+.todomore{list-style:none;text-align:right;font-weight:500}.todomore::-webkit-details-marker{display:none}
+.todomore::after{content:'展開 ▾'}details[open]>.todomore::after{content:'收合 ▴'}
+.todorow:has(>details[open]){background:#EEF4FF;border:2px solid var(--blue)}
