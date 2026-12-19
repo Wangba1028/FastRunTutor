@@ -960,11 +960,11 @@ async function renderMyApps(t,seq,opt={}){
         <div class="ctrow"><span>Email</span><a href="mailto:${esc(u.email)}">${esc(u.email)}</a></div>
         ${u.parent_note?`<div class="ctrow"><span>私人說明</span><span class="ctnote">${esc(u.parent_note)}</span></div>`:''}</div>`
       :`<p class="notice" style="margin:6px 0">${unlErr?'聯絡資料暫時無法載入，請重新整理頁面。':'聯絡資料目前無法顯示（需求可能已被管理者下架）。'}</p>`;
-    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><b class="feeinline">${Number(a.budget)} 元／時</b><span class="unlsub"><strong class="pname">${who}</strong>｜${appTab==='done'?`${!endBadge(a)?`<span class="endtag unl">曾解鎖</span>${esc(unlEndWhy(a))}｜`:''}解鎖於 ${esc(dateText(a.unlocked_at))}${endBadge(a)?`｜<span class="badge unreach">${esc(endBadge(a))}</span>`:''}${pendMap[a.request_id]&&!endBadge(a)?'｜<span class="badge pending">待評價</span>':''}`
-      :a.match_state==='matched'?`${cv?`<span class="badge approved">${tno(6,'媒合成功｜已評價 ★'+cavg)}</span>`:`<span class="badge urgent">${tno(4,'★ 媒合成功，請評價家長')}</span>`}${a.matched_at?'<span class="mdate">媒合於 '+esc(dateText(a.matched_at))+'</span>':''}`
+    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><b class="feeinline">${Number(a.budget)} 元／時</b><span class="unlsub"><strong class="pname">${who}</strong>｜${appTab==='done'?`${!endBadge(a)?`<span class="endtag unl">曾解鎖</span>${esc(unlEndWhy(a))}`:''}${endBadge(a)?`<span class="badge unreach">${esc(endBadge(a))}</span>`:''}${pendMap[a.request_id]&&!endBadge(a)?'｜<span class="badge pending">待評價</span>':''}`
+      :a.match_state==='matched'?`${cv?`<span class="badge approved">${tno(6,'媒合成功｜已評價 ★'+cavg)}</span>`:`<span class="badge urgent">${tno(4,'★ 媒合成功，請評價家長')}</span>`}`
       :a.match_state==='parent_confirmed'?`<span class="badge urgent">${tno(3,'家長已確認，請確認媒合')}</span>`
       :a.request_status==='open'&&!a.teacher_closed_at?`<span class="badge pending">${tno(2,'請聯絡家長')}</span>`:''}${fbNeed(a)?' <span class="badge pending fbtag">待回報聯絡</span>':''}${gone?' <span class="badge info">家長已取消選擇或改選</span>':''}</span></summary>
-      ${appTab!=='done'?`<p class="note" style="margin:6px 0 0">解鎖於 ${esc(dateText(a.unlocked_at))}</p>`:''}
+      <p class="note" style="margin:6px 0 0">解鎖於 ${esc(dateText(a.unlocked_at))}${a.matched_at&&a.match_state==='matched'?'｜媒合於 '+esc(dateText(a.matched_at)):''}</p>
       ${a.match_state==='matched'?(cv?`<div class="selbanner st-done" style="margin-top:6px">已評價這位家長・謝謝您</div><div class="myrev"><span class="muted">您的評價（${esc(dateText(cv.created_at))}）：</span>學習態度 ★${Number(cv.score_attitude)}｜配合程度 ★${Number(cv.score_cooperation)}｜準時程度 ★${Number(cv.score_punctual)}｜溝通情況 ★${Number(cv.score_comm)}${cv.comment?`<br>${esc(cv.comment)}`:''}</div>`:`<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>上課還順利嗎？給家長幾顆星？</span><button class="btn cta sm" type="button" data-act="trate">⭐ 給幾顆星</button></div>`):''}
       ${a.match_state==='parent_confirmed'?`<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>家長已確認請您上課</span><span class="row" style="gap:6px;margin:0"><button class="btn sm okbtn" type="button" data-act="maccept">媒合成功</button><button class="btn ghost sm" type="button" data-act="mreject">不同意媒合</button></span></div>`:''}
       ${(!a.match_state||a.match_state==='rejected')&&a.request_status==='open'&&!a.teacher_closed_at&&a.application_status!=='ended'?'<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>請聯絡家長，談好後請家長按「已談好，確認上課」</span><button class="btn ghost sm" type="button" data-act="close">談不成或聯絡不上，結束這筆媒合</button></div>':''}
@@ -991,8 +991,9 @@ async function renderMyApps(t,seq,opt={}){
     :'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="close">結束這筆</button></div><p class="note" style="margin:4px 0 0">談完或確定不合作時按「結束這筆」，聯絡資料仍可在「已結束」查看。</p>';
   const smallRow=a=>{
     const wait=appTab==='wait',active=a.application_status==='active';
-    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><b class="feeinline">${Number(a.budget)} 元／時</b><span class="unlsub">接單於 ${esc(dateText(a.applied_at))}${wait&&active&&!['cancelled','other_selected'].includes(a.selection_state)?' <span class="badge waitp">'+tno(5,'等家長選擇')+'</span>':''}${wait&&active&&a.selection_state==='cancelled'?' <span class="badge waitp">'+tno(5,'家長曾選擇您後取消')+'</span>':''}${wait&&active&&a.selection_state==='other_selected'?' <span class="badge waitp">'+tno(5,'家長先選了其他老師，您仍在候補')+'</span>':''}${wait?'':endWhy(a)==='家長已取消選擇'?'｜<span class="badge unreach">⛈️ 家長主動已取消選擇</span>':`｜<span class="endtag">未成交</span><span class="warn">${esc(endWhy(a))}</span>`}</span></summary>
-      <p class="note" style="margin:4px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜期望開始：${esc(startText(a))}</p>
+    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><b class="feeinline">${Number(a.budget)} 元／時</b><span class="unlsub">${wait&&active&&!['cancelled','other_selected'].includes(a.selection_state)?'<span class="badge waitp">'+tno(5,'等家長選擇')+'</span>':''}${wait&&active&&a.selection_state==='cancelled'?'<span class="badge waitp">'+tno(5,'家長曾選擇您後取消')+'</span>':''}${wait&&active&&a.selection_state==='other_selected'?'<span class="badge waitp">'+tno(5,'家長先選了其他老師，您仍在候補')+'</span>':''}${wait?'':endWhy(a)==='家長已取消選擇'?'<span class="badge unreach">⛈️ 家長主動已取消選擇</span>':`<span class="endtag">未成交</span><span class="warn">${esc(endWhy(a))}</span>`}</span></summary>
+      <p class="note" style="margin:6px 0 0">接單於 ${esc(dateText(a.applied_at))}</p>
+      <p class="note" style="margin:2px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜期望開始：${esc(startText(a))}</p>
       ${a.public_note?`<p class="note" style="margin:2px 0 0">公開說明：${esc(a.public_note)}</p>`:''}
       ${wait&&active?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button></div>':''}
       <div class="rmsg" role="status"></div></details>`;};
@@ -2073,7 +2074,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-19 11:26';
+const APP_VERSION='2026-12-19 11:28';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
