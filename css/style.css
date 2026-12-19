@@ -558,3 +558,4 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .lockname{color:#64748B;white-space:nowrap}.lockname svg{vertical-align:-2px;margin-right:3px}
 .contactbox .boxhd,.pubbox .boxhd{color:#475569}.boxhd svg{vertical-align:-2px;margin-right:4px;color:#64748B}
 .unlsub .pname strong{font-weight:600;color:var(--ink,#0F172A)}.unlsub .pname{color:var(--muted,#555);font-weight:400}
+.badge .sti{vertical-align:-2px;margin-right:4px;color:#64748B}
