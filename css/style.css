@@ -556,3 +556,4 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .unlsub .pname{color:var(--ink,#0F172A);font-weight:600}.unlsub .mdate{display:block;margin-top:2px}
 .todorow details>summary.todomore::after{content:'展開 ▾'}.todorow details[open]>summary.todomore::after{content:'收合 ▴'}
 .lockname{color:#64748B;white-space:nowrap}.lockname svg{vertical-align:-2px;margin-right:3px}
+.contactbox .boxhd,.pubbox .boxhd{color:#475569}.boxhd svg{vertical-align:-2px;margin-right:4px;color:#64748B}

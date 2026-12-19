@@ -954,7 +954,7 @@ async function renderMyApps(t,seq,opt={}){
     const u=unlMap[a.request_id],gone=a.selection_state==='cancelled'||a.selection_state==='other_selected';
     const who=u&&u.parent_name?esc(u.parent_name):'家長';
     const body=u?`<div class="contactbox" style="margin-top:6px">
-        <div class="boxhd">🔓 付費取得的聯絡資料<small>解鎖費用 ${esc(ntd(a.unlock_fee))}</small></div>
+        <div class="boxhd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>付費取得的聯絡資料</span><small>解鎖費用 ${esc(ntd(a.unlock_fee))}</small></div>
         <div class="ctrow"><span>電話</span><a href="${esc(telUrl(u.phone))}">${esc(u.phone)}</a></div>
         ${u.line_id?`<div class="ctrow"><span>LINE</span><a href="${esc(lineUrl(u.line_id))}" target="_blank" rel="noopener">${esc(u.line_id)}</a></div>`:''}
         <div class="ctrow"><span>Email</span><a href="mailto:${esc(u.email)}">${esc(u.email)}</a></div>
@@ -969,7 +969,7 @@ async function renderMyApps(t,seq,opt={}){
       ${a.match_state==='parent_confirmed'?`<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>家長已確認請您上課</span><span class="row" style="gap:6px;margin:0"><button class="btn sm okbtn" type="button" data-act="maccept">媒合成功</button><button class="btn ghost sm" type="button" data-act="mreject">不同意媒合</button></span></div>`:''}
       ${(!a.match_state||a.match_state==='rejected')&&a.request_status==='open'&&!a.teacher_closed_at&&a.application_status!=='ended'?'<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>請聯絡家長，並請家長按「已談好，確認上課」</span><button class="btn ghost sm" type="button" data-act="close">談不成或聯絡不上，結束這筆媒合</button></div>':''}
       <div class="ctwrap">${body}${actOther(a)?`<div class="actcol">${actOther(a)}</div>`:''}</div>
-      <div class="pubbox"><div class="boxhd">📋 公開需求資訊<small>所有老師都看得到</small></div>
+      <div class="pubbox"><div class="boxhd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg>公開需求資訊</span><small>所有老師都看得到</small></div>
         <div class="kvtbl"><span>上課方式</span><b>${esc(a.mode)}</b><span>預算／頻率</span><b>${Number(a.budget)} 元／小時｜${esc(a.frequency)}</b>${a.public_note?`<span>公開說明</span><b class="pubtxt">${esc(a.public_note)}</b>`:''}</div></div>
       ${gone?'<p class="note" style="margin:6px 0 0">您解鎖時取得的聯絡資料授權仍保留，但請先確認家長仍有意願再聯絡。</p>':''}
       <p class="note" style="margin:8px 0 0">聯絡資料僅限這筆需求使用，請勿轉傳。聯絡結果會匿名統計給其他老師參考；學生評價只有平台看得到。</p>
@@ -2074,7 +2074,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-19 11:31';
+const APP_VERSION='2026-12-19 11:34';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
