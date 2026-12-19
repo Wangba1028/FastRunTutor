@@ -551,8 +551,8 @@ const Validate={
 /* ---------- 表單產生 ---------- */
 const field=(f)=>{
   if(f.type==='section')return f.kind
-    ?`<div class="fsec inline" data-kind="${esc(f.kind)}"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<span class="fsechint">${esc(f.hint)}</span>`:''}</div>`   // 底色框分區：說明放在標題同一行
-    :`<div class="fsec"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<p class="note">${esc(f.hint)}</p>`:''}</div>`;   // 表單分區標題
+    ?`<div class="fsec inline" data-kind="${esc(f.kind)}"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<span class="fsechint">${f.hintIcon==='lock'?IC_LOCK:''}${esc(f.hint)}</span>`:''}</div>`   // 底色框分區：說明放在標題同一行
+    :`<div class="fsec"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<p class="note">${f.hintIcon==='lock'?IC_LOCK:''}${esc(f.hint)}</p>`:''}</div>`;   // 表單分區標題
   let c='';
   if(f.type==='select')c=`<select id="${f.name}" name="${f.name}">${opts(f.options,'請選擇')}</select>`;
   else if(f.type==='textarea')c=`<textarea id="${f.name}" name="${f.name}"${f.max?` maxlength="${f.max}"`:''}${f.placeholder?` placeholder="${esc(f.placeholder)}"`:''}></textarea>`;
@@ -561,7 +561,7 @@ const field=(f)=>{
   else if(f.type==='checks')c=`<div class="checks">${f.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(o)}</label>`).join('')}</div>`;
   else c=`<input id="${f.name}" name="${f.name}" type="${f.type||'text'}" ${f.attrs||''}>`;
   const lbl=f.type==='agree'?`<strong>${f.label}</strong><span class="req" aria-label="必填">*</span>`:`${f.label}${f.required?'<span class="req" aria-label="必填">*</span>':f.requiredIf?'':'<span class="opt">選填</span>'}`;   // 必填用紅色 *，選填用灰色小字，標題比較短
-  const hint=(f.hint?`<small class="note">${f.hint}</small>`:'')+(f.tips?`<ul class="ftips">${f.tips.map(x=>`<li${x.startsWith('⚠')?' class="warn"':''}>${esc(x)}</li>`).join('')}</ul>`:'');
+  const hint=(f.hint?`<small class="note">${f.hint}</small>`:'')+(f.tips?`<ul class="ftips">${f.tips.map(x=>`<li${x.startsWith('⚠')?' class="warn"':''}>${x.startsWith('⚠')?IC_ALERT+esc(x.replace(/^⚠\s*/,'')):esc(x)}</li>`).join('')}</ul>`:'');
   return f.type==='checks'
     ?`<fieldset data-f="${f.name}"${f.half?' class="half"':''}><legend>${lbl}</legend>${c}${hint}<span class="err" role="alert"></span></fieldset>`
     :f.type==='agree'
@@ -603,7 +603,7 @@ const reqFields=()=>{
  {name:'public_note',label:'公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡方式',
    tips:['⚠ 不要寫電話、Email、LINE 或孩子全名（會被擋下）'],
    placeholder:'・孩子目前的程度或成績，想加強哪個部分\n・希望的上課時段，例如平日晚上 7 點後、週六上午\n・對老師的期待，例如有耐心、有會考經驗、擅長引導\n・孩子的個性，例如比較害羞、需要多鼓勵'},
- {type:'section',no:'2',kind:'pv',label:'家長聯絡資料',tag:'🔒 不公開',hint:'🔒 不會公開，只有您同意的老師解鎖後才看得到'},
+ {type:'section',no:'2',kind:'pv',label:'家長聯絡資料',tag:'不公開',hintIcon:'lock',hint:'不會公開，只有您同意的老師解鎖後才看得到'},
  {name:'parent',label:'家長姓名',required:true,half:true,check:v=>Validate.parentName(v),attrs:'maxlength="50" autocomplete="name"'},
  {name:'phone',label:'手機號碼',type:'tel',required:true,half:true,check:v=>Validate.parentPhone(v),attrs:'maxlength="20" autocomplete="tel" inputmode="tel" placeholder="09xx-xxx-xxx"'},
  {name:'email',label:'電子郵件',type:'email',required:true,half:true,check:v=>Validate.parentEmail(v),attrs:'maxlength="100" autocomplete="email"'},
@@ -1044,7 +1044,7 @@ async function renderMyApps(t,seq,opt={}){
   };});
   $$('#tabBody [data-fbgo]').forEach(b=>{b.onclick=()=>{
     const id=Number(b.dataset.fbgo),a=list.find(x=>Number(x.request_id)===id);if(!a)return;
-    appTab=grp(a);lastAppMsg={id,html:'<p class="note">請在下方「聯絡結果」選擇 👍 或 👎。</p>'};renderMyApps(t,navSeq,{cached:true});
+    appTab=grp(a);lastAppMsg={id,html:'<p class="note">請按「談不成或聯絡不上，結束這筆媒合」回報。</p>'};renderMyApps(t,navSeq,{cached:true});
     const d=$(`#tabBody details[data-rid="${id}"]`);if(d)d.scrollIntoView({block:'center'});
   };});
   $$('#tabBody [data-fb]').forEach(b=>{b.onclick=async()=>{
@@ -1667,7 +1667,7 @@ function pendingReviewNotice(list){
   const due=list.filter(x=>x.due);if(!due.length)return '';
   const isT=due[0].role==='teacher';
   const items=due.slice(0,5).map(x=>isT?`<li>${esc(String(x.title).replace(/／(國小|國中|高中)/,'／'))}（解鎖於 ${esc(dateText(x.unlocked_at))}）</li>`:`<li><a href="#teacher/${x.teacher_id}" data-goreview="1">${esc(x.title)}</a>（解鎖於 ${esc(dateText(x.unlocked_at))}）</li>`).join('');
-  return `<div class="notice reviewdue" role="status"><strong>⭐ 您有 ${due.length} 筆待評價</strong><p style="margin:4px 0">${isT?'這些學生解鎖已超過 7 天。評價只有平台看得到，學生和家長看不到。':'這些老師同意已超過 7 天。您的評價能幫助其他家長找到好老師。'}</p><ul style="margin:4px 0 0;padding-left:20px">${items}</ul>${isT?'<p class="note" style="margin:4px 0 0">到「聯絡家長」點開案件，按「評價這位學生」。</p>':''}</div>`;
+  return `<div class="notice reviewdue" role="status"><strong>${IC_STAR}您有 ${due.length} 筆待評價</strong><p style="margin:4px 0">${isT?'這些學生解鎖已超過 7 天。評價只有平台看得到，學生和家長看不到。':'這些老師同意已超過 7 天。您的評價能幫助其他家長找到好老師。'}</p><ul style="margin:4px 0 0;padding-left:20px">${items}</ul>${isT?'<p class="note" style="margin:4px 0 0">到「聯絡家長」點開案件，按「評價這位學生」。</p>':''}</div>`;
 }
 // 一位家長對一筆需求只能選一位老師：沒選時顯示「選擇這位老師」；已選時，被選者可「取消選擇」，其他人顯示「目前未選擇」並可「改選」
 function applicantsHTML(r,list,sels,failed,pend,m){
@@ -1815,8 +1815,8 @@ async function loadMyRequests(seq){
       const act=b.dataset.act,tid=Number(b.dataset.tid||0),tname=b.dataset.tname||'';
       const text={
         select:`確定選擇「${tname}」嗎？\n\n• 選擇老師代表希望與該老師進一步洽談，尚未正式成立家教合作。\n• 被選擇的老師同意後，可以取得您留下的姓名、電話、Email 與 LINE ID（家長完全免費）。\n• 沒有被選擇的老師看不到您的聯絡資料。\n• 老師同意前，您可以取消或改選；老師一旦同意，已取得的資料無法收回。`,
-        change:`確定要改選「${tname}」嗎？\n\n目前選擇的老師會被取消，並看到「家長已選擇其他老師」。${b.dataset.unl==='1'?'\n\n⚠ 目前選擇的老師已經取得您的聯絡資料，改選也無法收回。':''}\n新選擇的老師同意後，可以取得您的聯絡資料。`,
-        cancelsel:b.dataset.unl==='1'?'確定要取消目前選擇的老師嗎？\n\n⚠ 這位老師已經取得您的聯絡資料，取消選擇也無法收回。':'確定要取消目前選擇的老師嗎？\n\n• 該老師會看到「家長已取消選擇」，在您重新選擇前無法取得您的聯絡資料\n• 之後您仍可以重新選擇這位老師，或改選其他老師'}[act];
+        change:`確定要改選「${tname}」嗎？\n\n目前選擇的老師會被取消，並看到「家長已選擇其他老師」。${b.dataset.unl==='1'?'\n\n※ 目前選擇的老師已經取得您的聯絡資料，改選也無法收回。':''}\n新選擇的老師同意後，可以取得您的聯絡資料。`,
+        cancelsel:b.dataset.unl==='1'?'確定要取消目前選擇的老師嗎？\n\n※ 這位老師已經取得您的聯絡資料，取消選擇也無法收回。':'確定要取消目前選擇的老師嗎？\n\n• 該老師會看到「家長已取消選擇」，在您重新選擇前無法取得您的聯絡資料\n• 之後您仍可以重新選擇這位老師，或改選其他老師'}[act];
       if(!await askConfirm(text))return;
       b.disabled=true;
       try{
@@ -2088,7 +2088,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-19 20:39';
+const APP_VERSION='2026-12-19 20:42';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
@@ -2136,7 +2136,7 @@ async function updateReviewBar(){
   const p=due.filter(x=>x.role==='parent').length,tc=due.length-p;
   const links=[p?`<a href="#request">${p} 位老師待評價</a>`:'',tc?`<a href="#dashboard/applications">${tc} 位學生待評價</a>`:''].filter(Boolean).join('｜');
   const bar=old||document.createElement('div');bar.id='reviewBar';bar.className='reviewbar';bar.setAttribute('role','status');
-  bar.innerHTML=`<div class="wrap">⭐ 您有待評價的家教：${links}</div>`;
+  bar.innerHTML=`<div class="wrap">${IC_STAR}您有待評價的家教：${links}</div>`;
   if(!old)$('#main').prepend(bar);
 }
 /* ---------- 網站版本：頁尾顯示目前版本；有新版時提示重新整理 ---------- */

@@ -584,3 +584,4 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .reqwarn .sti,.reqst .sti,.mdhd .sti,.flowpriv .sti{vertical-align:-2px;margin-right:4px;color:#64748B}
 #myRequests .reqrow>summary::after{content:'看資料 ▾'}#myRequests .reqrow.act>summary::after{content:'點開處理 ▾'}#myRequests .reqrow[open]>summary::after{content:'收合 ▴'}
 .mydetail .mdhd{font-weight:400}.mydetail .mdbox.pub .mdhd,.mydetail .mdbox.pv .mdhd{color:#475569}
+.fsechint .sti,.fsec .note .sti,.ftips .sti,#reviewBar .sti,.reviewdue .sti{vertical-align:-2px;margin-right:4px}.ftips li.warn .sti{color:#DC2626}.fsechint .sti,.fsec .note .sti{color:#64748B}
