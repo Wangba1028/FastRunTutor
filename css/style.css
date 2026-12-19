@@ -567,4 +567,4 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 #tabBody .badge.waitp,#tabBody .reqlegend .reqst.bl{font-weight:400}   /* 老師端藍字不粗體 */
 #tabBody .badge.approved{font-weight:400}   /* 老師端綠字不粗體 */
 #tabBody .badge.waitp{color:#475569}   /* 老師端：等家長標籤改灰字 */
-#tabBody .badge.unreach{font-weight:700}   /* 老師端：已結束的原因標籤粗體 */
+#tabBody .badge.unreach{font-weight:400}   /* 老師端：已結束的原因標籤不粗體 */
