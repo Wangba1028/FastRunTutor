@@ -960,7 +960,7 @@ async function renderMyApps(t,seq,opt={}){
     const rv=pendMap[a.request_id]?'<button class="btn cta sm" type="button" data-tsr="open">評價學生</button>':'<span class="actdone">✓ 已評價學生</span>';
     const cl=!a.unlocked_at||a.request_status!=='open'?'':'';   // 「結束這筆」已取消（與家長確認後的「未媒合」重複）；已結束的案件仍可「移回聯絡家長」
     return cl;};   // 暫時拿掉「評價學生」與「聯絡結果」按鈕（使用者還在考慮）
-  const fbNeed=a=>a.unlocked_at&&!a.contact_feedback&&Date.now()-new Date(a.unlocked_at).getTime()>3*864e5;   // 解鎖超過 3 天還沒回報聯絡結果
+  const fbNeed=a=>a.unlocked_at&&!a.contact_feedback&&!['parent_confirmed','matched'].includes(a.match_state)&&Date.now()-new Date(a.unlocked_at).getTime()>3*864e5;   // 解鎖超過 3 天還沒回報聯絡結果
   const clsMap={};(myCls||[]).forEach(v=>{clsMap[v.request_id]=v;});
   const unlRow=a=>{
     const cv=a.match_state==='matched'?clsMap[a.request_id]:null,cavg=cv?((Number(cv.score_attitude)+Number(cv.score_cooperation)+Number(cv.score_punctual)+Number(cv.score_comm))/4).toFixed(1):'';
@@ -2088,7 +2088,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-19 20:42';
+const APP_VERSION='2026-12-19 20:45';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
