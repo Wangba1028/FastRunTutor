@@ -564,3 +564,4 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .credtags{gap:2px 10px}.credtags .cred,.credtags .cred.good,.credtags .cred.bad,.credtags .cred.star{background:none;border:0;padding:0;font-weight:400;color:#64748B}
 #tabBody .reqlegend .reqst.bl{background:#EEF2F7;color:#1D4ED8}   /* 老師端說明列：等家長回覆改灰底藍字（家長端不變） */
 #tabBody .badge.waitp{background:#EEF2F7;color:#1D4ED8;border-color:transparent}   /* 老師端：等家長的標籤改灰底藍字，跟說明列一致 */
+#tabBody .badge.waitp,#tabBody .reqlegend .reqst.bl{font-weight:400}   /* 老師端藍字不粗體 */
