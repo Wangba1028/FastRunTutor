@@ -552,3 +552,6 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .todomore{list-style:none;text-align:right;font-weight:500}.todomore::-webkit-details-marker{display:none}
 .todomore::after{content:'展開 ▾'}details[open]>.todomore::after{content:'收合 ▴'}
 .todorow:has(>details[open]){background:#EEF4FF;border:2px solid var(--blue)}
+/* 已解鎖列：家長姓名放第二行狀態前；媒合日期單獨一行；修正「展開」字樣被舊規則蓋掉 */
+.unlsub .pname{color:var(--ink,#0F172A);font-weight:600}.unlsub .mdate{display:block;margin-top:2px}
+.todorow details>summary.todomore::after{content:'展開 ▾'}.todorow details[open]>summary.todomore::after{content:'收合 ▴'}
