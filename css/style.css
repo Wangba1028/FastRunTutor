@@ -576,3 +576,11 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .badge .sti,.cfm-btns .sti,.reviewdue .sti{vertical-align:-2px;margin-right:4px}
 .btn.cta .sti{color:#fff}.cfm-btns .btn:not(.cta) .sti{color:#64748B}
 #tabBody .contactbox .boxhd,#tabBody .pubbox .boxhd,#tabBody .pubbox .kvtbl b,#tabBody .contactbox .ctrow,#tabBody .contactbox .ctnote{font-weight:400}   /* 老師端：聯絡資料與公開需求框內都不粗體 */
+/* 家長端對齊老師端（P1–P4、P6–P11） */
+#myRequests .reqlegend .reqst.or{font-weight:500}#myRequests .reqlegend .reqst.bl{background:#EEF2F7;color:#1D4ED8;font-weight:400}#myRequests .reqlegend .reqst.gy{font-weight:400}
+#myRequests .caseno{background:none;padding:0;font-family:inherit;font-weight:400;color:#64748B}
+#myRequests .unlmain,#myRequests .unlmain strong{font-weight:400}
+#myRequests .unlsub .reqst.bl{background:#EEF2F7;color:#1D4ED8;font-weight:400}#myRequests .unlsub .reqst.gy,#myRequests .unlsub .reqst.gr{font-weight:400}
+.reqwarn .sti,.reqst .sti,.mdhd .sti,.flowpriv .sti{vertical-align:-2px;margin-right:4px;color:#64748B}
+#myRequests .reqrow>summary::after{content:'看資料 ▾'}#myRequests .reqrow.act>summary::after{content:'點開處理 ▾'}#myRequests .reqrow[open]>summary::after{content:'收合 ▴'}
+.mydetail .mdhd{font-weight:400}.mydetail .mdbox.pub .mdhd,.mydetail .mdbox.pv .mdhd{color:#475569}
