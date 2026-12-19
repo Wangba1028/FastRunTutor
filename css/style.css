@@ -559,3 +559,6 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 .contactbox .boxhd,.pubbox .boxhd{color:#475569}.boxhd svg{vertical-align:-2px;margin-right:4px;color:#64748B}
 .unlsub .pname strong{font-weight:600;color:var(--ink,#0F172A)}.unlsub .pname{color:var(--muted,#555);font-weight:400}
 .badge .sti{vertical-align:-2px;margin-right:4px;color:#64748B}
+/* 老師端（我的接單、找學生）：案件編號與家長信用標籤改成無底色的普通灰字（家長端、後台不變） */
+.unlrow:not(.reqrow):not(.admrow) .caseno{background:none;padding:0;font-family:inherit;font-weight:400;color:#64748B}
+.credtags{gap:2px 10px}.credtags .cred,.credtags .cred.good,.credtags .cred.bad,.credtags .cred.star{background:none;border:0;padding:0;font-weight:400;color:#64748B}
