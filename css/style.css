@@ -575,3 +575,4 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 #tabBody .unlrow[open]>summary::after,#tabBody .todorow.act details[open]>summary.todomore::after{content:'收合 ▴';font-weight:500}
 .badge .sti,.cfm-btns .sti,.reviewdue .sti{vertical-align:-2px;margin-right:4px}
 .btn.cta .sti{color:#fff}.cfm-btns .btn:not(.cta) .sti{color:#64748B}
+#tabBody .contactbox .boxhd,#tabBody .pubbox .boxhd,#tabBody .pubbox .kvtbl b,#tabBody .contactbox .ctrow,#tabBody .contactbox .ctnote{font-weight:400}   /* 老師端：聯絡資料與公開需求框內都不粗體 */
