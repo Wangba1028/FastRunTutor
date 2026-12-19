@@ -569,3 +569,9 @@ nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A
 #tabBody .badge.waitp{color:#475569}   /* 老師端：等家長標籤改灰字 */
 #tabBody .badge.unreach{font-weight:400}   /* 老師端：已結束的原因標籤不粗體 */
 #tabBody .unlmain,#tabBody .unlmain strong{font-weight:400}   /* 老師端：科目＋地區不粗體 */
+/* 老師端：要處理的卡片「點開處理 ▾」，其他「看資料 ▾」，打開後「收合 ▴」；已結束摺疊區維持展開／收合 */
+#tabBody .unlrow>summary::after{content:'看資料 ▾'}
+#tabBody .unlrow.act>summary::after,#tabBody .todorow.act details>summary.todomore::after{content:'點開處理 ▾';font-weight:700}
+#tabBody .unlrow[open]>summary::after,#tabBody .todorow.act details[open]>summary.todomore::after{content:'收合 ▴';font-weight:500}
+.badge .sti,.cfm-btns .sti,.reviewdue .sti{vertical-align:-2px;margin-right:4px}
+.btn.cta .sti{color:#fff}.cfm-btns .btn:not(.cta) .sti{color:#64748B}
