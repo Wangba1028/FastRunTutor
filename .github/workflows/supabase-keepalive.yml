@@ -1,0 +1,20 @@
+# 每 3 天自動讀一次資料庫，避免 Supabase 免費方案「7 天沒人用就暫停」
+name: Supabase keep-alive
+on:
+  schedule:
+    - cron: '17 3 */3 * *'   # 每 3 天，台灣時間上午 11:17
+  workflow_dispatch: {}       # 也可以在 GitHub 的 Actions 頁手動執行
+permissions:
+  contents: read
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 讀一筆公開資料
+        run: |
+          URL=$(grep -oE "https://[a-z0-9]+\.supabase\.co" js/supabase-config.js | head -1)
+          KEY=$(grep -oE "sb_publishable_[A-Za-z0-9_-]+" js/supabase-config.js | head -1)
+          code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/teachers_public?select=id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          echo "HTTP $code"
+          test "$code" = "200"
