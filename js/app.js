@@ -799,6 +799,7 @@ function setupHighlights(form,base){
   const box=document.createElement('div');box.className='hibox';fs[0].before(box);
   box.innerHTML='<p class="hih"><svg class="sti" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 17.8l-6.2 3.2 1.2-6.9-5-4.8 6.9-1L12 2l3.1 6.3 6.9 1-5 4.8 1.2 6.9z"/></svg>我的亮點（選填）</p><p class="his">會直接顯示在家長「找老師」的卡片上，是家長第一眼看到的地方。</p>';
   fs.forEach(f=>box.appendChild(f));
+  ['slots','trial'].map(n=>$(`[data-f="${n}"]`,form)).filter(Boolean).forEach(f=>box.appendChild(f));   // 上課時段、試教也放進亮點區
   const pv=document.createElement('div');pv.className='hiprev';pv.innerHTML='<p class="hipl">家長在卡片上會看到：</p><div class="hicard" aria-hidden="true"></div>';box.appendChild(pv);
   const v=n=>{const el=form.elements[n];return el&&typeof el.value==='string'&&!el.length?el.value.trim():(el&&el.tagName==='SELECT'?el.value:'');};
   const ck=n=>$$(`input[name="${n}"]:checked`,form).map(i=>i.value);
@@ -2197,7 +2198,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 13:52';
+const APP_VERSION='2026-12-21 13:55';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
