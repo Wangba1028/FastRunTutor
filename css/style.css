@@ -644,3 +644,6 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .hipl{margin:4px 0 4px;font-size:.8rem;color:#64748B}
 .hicard{max-width:300px;pointer-events:none}.hicard .tcx{margin:0}
 .tcx .tcxname small.tcxfull{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
+/* 找老師卡片：亮點疊在左上角 */
+.tcx .tcxhl{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:58%;z-index:2}
+.tcx .tcxhl span{background:rgba(15,23,42,.62);color:#fff;border-radius:8px;padding:2px 8px;font-size:.74rem;line-height:1.35;text-shadow:none}
