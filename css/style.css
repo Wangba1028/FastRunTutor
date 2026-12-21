@@ -658,5 +658,5 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .hiavr{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hiavr .note{flex-basis:100%;margin:0;font-size:.75rem}
 .hiavr .av{width:48px;height:48px}
 /* 有亮點的卡片：身分＋名字＋學校移到左上，亮點移到左下 */
-.tcx:has(.tcxhl) .tcxname{top:10px;bottom:auto}
+.tcx:not(.appcard) .tcxname{top:10px;bottom:auto}   /* 找老師卡片：名字區一律在左上（不論有沒有填亮點） */
 .tcx .tcxhl{top:auto;bottom:12px}
