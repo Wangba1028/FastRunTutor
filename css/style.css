@@ -660,3 +660,6 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 /* 有亮點的卡片：身分＋名字＋學校移到左上，亮點移到左下 */
 .tcx:not(.appcard) .tcxname{top:10px;bottom:auto}   /* 找老師卡片：名字區一律在左上（不論有沒有填亮點） */
 .tcx .tcxhl{top:auto;bottom:12px}
+/* 找老師卡片：免費試教在最上排中間、上課時段在右側（評價與價錢之間） */
+.tcx .tcxtrial{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:2;background:#16A34A;color:#fff;border-radius:999px;padding:2px 10px;font-size:.74rem;white-space:nowrap}
+.tcx .tcxslots{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:2;max-width:42%;text-align:right;background:rgba(15,23,42,.62);color:#fff;border-radius:8px;padding:2px 8px;font-size:.74rem;line-height:1.35}
