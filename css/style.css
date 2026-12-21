@@ -675,3 +675,7 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .tcx .tcxhl span,.tcx .tcxslots span,.tcx .tcxtrial{font-size:.66rem;padding:1px 7px}
 .tcx .tcxrate{padding:4px 9px}.tcx .tcxrate b{font-size:1rem}.tcx .tcxrate small{font-size:.66rem}
 .tcx .tcxprice{padding:6px 10px}.tcx .tcxprice strong{font-size:1.2rem}.tcx .tcxprice small{font-size:.64rem}
+/* 找老師卡片 C：名字、學校科系放進半透明深色框（身分標籤留在框外上方） */
+.tcx .tcxname{right:auto;max-width:60%;left:10px;text-shadow:none;gap:4px}
+.tcx .tcxnbox{display:flex;flex-direction:column;gap:1px;align-self:flex-start;max-width:100%;background:rgba(15,23,42,.6);border-radius:10px;padding:3px 9px;color:#fff}
+.tcx .tcxnbox small{opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

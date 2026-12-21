@@ -748,7 +748,7 @@ const cardHTML=(t,dim)=>{
     ${t.trial==='免費試教'?'<span class="tcxtrial">免費試教</span>':''}
     ${arr(t.slots).length?`<span class="tcxslots">${slotParts(t.slots).map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
     <span class="tcxchip tcxrate">${rating}${t.match_count?`<span class="tcxmatch">成功媒合 ${t.match_count} 次</span>`:''}</span>
-    <span class="tcxname">${idTag(t.grade)}<strong>${esc(t.name)}</strong><small class="tcxuni">${esc([t.university,t.dept].filter(Boolean).join(' '))}</small></span>
+    <span class="tcxname">${idTag(t.grade)}<span class="tcxnbox"><strong>${esc(t.name)}</strong><small class="tcxuni">${esc([t.university,t.dept].filter(Boolean).join(' '))}</small></span></span>
     <span class="tcxprice"><strong>${Number(t.rate)}</strong><small>元／時</small></span></a>`;
 };
 const loadingHTML='<p class="note" role="status">載入中…</p>';
@@ -1851,7 +1851,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
       ${cardHL(a).length?`<span class="tcxhl">${cardHL(a).map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
       ${a.trial==='免費試教'?'<span class="tcxtrial">免費試教</span>':''}
       ${arr(a.slots).length?`<span class="tcxslots">${slotParts(a.slots).map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
-      <span class="tcxname">${tags?`<span class="apptags">${tags}</span>`:''}${idTag(a.grade)}<a class="appname" href="#teacher/${tid}">${esc(a.name)} ›</a><small>${esc([a.university,a.dept].filter(Boolean).join(' '))}</small></span>
+      <span class="tcxname">${tags?`<span class="apptags">${tags}</span>`:''}${idTag(a.grade)}<span class="tcxnbox"><a class="appname" href="#teacher/${tid}">${esc(a.name)} ›</a><small>${esc([a.university,a.dept].filter(Boolean).join(' '))}</small></span></span>
       <span class="appact">${action}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></span></li>`;}).join('')}</ul>`;
 }
 let lastReqMsg=null;const reqOpen=new Set();let endFoldOpen=false;   // 記住哪幾筆需求是展開的
@@ -2227,7 +2227,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 16:56';
+const APP_VERSION='2026-12-21 17:01';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
