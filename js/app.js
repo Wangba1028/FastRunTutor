@@ -44,18 +44,21 @@ const arr=v=>Array.isArray(v)?v:[];
 const normalizeTeacher=r=>({
   id:Number(r.id),name:r.name||'',gender:r.gender||'',university:r.university||'',dept:r.dept||'',grade:r.grade||'',
   exp:r.exp||'',intro:r.intro||'',philosophy:r.philosophy||'',rate:Number(r.rate)||0,photo_url:r.photo_url||null,avatar_url:r.avatar_url||null,
-  high_school:r.high_school||'',scores:r.scores||'',awards:r.awards||'',features:r.features||'',slots:arr(r.slots),trial:r.trial||'',
+  high_school:r.high_school||'',cap_score:r.cap_score||'',gsat:r.gsat||'',scores:r.scores||'',awards:r.awards||'',features:r.features||'',slots:arr(r.slots),trial:r.trial||'',
   levels:arr(r.levels),subjects:arr(r.subjects),districts:arr(r.districts),is_demo:!!r.is_demo,searchable:r.searchable!==false,match_count:Number(r.match_count)||0,
   reviews:arr(r.reviews).map(x=>({from:x.from||'家長／學生',scores:x.scores||{},overall:Number(x.overall)||0,text:x.text||''}))
 });
 const friendlyError=e=>/fetch|network|failed|load/i.test((e&&e.message)||'')
   ?'無法連線到資料庫，請檢查網路後再試一次。':'資料暫時無法讀取，請稍後再試。';
-const REVIEW_FIELDS=['name','university','dept','grade','exp','intro','philosophy','high_school','scores','awards','features'];
-const REVIEW_LABEL={name:'姓名',university:'學校',dept:'科系',grade:'身分',exp:'家教經驗',intro:'自我介紹',philosophy:'教學理念',high_school:'高中母校',scores:'成績與檢定',awards:'獎項',features:'教學特色'};
+const REVIEW_FIELDS=['name','university','dept','grade','exp','intro','philosophy','high_school','cap_score','gsat','scores','awards','features'];
+const REVIEW_LABEL={name:'姓名',university:'學校',dept:'科系',grade:'身分',exp:'家教經驗',intro:'自我介紹',philosophy:'教學理念',high_school:'高中母校',cap_score:'會考成績',gsat:'學測成績',scores:'其他成績與檢定',awards:'獎項',features:'教學特色'};
 // 完整履歷：有填高中母校＋成績與檢定；完整度＝選填六項填了幾項
 const uniKey=x=>String(x||'').replace(/臺/g,'台').replace(/^(國立|市立|私立|臺北市立|台北市立)/,'').replace(/\s/g,'');   // 學校自填：篩選時去掉「國立」等字、臺台視為相同
-const isFull=t=>!!(t&&t.high_school&&t.scores);
-const fullPct=t=>Math.round(100*[t.high_school,t.scores,t.awards,t.features,arr(t.slots).length,t.trial].filter(Boolean).length/6);
+// 三項亮點：高中母校、會考、學測；填兩項以上＝完整履歷
+const capOk=t=>t.cap_score&&t.cap_score!=='不提供';
+const hiList=t=>[t.high_school,capOk(t)?'會考 '+t.cap_score:'',t.gsat?'學測 '+t.gsat:''].filter(Boolean);
+const isFull=t=>!!t&&hiList(t).length>=2;
+const fullPct=t=>Math.round(100*[t.high_school,t.cap_score,t.gsat,t.scores,t.awards,t.features,arr(t.slots).length,t.trial].filter(Boolean).length/8);
 const linesHTML=x=>`<ul class="tlines">${String(x||'').split(/\n+/).map(l=>l.replace(/^[\s・\-•]+/,'').trim()).filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
 // 修改申請：列出和公開版不同的欄位（家長目前看到 vs 送審中／被退回）
 const editCompareHTML=(t,ed,newLbl)=>REVIEW_FIELDS.filter(k=>(ed[k]||'')!==(t[k]||'')).map(k=>`<div class="edcmp"><small>${REVIEW_LABEL[k]}<span class="edtag">已修改</span></small>
@@ -202,7 +205,7 @@ const Store={
     if(!DB||!Auth.user)throw new Error('請先登入');
     const row={user_id:Auth.user.id,name:d.name,university:d.university,dept:'',grade:d.grade,exp:d.exp,intro:d.intro,
       philosophy:d.philosophy||'',levels:d.levels,subjects:d.subjects,city:CITY.name,districts:d.districts,rate:Number(d.rate),
-      high_school:d.high_school||'',scores:d.scores||'',awards:d.awards||'',features:d.features||'',slots:arr(d.slots),trial:d.trial||''};
+      high_school:d.high_school||'',cap_score:d.cap_score||'',gsat:d.gsat||'',scores:d.scores||'',awards:d.awards||'',features:d.features||'',slots:arr(d.slots),trial:d.trial||''};
     const {data,error}=await DB.from('teachers').insert(row).select('id,status').single();
     if(error)throw error;
     const p=await DB.from('teacher_private').upsert({teacher_id:data.id,email:d.email,phone:d.phone,line:d.line||''},{onConflict:'teacher_id'});
@@ -601,7 +604,10 @@ const TUTOR_FIELDS=[   // 老師履歷：1～4 區為快速履歷（必填寫在
  {name:'line',label:'LINE ID',required:true,inline:true,noMark:true,errInBox:true,attrs:'maxlength="50" autocomplete="off" placeholder="必填，英文、數字、. _ -"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -'},
  {type:'section',no:'2',kind:'tpub',label:'基本資料（必填）',hint:'家長看得到'},
  {name:'name',label:'姓名',required:true,inline:true,noMark:true,attrs:'maxlength="50" autocomplete="name"'},
- {name:'university',label:'學校科系',required:true,inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：台灣大學 電機系"'},{name:'grade',label:'身分',type:'select',options:CONFIG.grades,optLabels:{'現役學生':'現役學生（大學生、研究生）','社會人士':'社會人士（已畢業或在職）'},required:true,inline:true,noMark:true},
+ {name:'university',label:'學校科系',required:true,inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：台灣大學 電機系"'},
+ {name:'high_school',label:'高中母校',inline:true,noMark:true,attrs:'maxlength="100" placeholder="選填，例如：建國中學、北一女中 數理資優班"'},
+ {name:'cap_score',label:'會考成績',type:'select',options:['5A++','5A+','5A','4A 以上','不提供'],inline:true,noMark:true},
+ {name:'gsat',label:'學測成績',inline:true,noMark:true,attrs:'maxlength="20" placeholder="選填，例如：數學 15、英文 14"'},{name:'grade',label:'身分',type:'select',options:CONFIG.grades,optLabels:{'現役學生':'現役學生（大學生、研究生）','社會人士':'社會人士（已畢業或在職）'},required:true,inline:true,noMark:true},
  {type:'section',no:'3',kind:'tpub',label:'教學範圍（必填）',hint:'家長看得到'},
  {name:'levels',label:'學生階段',type:'checks',options:CONFIG.levels,required:true,inline:true,noMark:true},
  {name:'subjects',label:'可教科目',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true,noMark:true},
@@ -610,9 +616,8 @@ const TUTOR_FIELDS=[   // 老師履歷：1～4 區為快速履歷（必填寫在
  {type:'section',no:'4',kind:'tpub',label:'介紹自己（必填）',hint:'家長看得到'},
  {name:'exp',label:'教學經驗',type:'textarea',required:true,noMark:true,max:1000,placeholder:'例如：國中數學家教 2 年、補習班助教'},{name:'intro',label:'自我介紹',type:'textarea',required:true,noMark:true,min:20,max:2000,placeholder:'至少 20 字，介紹您的背景和教學方式'},
  {name:'philosophy',label:'教學理念',type:'textarea',max:2000},
- {type:'section',no:'5',kind:'tfull',label:'補充完整履歷（選填）',hint:'填了高中母校和成績與檢定，會顯示「完整履歷」標章'},
- {name:'high_school',label:'高中母校',inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：建國中學、北一女中 數理資優班"'},
- {name:'scores',label:'成績與檢定',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：\n學測數學 15 級\n會考 5A++\n多益 900'},
+ {type:'section',no:'5',kind:'tfull',label:'補充完整履歷（選填）',hint:'讓家長更了解您'},
+ {name:'scores',label:'其他成績與檢定',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：\n分科測驗物理 60 級分\n多益 900\n雅思 7'},
  {name:'awards',label:'獎項',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：全國科展物理科第二名'},
  {name:'features',label:'教學特色',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：\n每週整理錯題本\n依學生程度調整題目量'},
  {name:'slots',label:'上課時段',type:'checks',inline:true,noMark:true,options:['平日白天','平日晚上','週六','週日']},
@@ -735,7 +740,7 @@ const cardHTML=(t,dim)=>{
     ${avatarTag(t,'tcxphoto')}<span class="tcxshade" aria-hidden="true"></span>
     <span class="tcxchip tcxrate">${rating}${t.match_count?`<span class="tcxmatch">成功媒合 ${t.match_count} 次</span>`:''}</span>
     <span class="tcxchip tcxschool"><b>${esc(t.university)}</b></span>
-    <span class="tcxname">${idTag(t.grade)}<strong>${esc(t.name)}</strong><small>${lv.length?esc(lv.join('・'))+'｜':''}${t.subjects.length} 科｜${esc(dist)}</small>${isFull(t)?`<small class="tcxfull">完整履歷｜${esc(t.high_school)}</small>`:''}</span>
+    <span class="tcxname">${idTag(t.grade)}<strong>${esc(t.name)}</strong><small>${lv.length?esc(lv.join('・'))+'｜':''}${t.subjects.length} 科｜${esc(dist)}</small>${hiList(t).length?`<small class="tcxfull">${hiList(t).map(esc).join('｜')}</small>`:''}</span>
     <span class="tcxprice"><strong>${Number(t.rate)}</strong><small>元／時</small></span></a>`;
 };
 const loadingHTML='<p class="note" role="status">載入中…</p>';
@@ -1302,7 +1307,7 @@ function admTeacherRow(t){
     ${t.exp?`<p class="note admtext"><strong>經歷：</strong>${esc(t.exp)}</p>`:''}
     ${t.intro?`<p class="note admtext"><strong>自我介紹：</strong>${esc(t.intro)}</p>`:''}
     ${t.philosophy?`<p class="note admtext"><strong>教學理念：</strong>${esc(t.philosophy)}</p>`:''}
-    ${['high_school','scores','awards','features'].filter(k=>t[k]).map(k=>`<p class="note admtext"><strong>${REVIEW_LABEL[k]}：</strong>${esc(t[k])}</p>`).join('')}
+    ${['high_school','cap_score','gsat','scores','awards','features'].filter(k=>t[k]).map(k=>`<p class="note admtext"><strong>${REVIEW_LABEL[k]}：</strong>${esc(t[k])}</p>`).join('')}
     ${arr(t.slots).length||t.trial?`<p class="note admtext"><strong>時段／試教：</strong>${esc([arr(t.slots).join('、'),t.trial].filter(Boolean).join('｜'))}</p>`:''}
     ${t.status==='rejected'&&t.reject_reason?`<p class="warn" style="margin:6px 0 0">退回原因：${esc(t.reject_reason)}</p>`:''}
     ${ed?`<div class="card edcard ${edp?'wait':'rej'}" style="margin-top:8px"><div class="edban"><b>${edp?'履歷修改待審':'履歷修改已退回'}</b>${edp?'下面是這次修改的欄位，核准後才會換上公開版。':'退回原因：'+esc(ed.reject_reason||'')}</div>${editCompareHTML(t,ed,edp?'修改後':'被退回')}</div>`:''}
@@ -1605,11 +1610,11 @@ async function renderDashboard(seq){
   v.innerHTML=`${tabsHTML}<h2>我的履歷</h2>${flash?`<div class="ok" role="status">${esc(flash)}</div>`:''}
     <div class="card"><h2>審核狀態　<span class="badge ${ST[1]}">${esc(ST[0])}</span></h2><p>${esc(ST[2])}</p>
     ${t.status==='approved'&&t.searchable?`<a class="btn ghost" href="#teacher/${t.id}">查看我的公開頁面</a>`:''}</div>${edCard}
-    ${t.status==='suspended'?'':`<div class="card fulltip"><b>${isFull(t)?'完整履歷':'目前是快速履歷'}</b>${isFull(t)?'家長會看到「完整履歷」標章。':'在下方「補充完整履歷」填上高中母校和成績與檢定（約 3 分鐘），會顯示「完整履歷」標章，在找老師裡排得更前面。'}
+    ${t.status==='suspended'?'':`<div class="card fulltip"><b>${isFull(t)?'完整履歷':'目前是快速履歷'}</b>${isFull(t)?'家長會看到「完整履歷」標章。':'在第 2 區「基本資料」填上高中母校、會考成績、學測成績其中兩項（約 1 分鐘），會顯示「完整履歷」標章，在找老師裡排得更前面。'}
       <div class="fbar"><i style="width:${fullPct(t)}%"></i></div><small>履歷完整度 ${fullPct(t)}%</small></div>`}
     ${t.status==='suspended'?'':`<div class="card" id="searchCard"><h2>搜尋設定</h2><label class="agree"><input type="checkbox" id="searchToggle"${t.searchable?' checked':''}> <span>在「找老師」公開我的履歷，讓家長可以搜尋並邀請我</span></label>
       <p class="note" style="margin:6px 0 0">關閉後：家長搜尋不到您，也無法主動邀請您；您仍然可以在「找學生」接單，被您接單的家長看得到您的履歷。切換不需要重新審核，立即生效。</p><div id="searchMsg" role="status"></div></div>`}
-    <p class="note">修改姓名、學校、科系、身分、家教經驗、自我介紹、教學理念，以及高中母校、成績與檢定、獎項、教學特色後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、教學階段、科目、授課地區、上課時段與試教會立即生效。電話與 Email 不會公開。</p>
+    <p class="note">修改姓名、學校、科系、身分、家教經驗、自我介紹、教學理念，以及高中母校、會考與學測成績、其他成績與檢定、獎項、教學特色後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、教學階段、科目、授課地區、上課時段與試教會立即生效。電話與 Email 不會公開。</p>
     <div class="card avcard" id="avatarCard"><h2>大頭照</h2>
       <div class="avrow"><div id="avPreview">${avatarTag(t,'av lg')}</div>
         <div><p class="note" style="margin:0 0 8px">支援 JPG、PNG、WebP，單張最大 2MB。上傳前會自動裁成正方形並壓縮。更換照片不需要重新審核。</p>
@@ -1639,7 +1644,7 @@ async function renderDashboard(seq){
   },'儲存修改','',{demo:false,disabled:t.status==='suspended',values:{
     name:t.name,email:(p&&p.email)||Auth.user.email||'',phone:(p&&p.phone)||'',line:(p&&p.line)||'',university:[t.university,t.dept].filter(Boolean).join(' '),grade:t.grade,
     levels:t.levels,subjects:t.subjects,districts:t.districts,rate:t.rate,exp:t.exp,intro:t.intro,philosophy:t.philosophy,
-    high_school:t.high_school,scores:t.scores,awards:t.awards,features:t.features,slots:t.slots,trial:t.trial,
+    high_school:t.high_school,cap_score:t.cap_score,gsat:t.gsat,scores:t.scores,awards:t.awards,features:t.features,slots:t.slots,trial:t.trial,
     ...(ed?Object.fromEntries(REVIEW_FIELDS.map(k=>[k,ed[k]||''])):{})}});
   setupAvatarCard(t);
   if($('#edGo'))$('#edGo').onclick=()=>{const f=$('#dashForm');f.scrollIntoView({behavior:'smooth',block:'start'});const x=f.querySelector('textarea,input');if(x)setTimeout(()=>x.focus(),400);};
@@ -1996,9 +2001,9 @@ async function renderTeacher(id){
   <div class="detail"><div class="card"><div class="top" style="display:flex;gap:16px;align-items:center">${avatarTag(t,'av lg')}
   <div><h1 style="margin:0">${esc(t.name)}</h1><p class="star" style="margin:0">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則公開評價）`:'尚無評價'}</p>${subScoresHTML(t)}</div></div>
   <h2 style="margin-top:20px">基本資料</h2><div class="bars"><b>學校與科系</b><span>${esc([t.university,t.dept].filter(Boolean).join(' '))}</span><b>身分</b><span>${esc(idLabel(t.grade))}</span><b>教學經驗</b><span>${esc(t.exp)}</span><b>教學科目</b><span>${t.subjects.map(esc).join('、')}</span><b>教學對象</b><span>${t.levels.join('、')}</span><b>可授課行政區</b><span>${t.districts.map(esc).join('、')}</span><b>鐘點費</b><span>${t.rate} 元／小時</span></div>
-  ${t.high_school||t.scores||t.awards||t.features||t.slots.length||t.trial?`<h2 style="margin-top:20px">學經歷與成績${isFull(t)?' <span class="badge info">完整履歷</span>':''}</h2>
-    ${t.high_school?`<div class="tsec"><b>高中母校</b><p>${esc(t.high_school)}</p></div>`:''}
-    ${t.scores?`<div class="tsec"><b>成績與檢定</b>${linesHTML(t.scores)}</div>`:''}
+  ${hiList(t).length||t.scores||t.awards||t.features||t.slots.length||t.trial?`<h2 style="margin-top:20px">學經歷與成績${isFull(t)?' <span class="badge info">完整履歷</span>':''}</h2>
+    ${hiList(t).length?`<div class="tsec"><b>亮點</b><p>${hiList(t).map(esc).join('｜')}</p></div>`:''}
+    ${t.scores?`<div class="tsec"><b>其他成績與檢定</b>${linesHTML(t.scores)}</div>`:''}
     ${t.awards?`<div class="tsec"><b>獎項</b>${linesHTML(t.awards)}</div>`:''}
     ${t.features?`<div class="tsec"><b>教學特色</b>${linesHTML(t.features)}</div>`:''}
     ${t.slots.length||t.trial?`<div class="tsec"><b>上課時段與試教</b><p>${[t.slots.join('、'),t.trial?'試教：'+t.trial:''].filter(Boolean).map(esc).join('｜')}</p></div>`:''}`:''}
@@ -2174,7 +2179,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 13:33';
+const APP_VERSION='2026-12-21 13:37';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
