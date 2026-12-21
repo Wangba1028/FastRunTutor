@@ -58,7 +58,9 @@ const uniKey=x=>String(x||'').replace(/臺/g,'台').replace(/^(國立|市立|私
 const capOk=t=>t.cap_score&&t.cap_score!=='不提供';
 const hiList=t=>[t.high_school,capOk(t)?'會考 '+t.cap_score:'',t.gsat?'學測 '+t.gsat:''].filter(Boolean);
 const isFull=t=>!!t&&hiList(t).length>=2;
-const cardHL=t=>hiList(t).concat(arr(t.slots).length?[arr(t.slots).join('、')]:[],t.trial&&t.trial!=='不提供'?['試教：'+t.trial]:[]);   // 卡片左下：亮點＋上課時段＋試教
+const slotsText=sl=>{const a=['平日白天','平日晚上','週六','週日'].filter(x=>arr(sl).includes(x));   // 平日白天＋平日晚上都勾 → 平日白天/晚上
+  return (a.includes('平日白天')&&a.includes('平日晚上')?['平日白天/晚上'].concat(a.filter(x=>!x.startsWith('平日'))):a).join('、');};
+const cardHL=t=>hiList(t).concat(arr(t.slots).length?[slotsText(t.slots)]:[],t.trial&&t.trial!=='不提供'?['試教：'+t.trial]:[]);   // 卡片左下：亮點＋上課時段＋試教
 const fullPct=t=>Math.round(100*[t.high_school,t.cap_score,t.gsat,t.scores,t.awards,t.features,arr(t.slots).length,t.trial].filter(Boolean).length/8);
 const linesHTML=x=>`<ul class="tlines">${String(x||'').split(/\n+/).map(l=>l.replace(/^[\s・\-•]+/,'').trim()).filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
 // 修改申請：列出和公開版不同的欄位（家長目前看到 vs 送審中／被退回）
@@ -2218,7 +2220,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 16:39';
+const APP_VERSION='2026-12-21 16:42';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
