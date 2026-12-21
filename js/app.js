@@ -580,7 +580,7 @@ const field=(f)=>{
     ?`<div class="fsec inline" data-kind="${esc(f.kind)}"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<span class="fsechint">${f.hintIcon==='lock'?IC_LOCK:''}${esc(f.hint)}</span>`:''}</div>`   // 底色框分區：說明放在標題同一行
     :`<div class="fsec"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<p class="note">${f.hintIcon==='lock'?IC_LOCK:''}${esc(f.hint)}</p>`:''}</div>`;   // 表單分區標題
   let c='';
-  if(f.type==='select')c=`<select id="${f.name}" name="${f.name}">${f.optLabels?`<option value="">請選擇</option>`+f.options.map(v=>`<option value="${esc(v)}">${esc(f.optLabels[v]||v)}</option>`).join(''):opts(f.options,'請選擇')}</select>`;
+  if(f.type==='select')c=`<select id="${f.name}" name="${f.name}">${f.optLabels?`<option value="">${f.first||'請選擇'}</option>`+f.options.map(v=>`<option value="${esc(v)}">${esc(f.optLabels[v]||v)}</option>`).join(''):opts(f.options,f.first||'請選擇')}</select>`;
   else if(f.type==='textarea')c=`<textarea id="${f.name}" name="${f.name}"${f.max?` maxlength="${f.max}"`:''}${f.placeholder?` placeholder="${esc(f.placeholder)}"`:''}></textarea>`;
   else if(f.type==='agree')c=`<label class="agree"><input type="checkbox" id="${f.name}" name="${f.name}" value="1"><span>${esc(f.text)}</span></label>`;
   else if(f.type==='checks'&&f.groups)c=f.groups.map(g=>`<div class="chkgroup"><strong>${esc(g.label)}</strong><div class="checks">${g.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(subjLabel(o))}</label>`).join('')}</div></div>`).join('');
@@ -605,9 +605,10 @@ const TUTOR_FIELDS=[   // 老師履歷：1～4 區為快速履歷（必填寫在
  {type:'section',no:'2',kind:'tpub',label:'基本資料（必填）',hint:'家長看得到'},
  {name:'name',label:'姓名',required:true,inline:true,noMark:true,attrs:'maxlength="50" autocomplete="name"'},
  {name:'university',label:'學校科系',required:true,inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：台灣大學 電機系"'},
- {name:'high_school',label:'高中母校',inline:true,noMark:true,attrs:'maxlength="100" placeholder="選填，例如：建國中學、北一女中 數理資優班"'},
- {name:'cap_score',label:'會考成績',type:'select',options:['5A++','5A+','5A','4A 以上','不提供'],inline:true,noMark:true},
- {name:'gsat',label:'學測成績',inline:true,noMark:true,attrs:'maxlength="20" placeholder="選填，例如：數學 15、英文 14"'},{name:'grade',label:'身分',type:'select',options:CONFIG.grades,optLabels:{'現役學生':'現役學生（大學生、研究生）','社會人士':'社會人士（已畢業或在職）'},required:true,inline:true,noMark:true},
+ {name:'grade',label:'身分',type:'select',options:CONFIG.grades,optLabels:{'現役學生':'現役學生（大學生、研究生）','社會人士':'社會人士（已畢業或在職）'},required:true,inline:true,noMark:true},
+ {name:'high_school',label:'高中母校',inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：建國中學、北一女中 數理資優班"'},
+ {name:'cap_score',label:'會考成績',type:'select',first:'選填',options:['5A++','5A+','5A','4A 以上','不提供'],inline:true,noMark:true},
+ {name:'gsat',label:'學測成績',inline:true,noMark:true,attrs:'maxlength="20" placeholder="例如：數學 15、英文 14"'},
  {type:'section',no:'3',kind:'tpub',label:'教學範圍（必填）',hint:'家長看得到'},
  {name:'levels',label:'學生階段',type:'checks',options:CONFIG.levels,required:true,inline:true,noMark:true},
  {name:'subjects',label:'可教科目',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true,noMark:true},
@@ -792,6 +793,21 @@ function renderLoginPrompt(box,msg){
     catch(err){b.disabled=false;b.textContent='使用 Google 登入';$('#promptMsg').innerHTML='<p class="err">無法啟動 Google 登入，請稍後再試。</p>';}
   };
 }
+// 「我的亮點」：三格包成黃框，下面放找老師卡片的即時預覽（跟著表單內容更新）
+function setupHighlights(form,base){
+  const fs=['high_school','cap_score','gsat'].map(n=>$(`[data-f="${n}"]`,form)).filter(Boolean);if(fs.length<3)return;
+  const box=document.createElement('div');box.className='hibox';fs[0].before(box);
+  box.innerHTML='<p class="hih"><svg class="sti" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 17.8l-6.2 3.2 1.2-6.9-5-4.8 6.9-1L12 2l3.1 6.3 6.9 1-5 4.8 1.2 6.9z"/></svg>我的亮點（選填）</p><p class="his">會直接顯示在家長「找老師」的卡片上，是家長第一眼看到的地方。</p>';
+  fs.forEach(f=>box.appendChild(f));
+  const pv=document.createElement('div');pv.className='hiprev';pv.innerHTML='<p class="hipl">家長在卡片上會看到：</p><div class="hicard" aria-hidden="true"></div>';box.appendChild(pv);
+  const v=n=>{const el=form.elements[n];return el&&typeof el.value==='string'&&!el.length?el.value.trim():(el&&el.tagName==='SELECT'?el.value:'');};
+  const ck=n=>$$(`input[name="${n}"]:checked`,form).map(i=>i.value);
+  const draw=()=>{const t={id:(base&&base.id)||1,reviews:(base&&base.reviews)||[],match_count:(base&&base.match_count)||0,avatar_url:base?base.avatar_url:null,photo_url:base?base.photo_url:null,dept:'',
+      name:v('name')||'（姓名）',university:v('university')||'（學校）',grade:v('grade'),rate:Number(v('rate'))||0,subjects:ck('subjects'),districts:ck('districts'),
+      high_school:v('high_school'),cap_score:v('cap_score'),gsat:v('gsat')};
+    $('.hicard',pv).innerHTML=cardHTML(t,'');};
+  form.addEventListener('input',draw);form.addEventListener('change',draw);draw();
+}
 async function renderBecome(seq){
   const v=$('#becomeView');if(!v)return;
   if(!DB){v.innerHTML='<div class="notice" role="alert">目前無法連線到資料庫，暫時無法登記。</div>';return;}
@@ -814,6 +830,7 @@ async function renderBecome(seq){
     flash='註冊成功！您的履歷目前是「審核中」，平台審核通過後才會出現在搜尋結果。';
     return {saved:true,message:flash,after:toDash};
   },'送出登記','',{demo:false,values:{name:Auth.displayName(),email:Auth.user.email||''}});
+  setupHighlights($('#tutorForm'),null);
 }
 const TSTATUS={pending:'審核中',approved:'已通過',rejected:'未通過',suspended:'已停權'};
 const startText=r=>r.start_asap?'盡快':(r.start_date||'');
@@ -1646,6 +1663,7 @@ async function renderDashboard(seq){
     levels:t.levels,subjects:t.subjects,districts:t.districts,rate:t.rate,exp:t.exp,intro:t.intro,philosophy:t.philosophy,
     high_school:t.high_school,cap_score:t.cap_score,gsat:t.gsat,scores:t.scores,awards:t.awards,features:t.features,slots:t.slots,trial:t.trial,
     ...(ed?Object.fromEntries(REVIEW_FIELDS.map(k=>[k,ed[k]||''])):{})}});
+  setupHighlights($('#dashForm'),t);
   setupAvatarCard(t);
   if($('#edGo'))$('#edGo').onclick=()=>{const f=$('#dashForm');f.scrollIntoView({behavior:'smooth',block:'start'});const x=f.querySelector('textarea,input');if(x)setTimeout(()=>x.focus(),400);};
   if($('#edDrop'))$('#edDrop').onclick=async e=>{
@@ -2179,7 +2197,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 13:37';
+const APP_VERSION='2026-12-21 13:44';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

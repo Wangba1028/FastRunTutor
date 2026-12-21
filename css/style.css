@@ -637,3 +637,9 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 #tutorForm .err:empty,#dashForm .err:empty{display:none}
 #tutorForm .pherr::placeholder,#dashForm .pherr::placeholder{color:#DC2626;opacity:1}#tutorForm .pherr,#dashForm .pherr{border-color:#DC2626}
 #tutorForm select.pherr,#dashForm select.pherr{color:#DC2626}
+/* 我的亮點：黃框＋卡片即時預覽 */
+.hibox{grid-column:1/-1;background:#FFFBEB;border:1px solid #FCD34D;border-radius:10px;padding:8px 10px;display:grid;row-gap:6px;margin:4px 0}
+.hih{display:flex;align-items:center;gap:6px;margin:0;font-weight:600;color:#92400E;font-size:.95rem}.hih .sti{color:#D97706}
+.his{margin:0;font-size:.8rem;color:#92400E}
+.hipl{margin:4px 0 4px;font-size:.8rem;color:#64748B}
+.hicard{max-width:300px;pointer-events:none}.hicard .tcx{margin:0}
