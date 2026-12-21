@@ -590,3 +590,4 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .edcmp small{display:block;color:#64748B;font-size:.78rem;margin-bottom:3px}.edtag{display:inline-block;font-size:.72rem;background:#FEF3C7;color:#92400E;border-radius:6px;padding:0 6px;margin-left:6px}
 .edrow{display:grid;grid-template-columns:6.5em 1fr;gap:2px 8px}.edrow .k{color:#64748B;font-size:.8rem}.edrow .old{color:#94A3B8;white-space:pre-wrap}.edrow .new{color:#0F172A;white-space:pre-wrap}
 #tabBody .unlsub .badge.urgent{background:#FFF1E0;color:#9A4A00}   /* 老師端 3、4 號改淡橘，跟 1、2 號一樣 */
+.selbanner .reqwarn{margin-left:10px;font-weight:400;vertical-align:1px}
