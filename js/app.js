@@ -58,6 +58,7 @@ const uniKey=x=>String(x||'').replace(/臺/g,'台').replace(/^(國立|市立|私
 const capOk=t=>t.cap_score&&t.cap_score!=='不提供';
 const hiList=t=>[t.high_school,capOk(t)?'會考 '+t.cap_score:'',t.gsat?'學測 '+t.gsat:''].filter(Boolean);
 const isFull=t=>!!t&&hiList(t).length>=2;
+const cardHL=t=>hiList(t).concat(arr(t.slots).length?[arr(t.slots).join('、')]:[],t.trial&&t.trial!=='不提供'?['試教：'+t.trial]:[]);   // 卡片左下：亮點＋上課時段＋試教
 const fullPct=t=>Math.round(100*[t.high_school,t.cap_score,t.gsat,t.scores,t.awards,t.features,arr(t.slots).length,t.trial].filter(Boolean).length/8);
 const linesHTML=x=>`<ul class="tlines">${String(x||'').split(/\n+/).map(l=>l.replace(/^[\s・\-•]+/,'').trim()).filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
 // 修改申請：列出和公開版不同的欄位（家長目前看到 vs 送審中／被退回）
@@ -739,7 +740,7 @@ const cardHTML=(t,dim)=>{
   const rating=n?`<b>★ ${avg(t).toFixed(1)}</b><small>${n} 則評價</small>${da?`<small class="tcxdim">${esc(SCORE_DIMS.find(d=>d[0]===dim)[2])} ${da.toFixed(1)}</small>`:''}`:'<small>尚無評價</small>';
   return `<a class="card tcx" href="#teacher/${t.id}" style="--h:${(Number(t.id)*47)%360}" aria-label="查看 ${esc(t.name)} 的介紹">
     ${avatarTag(t,'tcxphoto')}<span class="tcxshade" aria-hidden="true"></span>
-    ${hiList(t).length?`<span class="tcxhl">${hiList(t).map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
+    ${cardHL(t).length?`<span class="tcxhl">${cardHL(t).map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
     <span class="tcxchip tcxrate">${rating}${t.match_count?`<span class="tcxmatch">成功媒合 ${t.match_count} 次</span>`:''}</span>
     <span class="tcxname">${idTag(t.grade)}<strong>${esc(t.name)}</strong><small class="tcxuni">${esc([t.university,t.dept].filter(Boolean).join(' '))}</small></span>
     <span class="tcxprice"><strong>${Number(t.rate)}</strong><small>元／時</small></span></a>`;
@@ -819,7 +820,7 @@ function setupHighlights(form,base){
   const ck=n=>$$(`input[name="${n}"]:checked`,form).map(i=>i.value);
   const draw=()=>{const t={id:(base&&base.id)||1,reviews:(base&&base.reviews)||[],match_count:(base&&base.match_count)||0,avatar_url:base?base.avatar_url:null,photo_url:base?base.photo_url:null,dept:'',
       name:v('name')||'（姓名）',university:v('university')||'（學校）',grade:v('grade'),rate:Number(v('rate'))||0,subjects:ck('subjects'),districts:ck('districts'),
-      high_school:v('high_school'),cap_score:v('cap_score'),gsat:v('gsat')};
+      high_school:v('high_school'),cap_score:v('cap_score'),gsat:v('gsat'),slots:ck('slots'),trial:v('trial')};
     $('.hicard',pv).innerHTML=cardHTML(t,'');
     if(form._avUrl){const ph=$('.hicard .tcxphoto',pv);if(ph)ph.outerHTML=`<img class="tcxphoto avimg" src="${form._avUrl}" alt="">`;}};
   form._hiDraw=draw;
@@ -2217,7 +2218,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 16:32';
+const APP_VERSION='2026-12-21 16:39';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
