@@ -591,3 +591,10 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .edrow{display:grid;grid-template-columns:6.5em 1fr;gap:2px 8px}.edrow .k{color:#64748B;font-size:.8rem}.edrow .old{color:#94A3B8;white-space:pre-wrap}.edrow .new{color:#0F172A;white-space:pre-wrap}
 #tabBody .unlsub .badge.urgent{background:#FFF1E0;color:#9A4A00}   /* 老師端 3、4 號改淡橘，跟 1、2 號一樣 */
 .selbanner .reqwarn{margin-left:10px;font-weight:400;vertical-align:1px}
+/* 完整履歷 */
+.tcxname .tcxfull{display:block;margin-top:3px;font-size:.72rem;opacity:.95}
+.tsec{margin:0 0 10px}.tsec b{display:block;font-weight:600;margin-bottom:2px}.tsec p{margin:0}
+.tlines{margin:0;padding-left:20px}.tlines li{margin:1px 0}
+.fulltip{background:#FFF7ED;border:1px solid #FED7AA;font-size:.92rem}.fulltip b{display:block;margin-bottom:2px}
+.fbar{height:8px;background:#E2E8F0;border-radius:4px;overflow:hidden;margin:8px 0 2px}.fbar i{display:block;height:100%;background:#F97316}
+.fulltip small{color:#9A3412}
