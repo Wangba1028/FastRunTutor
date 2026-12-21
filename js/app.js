@@ -555,10 +555,13 @@ const Validate={
         else if(val&&f.type==='number'&&f.nmin!==undefined&&(!/^\d+$/.test(val)||+val<f.nmin||+val>f.nmax))msg=`請輸入 ${f.nmin}～${f.nmax} 之間的整數`;
         else if(val&&f.min&&val.length<f.min)msg=`${f.label}至少需要 ${f.min} 個字`;
         if(el)el.setAttribute('aria-invalid',msg?'true':'false');
-        if(f.errInBox&&el){   // 沒填時，錯誤提示直接放在輸入框裡（紅色灰字），不另外顯示在下面
-          if(el.dataset.ph===undefined)el.dataset.ph=el.placeholder||'';
-          const inBox=req&&!val;el.placeholder=inBox?msg:el.dataset.ph;el.classList.toggle('pherr',inBox);
-          if(!el.dataset.phw){el.dataset.phw='1';el.addEventListener('input',()=>{el.placeholder=el.dataset.ph;el.classList.remove('pherr');});}
+        if(f.errInBox&&el){   // 沒填時，錯誤提示直接放在輸入框裡（紅色灰字），不另外顯示在下面；下拉選單放在第一個選項
+          const sel=el.tagName==='SELECT',o0=sel?el.options[0]:null;
+          if(el.dataset.ph===undefined)el.dataset.ph=sel?(o0?o0.text:''):(el.placeholder||'');
+          const inBox=req&&!val;
+          if(sel){if(o0)o0.text=inBox?msg:el.dataset.ph;}else el.placeholder=inBox?msg:el.dataset.ph;
+          el.classList.toggle('pherr',inBox);
+          if(!el.dataset.phw){el.dataset.phw='1';el.addEventListener(sel?'change':'input',()=>{if(sel){if(el.options[0])el.options[0].text=el.dataset.ph;}else el.placeholder=el.dataset.ph;el.classList.remove('pherr');});}
           if(inBox){const e0=$('.err',box);e0.textContent='';if(msg){ok=false;first=first||box;}return;}}}
       const e=$('.err',box);e.textContent=msg;
       if(msg){ok=false;first=first||box;}
@@ -614,6 +617,7 @@ const TUTOR_FIELDS=[   // 老師履歷：1～4 區為快速履歷（必填寫在
  {name:'features',label:'教學特色',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：\n每週整理錯題本\n依學生程度調整題目量'},
  {name:'slots',label:'上課時段',type:'checks',inline:true,noMark:true,options:['平日白天','平日晚上','週六','週日']},
  {name:'trial',label:'試教',type:'select',inline:true,noMark:true,options:['免費試教','比照正式薪資','可討論','不提供']}];
+TUTOR_FIELDS.forEach(f=>{if(f.name&&f.type!=='checks')f.errInBox=true;});   // 老師履歷：沒填的提示一律放進格子裡
 const MODES=['到府面對面','外地點面對面（如圖書館、咖啡廳）','皆可'];
 const CONSENT_VERSION='v2-2026-12';   // 同意文字改版就要換版本號（資料庫會記錄家長同意的是哪一版）
 const CONSENT_TEXT='我了解並同意：①「本次學生需求」（年級、科目、地區、上課方式、預算、頻率與公開說明）會公開給所有通過審核的老師；②「家長聯絡資料」（姓名、手機、Email、LINE ID 與私人說明）不會公開，只有我選定的老師同意後，才會提供給該位老師，其他老師看不到。我可以隨時關閉或刪除這筆需求。';
@@ -2170,7 +2174,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 13:32';
+const APP_VERSION='2026-12-21 13:33';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
