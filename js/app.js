@@ -60,6 +60,8 @@ const hiList=t=>[t.high_school,capOk(t)?'會考 '+t.cap_score:'',t.gsat?'學測 
 const isFull=t=>!!t&&hiList(t).length>=2;
 const slotsText=sl=>{const a=['平日白天','平日晚上','週六','週日'].filter(x=>arr(sl).includes(x));   // 平日白天＋平日晚上都勾 → 平日白天/晚上
   return (a.includes('平日白天')&&a.includes('平日晚上')?['平日白天/晚上'].concat(a.filter(x=>!x.startsWith('平日'))):a).join('、');};
+const slotParts=sl=>{const a=arr(sl),wd=['平日白天','平日晚上'].filter(x=>a.includes(x)),we=['週六','週日'].filter(x=>a.includes(x));   // 卡片上分兩格：平日／週末
+  return [wd.length===2?'平日白天/晚上':wd.join(''),we.join('、')].filter(Boolean);};
 const cardHL=t=>hiList(t);   // 卡片左下：三項亮點（上課時段放右側中間、免費試教放最上排中間）
 const fullPct=t=>Math.round(100*[t.high_school,t.cap_score,t.gsat,t.scores,t.awards,t.features,arr(t.slots).length,t.trial].filter(Boolean).length/8);
 const linesHTML=x=>`<ul class="tlines">${String(x||'').split(/\n+/).map(l=>l.replace(/^[\s・\-•]+/,'').trim()).filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
@@ -744,7 +746,7 @@ const cardHTML=(t,dim)=>{
     ${avatarTag(t,'tcxphoto')}<span class="tcxshade" aria-hidden="true"></span>
     ${cardHL(t).length?`<span class="tcxhl">${cardHL(t).map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
     ${t.trial==='免費試教'?'<span class="tcxtrial">免費試教</span>':''}
-    ${arr(t.slots).length?`<span class="tcxslots">${esc(slotsText(t.slots))}</span>`:''}
+    ${arr(t.slots).length?`<span class="tcxslots">${slotParts(t.slots).map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
     <span class="tcxchip tcxrate">${rating}${t.match_count?`<span class="tcxmatch">成功媒合 ${t.match_count} 次</span>`:''}</span>
     <span class="tcxname">${idTag(t.grade)}<strong>${esc(t.name)}</strong><small class="tcxuni">${esc([t.university,t.dept].filter(Boolean).join(' '))}</small></span>
     <span class="tcxprice"><strong>${Number(t.rate)}</strong><small>元／時</small></span></a>`;
@@ -2222,7 +2224,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 16:44';
+const APP_VERSION='2026-12-21 16:52';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
