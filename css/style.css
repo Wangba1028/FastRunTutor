@@ -658,7 +658,7 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .hiavr{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hiavr .note{flex-basis:100%;margin:0;font-size:.75rem}
 .hiavr .av{width:48px;height:48px}
 /* 有亮點的卡片：身分＋名字＋學校移到左上，亮點移到左下 */
-.tcx:not(.appcard) .tcxname{top:10px;bottom:auto}   /* 找老師卡片：名字區一律在左上（不論有沒有填亮點） */
+.tcx .tcxname{top:10px;bottom:auto}   /* 找老師卡片：名字區一律在左上（不論有沒有填亮點） */
 .tcx .tcxhl{top:auto;bottom:12px}
 /* 找老師卡片：免費試教在最上排中間、上課時段在右側（評價與價錢之間） */
 .tcx .tcxtrial{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:2;background:#16A34A;color:#fff;border-radius:999px;padding:2px 10px;font-size:.74rem;white-space:nowrap}
@@ -669,9 +669,9 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .tcx .tcxslots span{background:rgba(15,23,42,.6);color:#fff;border-radius:8px;padding:2px 8px;font-size:.72rem;line-height:1.35;white-space:nowrap}
 .tcx .tcxtrial{font-size:.72rem}
 /* 找老師卡片：字縮小到跟範例差不多 */
-.tcx:not(.appcard) .tcxname strong{font-size:1.15rem}
-.tcx:not(.appcard) .tcxname small{font-size:.72rem}
-.tcx:not(.appcard) .tcxname small.idtag{font-size:.66rem;padding:1px 8px}
-.tcx:not(.appcard) .tcxhl span,.tcx:not(.appcard) .tcxslots span,.tcx:not(.appcard) .tcxtrial{font-size:.66rem;padding:1px 7px}
-.tcx:not(.appcard) .tcxrate{padding:4px 9px}.tcx:not(.appcard) .tcxrate b{font-size:1rem}.tcx:not(.appcard) .tcxrate small{font-size:.66rem}
-.tcx:not(.appcard) .tcxprice{padding:6px 10px}.tcx:not(.appcard) .tcxprice strong{font-size:1.2rem}.tcx:not(.appcard) .tcxprice small{font-size:.64rem}
+.tcx .tcxname strong{font-size:1.15rem}
+.tcx .tcxname small{font-size:.72rem}
+.tcx .tcxname small.idtag{font-size:.66rem;padding:1px 8px}
+.tcx .tcxhl span,.tcx .tcxslots span,.tcx .tcxtrial{font-size:.66rem;padding:1px 7px}
+.tcx .tcxrate{padding:4px 9px}.tcx .tcxrate b{font-size:1rem}.tcx .tcxrate small{font-size:.66rem}
+.tcx .tcxprice{padding:6px 10px}.tcx .tcxprice strong{font-size:1.2rem}.tcx .tcxprice small{font-size:.64rem}
