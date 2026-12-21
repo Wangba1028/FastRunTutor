@@ -679,3 +679,9 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .tcx .tcxname{right:auto;max-width:60%;left:10px;text-shadow:none;gap:4px}
 .tcx .tcxnbox{display:flex;flex-direction:column;gap:1px;align-self:flex-start;max-width:100%;background:rgba(15,23,42,.6);border-radius:10px;padding:3px 9px;color:#fff}
 .tcx .tcxnbox small{opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 手機：老師履歷表單左右留白縮小 */
+@media(max-width:600px){
+  #tutorForm.card,#dashForm.card{padding:10px 6px}
+  #tutorForm .fbox,#dashForm .fbox{padding:8px 8px!important}
+  #tutorForm .hibox,#dashForm .hibox{padding:8px 6px;margin-inline:-4px}
+}
