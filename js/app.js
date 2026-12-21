@@ -1793,9 +1793,9 @@ async function loadMyRequests(seq){
     if(sel&&unl)return ['or','談好了嗎？請確認',sel.teacher_name,3];
     if(sel)return ['bl','等待老師最終確認',sel.teacher_name,2];
     const last=(selReq[r.id]||[])[0];
-    if(last&&last.cancel_reason==='teacher_unreachable')return ['or','老師聯絡不上您，已取消媒合，請重選','',1,`${last.teacher_name}聯絡不上您`];   // 老師按「家長沒回應，結束這筆」
-    if(last&&last.cancel_reason==='teacher_rejected')return ['or','老師不同意媒合，已取消媒合，請重選','',1,`${last.teacher_name}不同意媒合`];
-    if(last&&last.cancel_reason==='teacher_ended')return ['or','老師已結束聯絡，已取消媒合，請重選','',1,`${last.teacher_name}已結束聯絡`];
+    if(last&&last.cancel_reason==='teacher_unreachable')return ['or','老師聯絡不上您，已取消媒合，請重選',cnt,1,`${last.teacher_name}聯絡不上您`];   // 老師按「家長沒回應，結束這筆」
+    if(last&&last.cancel_reason==='teacher_rejected')return ['or','老師不同意媒合，已取消媒合，請重選',cnt,1,`${last.teacher_name}不同意媒合`];
+    if(last&&last.cancel_reason==='teacher_ended')return ['or','老師已結束聯絡，已取消媒合，請重選',cnt,1,`${last.teacher_name}已結束聯絡`];
     if(last&&['teacher_withdrew','teacher_unavailable','parent_not_agreed'].includes(last.cancel_reason))return ['or','請重新選擇老師',cnt,1];
     return ['or','請選擇老師',cnt,1];   // 有沒有老師表達意願都顯示「請選擇老師」（0／3 也一樣）
   };
@@ -2128,7 +2128,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 10:58';
+const APP_VERSION='2026-12-21 11:00';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
