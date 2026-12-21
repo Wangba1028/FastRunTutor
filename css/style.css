@@ -624,3 +624,14 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 #tutorForm .inl .checks,#dashForm .inl .checks{gap:6px}
 #tutorForm .inl .checks label,#dashForm .inl .checks label{padding:4px 10px}
 #tutorForm .inl>label .opt,#dashForm .inl>label .opt{display:block;margin:0}
+/* 老師履歷表單：字小一點、上下空間縮小 */
+#tutorForm,#dashForm{font-size:.9rem;gap:6px}
+#tutorForm .fbox,#dashForm .fbox{row-gap:4px!important;padding:8px 12px!important;margin-bottom:8px!important}
+#tutorForm .fsec h3,#dashForm .fsec h3{font-size:.95rem;margin:0 0 2px}
+#tutorForm label,#tutorForm legend,#dashForm label,#dashForm legend{font-size:.85rem}
+#tutorForm input,#tutorForm select,#tutorForm textarea,#dashForm input,#dashForm select,#dashForm textarea{padding:6px 10px;font-size:15px;border-radius:8px}
+#tutorForm textarea,#dashForm textarea{min-height:70px}
+#tutorForm .checks label,#dashForm .checks label{font-size:.82rem;padding:3px 9px}
+#tutorForm .chkgroup strong,#dashForm .chkgroup strong{font-size:.8rem}
+#tutorForm .checks,#dashForm .checks{gap:5px}
+#tutorForm .err:empty,#dashForm .err:empty{display:none}
