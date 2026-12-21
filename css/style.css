@@ -635,3 +635,4 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 #tutorForm .chkgroup strong,#dashForm .chkgroup strong{font-size:.8rem}
 #tutorForm .checks,#dashForm .checks{gap:5px}
 #tutorForm .err:empty,#dashForm .err:empty{display:none}
+#tutorForm .pherr::placeholder,#dashForm .pherr::placeholder{color:#DC2626;opacity:1}#tutorForm .pherr,#dashForm .pherr{border-color:#DC2626}

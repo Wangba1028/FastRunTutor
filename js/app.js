@@ -554,7 +554,12 @@ const Validate={
         else if(val&&f.type==='tel'&&!Validate.phone(val))msg='電話格式不正確，例如 0912-345-678 或 02-2345-6789';
         else if(val&&f.type==='number'&&f.nmin!==undefined&&(!/^\d+$/.test(val)||+val<f.nmin||+val>f.nmax))msg=`請輸入 ${f.nmin}～${f.nmax} 之間的整數`;
         else if(val&&f.min&&val.length<f.min)msg=`${f.label}至少需要 ${f.min} 個字`;
-        if(el)el.setAttribute('aria-invalid',msg?'true':'false');}
+        if(el)el.setAttribute('aria-invalid',msg?'true':'false');
+        if(f.errInBox&&el){   // 沒填時，錯誤提示直接放在輸入框裡（紅色灰字），不另外顯示在下面
+          if(el.dataset.ph===undefined)el.dataset.ph=el.placeholder||'';
+          const inBox=req&&!val;el.placeholder=inBox?msg:el.dataset.ph;el.classList.toggle('pherr',inBox);
+          if(!el.dataset.phw){el.dataset.phw='1';el.addEventListener('input',()=>{el.placeholder=el.dataset.ph;el.classList.remove('pherr');});}
+          if(inBox){const e0=$('.err',box);e0.textContent='';if(msg){ok=false;first=first||box;}return;}}}
       const e=$('.err',box);e.textContent=msg;
       if(msg){ok=false;first=first||box;}
     });
@@ -587,10 +592,10 @@ const field=(f)=>{
 const FREQ=['每週 1 次','每週 2 次','每週 3 次以上','每兩週 1 次','視需求而定'];
 const PRIVATE_HINT='僅供平台聯絡，不會公開顯示。';
 const TUTOR_FIELDS=[   // 老師履歷：1～4 區為快速履歷（必填寫在區塊標題，不用星號），第 5 區補充完整履歷預設收合
- {type:'section',no:'1',kind:'tpv',label:'聯絡資料（必填）',hint:'不公開'},
+ {type:'section',no:'1',kind:'tpv',label:'聯絡資料',hint:'不公開'},
  {name:'email',label:'Email',type:'email',required:true,inline:true,noMark:true,attrs:'maxlength="100" autocomplete="email"'},
- {name:'phone',label:'電話',type:'tel',required:true,inline:true,noMark:true,attrs:'maxlength="20" autocomplete="tel" placeholder="09xx-xxx-xxx"'},
- {name:'line',label:'LINE ID',inline:true,attrs:'maxlength="50" autocomplete="off" placeholder="英文、數字、. _ -"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -'},
+ {name:'phone',label:'電話',type:'tel',required:true,inline:true,noMark:true,errInBox:true,attrs:'maxlength="20" autocomplete="tel" placeholder="必填，09xx-xxx-xxx"'},
+ {name:'line',label:'LINE ID',required:true,inline:true,noMark:true,errInBox:true,attrs:'maxlength="50" autocomplete="off" placeholder="必填，英文、數字、. _ -"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -'},
  {type:'section',no:'2',kind:'tpub',label:'基本資料（必填）',hint:'家長看得到'},
  {name:'name',label:'姓名',required:true,inline:true,noMark:true,attrs:'maxlength="50" autocomplete="name"'},
  {name:'university',label:'學校科系',required:true,inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：台灣大學 電機系"'},{name:'grade',label:'身分',type:'select',options:CONFIG.grades,optLabels:{'現役學生':'現役學生（大學生、研究生）','社會人士':'社會人士（已畢業或在職）'},required:true,inline:true,noMark:true},
@@ -2165,7 +2170,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 12:22';
+const APP_VERSION='2026-12-21 13:32';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
