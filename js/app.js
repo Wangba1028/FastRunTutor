@@ -890,7 +890,7 @@ async function renderMyApps(t,seq,opt={}){
   try{list=opt.list||await Store.listMyApplications();}catch(e){if(seq===navSeq&&$('#tabBody'))$('#tabBody').innerHTML=errorHTML(e);return;}
   if(seq!==navSeq||!$('#tabBody'))return;
   // 費用與「我已解鎖的聯絡資料」另外載入；失敗只影響解鎖區塊，不影響接單清單
-  const needFee=list.some(a=>a.selection_state==='selected'&&!a.unlocked_at&&a.request_status==='open');
+  const needFee=true;   // 流程圖 C 也要顯示解鎖費
   const needUnl=list.some(a=>a.unlocked_at);
   if(needFee||needUnl){if(opt.list&&!opt.stepsOnly)box.innerHTML=loadingHTML;try{[fee,unl]=await Promise.all([needFee?Store.getUnlockFee():null,needUnl?Store.listMyUnlocks():[]]);}catch(e){unlErr=true;}}
   if(needUnl){try{pend=(await Store.myPendingReviews()).filter(x=>x.role==='teacher');}catch(e){}}
@@ -898,7 +898,7 @@ async function renderMyApps(t,seq,opt={}){
   if(seq!==navSeq||!$('#tabBody'))return;
   appCache={list,fee,unl,unlErr,pend,myCls};
   }
-    if(!list.length&&!opt.stepsOnly){$('#tabBody').innerHTML='<div class="card empty"><h3>您還沒有接過單</h3><p>到「找學生」看看有沒有適合的案件。</p><a class="btn cta" href="#dashboard/requests">瀏覽公開課程需求</a></div>';return;}
+    if(!list.length&&!opt.stepsOnly){$('#tabBody').innerHTML=tFlowHTML(0,null)+'<div class="card empty"><h3>您還沒有接過單</h3><p>到「找學生」看看有沒有適合的案件。</p><a class="btn cta" href="#dashboard/requests">瀏覽公開課程需求</a></div>';return;}
   const unlMap={};unl.forEach(u=>{unlMap[u.request_id]=u;});
   const RS={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
   const selBanner=a=>({
@@ -1028,7 +1028,8 @@ async function renderMyApps(t,seq,opt={}){
   const foldOpen=myAppsFoldOpen||(lastAppMsg&&ended.some(a=>Number(a.request_id)===Number(lastAppMsg.id)));
   if(boardN!==null)setBoardCount(boardN);
   if(opt.stepsOnly)return;
-  $('#tabBody').innerHTML=`${pendingReviewNotice(pend||[])}${fbDueNotice()}<p class="reqlegend"><span class="reqst or">請您處理</span><span class="reqst bl">等家長回覆</span><span class="reqst gy">已完成</span></p>${act.map(rowOf).join('')}${ended.length?`<details class="endfold"${foldOpen?' open':''}><summary>已結束的案件（${ended.length}）</summary>${ended.map(rowOf).join('')}</details>`:''}`;
+  const tDone=list.some(a=>a.match_state==='matched')?4:list.some(a=>a.unlocked_at)?3:list.some(a=>a.selection_state==='selected'||a.unlocked_at)?2:list.length?1:0;
+  $('#tabBody').innerHTML=`${tFlowHTML(tDone,fee)}${pendingReviewNotice(pend||[])}${fbDueNotice()}<p class="reqlegend"><span class="reqst or">請您處理</span><span class="reqst bl">等家長回覆</span><span class="reqst gy">已完成</span></p>${act.map(rowOf).join('')}${ended.length?`<details class="endfold"${foldOpen?' open':''}><summary>已結束的案件（${ended.length}）</summary>${ended.map(rowOf).join('')}</details>`:''}`;
   {const f=$('#tabBody details.endfold');if(f)f.addEventListener('toggle',()=>{myAppsFoldOpen=f.open;});}
   if(lastAppMsg){const d=$(`#tabBody details[data-rid="${lastAppMsg.id}"]`);if(d)d.open=true;const c=$(`#tabBody [data-rid="${lastAppMsg.id}"] .rmsg`);if(c)c.innerHTML=lastAppMsg.html;lastAppMsg=null;}
   $$('#tabBody [data-tsr]').forEach(b=>{b.onclick=()=>{
@@ -1649,6 +1650,12 @@ let reqFlash='',reqTab='mine',pendingInvite=null;  // pendingInvite：從老師�
 const parentTabsHTML=cur=>`<nav class="tabs" aria-label="家教需求選單">${[['mine','我的發布','#request'],['match','媒合成功','#request/match'],['search','找老師','#search'],['new','發布新需求','#request/new']].map(x=>`<a href="${x[2]}" class="${cur===x[0]?'active':''}"${x[0]==='search'?' data-sep="1"':''}${cur===x[0]?' aria-current="page"':''}>${x[1]}</a>`).join('')}</nav>`;
 const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected'],matched:['媒合成功','approved']};
 // 家長流程圖：done＝已完成到第幾步（已完成的步驟顯示綠色 ✓）
+// 老師流程圖：跟家長端同樣式；C 的說明跟著後台解鎖費（0 元＝推廣期免費）
+function tFlowHTML(done,fee){
+  const st=[['您接單','到「找學生」按「我要接單」'],['家長選擇您','家長看了您的履歷後選擇'],['解鎖聯絡資料',fee&&Number(fee.fee)>0?`付 ${ntd(fee.fee)} 取得家長電話、Email`:'推廣期免費取得家長電話、Email'],['聯絡家長、確認媒合','家長按「已談好」後您確認']];
+  return `<ol class="flow4" aria-label="老師使用流程">${st.map(([b,sm],k)=>`<li${k<done?' class="done"':''}><span class="fno">${k<done?'✓':'ABCD'[k]}</span><b>${b}</b><small>${esc(sm)}</small></li>`).join('')}</ol>
+    <p class="note" style="margin:8px 0 12px">家長選擇您之後，按「解鎖」取得家長聯絡資料，其他老師看不到。需要更多學生，請到「找學生」。</p>`;
+}
 function flowHTML(done){
   const st=[['您發布需求','登入 Google，免費發布'],['老師表達意願','老師只看得到需求摘要'],['您選一位老師','到「我的發布」看履歷'],['老師聯絡您','老師同意後取得聯絡資料']];
   return `<ol class="flow4" aria-label="家長使用流程">${st.map(([b,sm],k)=>`<li${k<done?' class="done"':''}><span class="fno">${k<done?'✓':'ABCD'[k]}</span><b>${b}</b><small>${sm}</small></li>`).join('')}</ol>`;
@@ -2121,7 +2128,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 08:49';
+const APP_VERSION='2026-12-21 08:55';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
