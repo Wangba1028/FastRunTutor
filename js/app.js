@@ -800,13 +800,29 @@ function setupHighlights(form,base){
   box.innerHTML='<p class="hih"><svg class="sti" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 17.8l-6.2 3.2 1.2-6.9-5-4.8 6.9-1L12 2l3.1 6.3 6.9 1-5 4.8 1.2 6.9z"/></svg>我的亮點（選填）</p><p class="his">會直接顯示在家長「找老師」的卡片上，是家長第一眼看到的地方。</p>';
   fs.forEach(f=>box.appendChild(f));
   ['slots','trial'].map(n=>$(`[data-f="${n}"]`,form)).filter(Boolean).forEach(f=>box.appendChild(f));   // 上課時段、試教也放進亮點區
+  // 大頭照也放進亮點區：管理頁直接搬現有的照片卡；註冊頁先選照片，送出登記成功後才上傳
+  const avc=$('#avatarCard');
+  if(base&&avc){avc.classList.add('inhi');const h=$('h2',avc);if(h)h.outerHTML='<p class="hipl" style="margin:0">大頭照</p>';box.insertBefore(avc,$('.his',box).nextSibling);}
+  else if(!base){
+    const row=document.createElement('div');row.className='hiav';
+    row.innerHTML=`<span class="hiavl">大頭照</span><div class="hiavr"><span id="regAvPrev"><span class="av" aria-hidden="true">?</span></span>
+      <label class="btn ghost sm" for="regAvFile">選擇照片</label><input type="file" id="regAvFile" accept="image/jpeg,image/png,image/webp" hidden>
+      <small class="note" id="regAvMsg">選填，JPG、PNG、WebP，最大 2MB，送出登記時一起上傳</small></div>`;
+    box.insertBefore(row,$('.his',box).nextSibling);
+    $('#regAvFile',row).onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+      try{const b=await prepareAvatar(f);if(form._avUrl)URL.revokeObjectURL(form._avUrl);form._avBlob=b;form._avUrl=URL.createObjectURL(b);
+        $('#regAvPrev',row).innerHTML=`<img class="av avimg" src="${form._avUrl}" alt="預覽">`;$('#regAvMsg',row).textContent='已選好，送出登記時一起上傳';draw();}
+      catch(err){$('#regAvMsg',row).innerHTML=`<span class="err">${esc(avatarError(err))}</span>`;}};
+  }
   const pv=document.createElement('div');pv.className='hiprev';pv.innerHTML='<p class="hipl">家長在卡片上會看到：</p><div class="hicard" aria-hidden="true"></div>';box.appendChild(pv);
   const v=n=>{const el=form.elements[n];return el&&typeof el.value==='string'&&!el.length?el.value.trim():(el&&el.tagName==='SELECT'?el.value:'');};
   const ck=n=>$$(`input[name="${n}"]:checked`,form).map(i=>i.value);
   const draw=()=>{const t={id:(base&&base.id)||1,reviews:(base&&base.reviews)||[],match_count:(base&&base.match_count)||0,avatar_url:base?base.avatar_url:null,photo_url:base?base.photo_url:null,dept:'',
       name:v('name')||'（姓名）',university:v('university')||'（學校）',grade:v('grade'),rate:Number(v('rate'))||0,subjects:ck('subjects'),districts:ck('districts'),
       high_school:v('high_school'),cap_score:v('cap_score'),gsat:v('gsat')};
-    $('.hicard',pv).innerHTML=cardHTML(t,'');};
+    $('.hicard',pv).innerHTML=cardHTML(t,'');
+    if(form._avUrl){const ph=$('.hicard .tcxphoto',pv);if(ph)ph.outerHTML=`<img class="tcxphoto avimg" src="${form._avUrl}" alt="">`;}};
+  form._hiDraw=draw;
   form.addEventListener('input',draw);form.addEventListener('change',draw);draw();
 }
 async function renderBecome(seq){
@@ -822,13 +838,16 @@ async function renderBecome(seq){
   v.innerHTML='<form class="card form" id="tutorForm" novalidate></form>';
   const toDash=()=>{location.hash='#dashboard/profile';};  // 剛送出登記：先看自己的履歷與審核狀態
   setupForm($('#tutorForm'),TUTOR_FIELDS,async d=>{
-    try{await Store.createTeacher(d);}
+    let created;
+    try{created=await Store.createTeacher(d);}
     catch(e){
       if(e&&e.partial){flash='基本資料已建立，但聯絡資料（Email、電話）儲存失敗，請在下方重新填寫並儲存。';return {saved:true,message:flash,after:toDash};}
       if(e&&e.code==='23505')return {saved:true,message:'您已經建立過老師履歷，正在前往管理頁。',after:toDash};
       throw e;
     }
     flash='註冊成功！您的履歷目前是「審核中」，平台審核通過後才會出現在搜尋結果。';
+    const fm=$('#tutorForm');
+    if(fm&&fm._avBlob&&created){try{await Store.uploadAvatar({id:created.id,avatar_url:null},fm._avBlob);}catch(e){flash+='（大頭照上傳失敗，請在「我的履歷」重新上傳）';}}
     return {saved:true,message:flash,after:toDash};
   },'送出登記','',{demo:false,values:{name:Auth.displayName(),email:Auth.user.email||''}});
   setupHighlights($('#tutorForm'),null);
@@ -1697,14 +1716,14 @@ function setupAvatarCard(t){
     if(!blob)return;busy(true);msg.innerHTML='<p class="note">上傳中…</p>';
     try{const nt=await Store.uploadAvatar(t,blob);t.avatar_url=nt.avatar_url;reset();busy(false);
       $('#avBtns').innerHTML='<label class="btn cta" for="avFile">更換照片</label><button type="button" class="btn ghost" id="avDel">刪除照片</button>';bindDel();
-      msg.innerHTML='<p class="ok">大頭照已更新。</p>';}
+      msg.innerHTML='<p class="ok">大頭照已更新。</p>';const df=$('#dashForm');if(df&&df._hiDraw)df._hiDraw();}
     catch(e){busy(false);msg.innerHTML=`<p class="err">${esc(avatarError(e))}</p>`;}
   };
   const bindDel=()=>{const d=$('#avDel');if(!d)return;d.onclick=async()=>{
     if(!await askConfirm('刪除後會改回預設頭像，確定要刪除大頭照嗎？',{title:'刪除大頭照',ok:'刪除'}))return;
     busy(true);msg.innerHTML='<p class="note">刪除中…</p>';
     try{await Store.deleteAvatar(t);t.avatar_url=null;reset();busy(false);
-      $('#avBtns').innerHTML='<label class="btn cta" for="avFile">上傳照片</label>';msg.innerHTML='<p class="ok">已刪除大頭照，改回預設頭像。</p>';}
+      $('#avBtns').innerHTML='<label class="btn cta" for="avFile">上傳照片</label>';msg.innerHTML='<p class="ok">已刪除大頭照，改回預設頭像。</p>';const df=$('#dashForm');if(df&&df._hiDraw)df._hiDraw();}
     catch(e){busy(false);msg.innerHTML=`<p class="err">${esc(avatarError(e))}</p>`;}
   };};
   bindDel();
@@ -2198,7 +2217,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 13:55';
+const APP_VERSION='2026-12-21 13:56';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

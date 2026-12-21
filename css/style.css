@@ -648,3 +648,12 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .tcx .tcxhl{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:58%;z-index:2}
 .tcx .tcxhl span{background:rgba(15,23,42,.62);color:#fff;border-radius:8px;padding:2px 8px;font-size:.74rem;line-height:1.35;text-shadow:none}
 .fbox.tfull.closed>[data-f]{display:none!important}
+/* 大頭照放進「我的亮點」 */
+.hibox .avcard.inhi{background:transparent;border:0;box-shadow:none;padding:0;margin:0}
+.hibox .avcard.inhi .avrow{gap:10px}
+.hibox .avcard.inhi .av.lg{width:64px;height:64px;font-size:1.4rem}
+.hibox .avcard.inhi .note{font-size:.78rem}
+.hiav{display:grid;grid-template-columns:4.8em minmax(0,1fr);column-gap:10px;align-items:center}
+.hiavl{font-size:.85rem;font-weight:600}
+.hiavr{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hiavr .note{flex-basis:100%;margin:0;font-size:.75rem}
+.hiavr .av{width:48px;height:48px}
