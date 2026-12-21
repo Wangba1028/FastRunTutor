@@ -1742,7 +1742,7 @@ const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hid
 // 家長流程圖：done＝已完成到第幾步（已完成的步驟顯示綠色 ✓）
 // 老師流程圖：跟家長端同樣式；C 的說明跟著後台解鎖費（0 元＝推廣期免費）
 function tFlowHTML(done,fee){
-  const st=[['您接單','到「找學生」按「我要接單」'],['家長選擇您','家長看了您的履歷後選擇'],['解鎖聯絡資料',fee&&Number(fee.fee)>0?`付 ${ntd(fee.fee)} 取得家長電話、Email`:'推廣期免費取得家長電話、Email'],['聯絡家長、確認媒合','家長按「已談好」後您確認']];
+  const st=[['您接單','到「找學生」按「我要接單」'],['家長選擇您','家長看了您的履歷後選擇'],['解鎖聯絡資料',fee&&Number(fee.fee)>0?`付 ${ntd(fee.fee)} 取得聯絡資料`:'推廣期免費取得聯絡資料'],['聯絡家長、確認媒合','家長按「已談好」後您確認']];
   return `<ol class="flow4" aria-label="老師使用流程">${st.map(([b,sm],k)=>`<li${k<done?' class="done"':''}><span class="fno">${k<done?'✓':'ABCD'[k]}</span><b>${b}</b><small>${esc(sm)}</small></li>`).join('')}</ol>
     <p class="note" style="margin:8px 0 12px">家長選擇您之後，按「解鎖」取得家長聯絡資料，其他老師看不到。需要更多學生，請到「找學生」。</p>`;
 }
@@ -2227,7 +2227,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 19:38';
+const APP_VERSION='2026-12-21 19:40';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
