@@ -643,3 +643,4 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .his{margin:0;font-size:.8rem;color:#92400E}
 .hipl{margin:4px 0 4px;font-size:.8rem;color:#64748B}
 .hicard{max-width:300px;pointer-events:none}.hicard .tcx{margin:0}
+.tcx .tcxname small.tcxfull{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
