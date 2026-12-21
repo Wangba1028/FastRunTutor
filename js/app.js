@@ -569,7 +569,7 @@ const field=(f)=>{
     ?`<div class="fsec inline" data-kind="${esc(f.kind)}"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<span class="fsechint">${f.hintIcon==='lock'?IC_LOCK:''}${esc(f.hint)}</span>`:''}</div>`   // 底色框分區：說明放在標題同一行
     :`<div class="fsec"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<p class="note">${f.hintIcon==='lock'?IC_LOCK:''}${esc(f.hint)}</p>`:''}</div>`;   // 表單分區標題
   let c='';
-  if(f.type==='select')c=`<select id="${f.name}" name="${f.name}">${opts(f.options,'請選擇')}</select>`;
+  if(f.type==='select')c=`<select id="${f.name}" name="${f.name}">${f.optLabels?`<option value="">請選擇</option>`+f.options.map(v=>`<option value="${esc(v)}">${esc(f.optLabels[v]||v)}</option>`).join(''):opts(f.options,'請選擇')}</select>`;
   else if(f.type==='textarea')c=`<textarea id="${f.name}" name="${f.name}"${f.max?` maxlength="${f.max}"`:''}${f.placeholder?` placeholder="${esc(f.placeholder)}"`:''}></textarea>`;
   else if(f.type==='agree')c=`<label class="agree"><input type="checkbox" id="${f.name}" name="${f.name}" value="1"><span>${esc(f.text)}</span></label>`;
   else if(f.type==='checks'&&f.groups)c=f.groups.map(g=>`<div class="chkgroup"><strong>${esc(g.label)}</strong><div class="checks">${g.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(subjLabel(o))}</label>`).join('')}</div></div>`).join('');
@@ -577,37 +577,38 @@ const field=(f)=>{
   else c=`<input id="${f.name}" name="${f.name}" type="${f.type||'text'}" ${f.attrs||''}>`;
   const lbl=f.type==='agree'?`<strong>${f.label}</strong><span class="req" aria-label="必填">*</span>`:`${f.label}${f.noMark?'':f.required?'<span class="req" aria-label="必填">*</span>':f.requiredIf?'':'<span class="opt">選填</span>'}`;   // 必填用紅色 *，選填用灰色小字，標題比較短
   const hint=(f.hint?`<small class="note">${f.hint}</small>`:'')+(f.tips?`<ul class="ftips">${f.tips.map(x=>`<li${x.startsWith('⚠')?' class="warn"':''}>${x.startsWith('⚠')?IC_ALERT+esc(x.replace(/^⚠\s*/,'')):esc(x)}</li>`).join('')}</ul>`:'');
+  const cls=[f.half&&'half',f.inline&&'inl'].filter(Boolean).join(' '),ca=cls?` class="${cls}"`:'';   // inl＝標題在左、輸入在右
   return f.type==='checks'
-    ?`<fieldset data-f="${f.name}"${f.half?' class="half"':''}><legend>${lbl}</legend>${c}${hint}<span class="err" role="alert"></span></fieldset>`
+    ?`<fieldset data-f="${f.name}"${ca}><legend>${lbl}</legend>${c}${hint}<span class="err" role="alert"></span></fieldset>`
     :f.type==='agree'
     ?`<div data-f="${f.name}"${f.half?' class="half"':''}><div>${lbl}</div>${c}${hint}<span class="err" role="alert"></span></div>`
-    :`<div data-f="${f.name}"${f.half?' class="half"':''}><label for="${f.name}">${lbl}</label>${c}${hint}<span class="err" role="alert"></span></div>`;
+    :`<div data-f="${f.name}"${ca}><label for="${f.name}">${lbl}</label>${c}${hint}<span class="err" role="alert"></span></div>`;
 };
 const FREQ=['每週 1 次','每週 2 次','每週 3 次以上','每兩週 1 次','視需求而定'];
 const PRIVATE_HINT='僅供平台聯絡，不會公開顯示。';
 const TUTOR_FIELDS=[   // 老師履歷：1～4 區為快速履歷（必填寫在區塊標題，不用星號），第 5 區補充完整履歷預設收合
  {type:'section',no:'1',kind:'tpv',label:'聯絡資料（必填）',hint:'不公開'},
- {name:'email',label:'聯絡 Email',type:'email',required:true,half:true,noMark:true,hint:PRIVATE_HINT,attrs:'maxlength="100" autocomplete="email"'},
- {name:'phone',label:'聯絡電話',type:'tel',required:true,half:true,noMark:true,hint:PRIVATE_HINT,attrs:'maxlength="20" autocomplete="tel"'},
- {name:'line',label:'LINE ID',half:true,hint:PRIVATE_HINT,attrs:'maxlength="50" autocomplete="off"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -'},
+ {name:'email',label:'Email',type:'email',required:true,inline:true,noMark:true,attrs:'maxlength="100" autocomplete="email"'},
+ {name:'phone',label:'電話',type:'tel',required:true,inline:true,noMark:true,attrs:'maxlength="20" autocomplete="tel" placeholder="09xx-xxx-xxx"'},
+ {name:'line',label:'LINE ID',inline:true,attrs:'maxlength="50" autocomplete="off" placeholder="英文、數字、. _ -"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -'},
  {type:'section',no:'2',kind:'tpub',label:'基本資料（必填）',hint:'家長看得到'},
- {name:'name',label:'姓名',required:true,noMark:true,attrs:'maxlength="50" autocomplete="name"'},
- {name:'university',label:'就讀／畢業學校與科系',required:true,noMark:true,attrs:'maxlength="100" placeholder="例如：台灣大學 電機系"'},{name:'grade',label:'目前身分',type:'select',options:CONFIG.grades,required:true,noMark:true,hint:'現役學生：大學生、研究生（在學中），卡片上顯示「大學生」；社會人士：已畢業或在職。'},
+ {name:'name',label:'姓名',required:true,inline:true,noMark:true,attrs:'maxlength="50" autocomplete="name"'},
+ {name:'university',label:'學校科系',required:true,inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：台灣大學 電機系"'},{name:'grade',label:'身分',type:'select',options:CONFIG.grades,optLabels:{'現役學生':'現役學生（大學生、研究生）','社會人士':'社會人士（已畢業或在職）'},required:true,inline:true,noMark:true},
  {type:'section',no:'3',kind:'tpub',label:'教學範圍（必填）',hint:'家長看得到'},
- {name:'levels',label:'可教授的學生階段',type:'checks',options:CONFIG.levels,required:true,noMark:true},
- {name:'subjects',label:'可教授科目（依階段分類）',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true,noMark:true},
- {name:'districts',label:`可教學行政區（${CITY.name}，可複選）`,type:'checks',options:DISTRICTS,required:true,noMark:true},
- {name:'rate',label:'希望鐘點費（元／小時）',required:true,noMark:true,attrs:'maxlength="4" inputmode="numeric" placeholder="例如：600"',pattern:'^[1-9][0-9]{2,3}$',patternMsg:'請輸入三位數或四位數的數字，例如 600 或 1200'},
+ {name:'levels',label:'學生階段',type:'checks',options:CONFIG.levels,required:true,inline:true,noMark:true},
+ {name:'subjects',label:'可教科目',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true,noMark:true},
+ {name:'districts',label:`可教行政區（${CITY.name}，可複選）`,type:'checks',options:DISTRICTS,required:true,noMark:true},
+ {name:'rate',label:'鐘點費',required:true,inline:true,noMark:true,attrs:'maxlength="4" inputmode="numeric" placeholder="例如：600（元／小時）"',pattern:'^[1-9][0-9]{2,3}$',patternMsg:'請輸入三位數或四位數的數字，例如 600 或 1200'},
  {type:'section',no:'4',kind:'tpub',label:'介紹自己（必填）',hint:'家長看得到'},
- {name:'exp',label:'教學經驗',type:'textarea',required:true,noMark:true,max:1000},{name:'intro',label:'自我介紹',type:'textarea',required:true,noMark:true,min:20,max:2000},
+ {name:'exp',label:'教學經驗',type:'textarea',required:true,noMark:true,max:1000,placeholder:'例如：國中數學家教 2 年、補習班助教'},{name:'intro',label:'自我介紹',type:'textarea',required:true,noMark:true,min:20,max:2000,placeholder:'至少 20 字，介紹您的背景和教學方式'},
  {name:'philosophy',label:'教學理念',type:'textarea',max:2000},
  {type:'section',no:'5',kind:'tfull',label:'補充完整履歷（選填）',hint:'填了高中母校和成績與檢定，會顯示「完整履歷」標章'},
- {name:'high_school',label:'高中母校',noMark:true,attrs:'maxlength="100" placeholder="例如：建國中學、北一女中 數理資優班"'},
+ {name:'high_school',label:'高中母校',inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：建國中學、北一女中 數理資優班"'},
  {name:'scores',label:'成績與檢定',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：\n學測數學 15 級\n會考 5A++\n多益 900'},
  {name:'awards',label:'獎項',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：全國科展物理科第二名'},
  {name:'features',label:'教學特色',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：\n每週整理錯題本\n依學生程度調整題目量'},
- {name:'slots',label:'可上課時段',type:'checks',noMark:true,options:['平日白天','平日晚上','週六','週日']},
- {name:'trial',label:'試教',type:'select',noMark:true,options:['免費試教','比照正式薪資','可討論','不提供']}];
+ {name:'slots',label:'上課時段',type:'checks',inline:true,noMark:true,options:['平日白天','平日晚上','週六','週日']},
+ {name:'trial',label:'試教',type:'select',inline:true,noMark:true,options:['免費試教','比照正式薪資','可討論','不提供']}];
 const MODES=['到府面對面','外地點面對面（如圖書館、咖啡廳）','皆可'];
 const CONSENT_VERSION='v2-2026-12';   // 同意文字改版就要換版本號（資料庫會記錄家長同意的是哪一版）
 const CONSENT_TEXT='我了解並同意：①「本次學生需求」（年級、科目、地區、上課方式、預算、頻率與公開說明）會公開給所有通過審核的老師；②「家長聯絡資料」（姓名、手機、Email、LINE ID 與私人說明）不會公開，只有我選定的老師同意後，才會提供給該位老師，其他老師看不到。我可以隨時關閉或刪除這筆需求。';
@@ -2164,7 +2165,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 11:45';
+const APP_VERSION='2026-12-21 12:09';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

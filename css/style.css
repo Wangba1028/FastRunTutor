@@ -613,3 +613,14 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 #tutorForm,#dashForm{gap:8px}
 #tutorForm .fbox label>span:first-child,#dashForm .fbox label>span:first-child{margin-bottom:2px}
 @media(max-width:600px){.fbox.tfull .fsechint{display:block;margin:4px 0 0}}
+/* 老師履歷表單：標題在左、輸入在右 */
+#tutorForm .inl,#dashForm .inl{display:grid;grid-template-columns:4.8em minmax(0,1fr);column-gap:10px;align-items:center}
+#tutorForm .inl>label,#dashForm .inl>label{margin:0}
+#tutorForm .inl>.err,#tutorForm .inl>.note,#dashForm .inl>.err,#dashForm .inl>.note{grid-column:2}
+#tutorForm fieldset.inl,#dashForm fieldset.inl{display:block}
+#tutorForm fieldset.inl>legend,#dashForm fieldset.inl>legend{float:left;width:4.8em;margin:6px 10px 0 0;padding:0}
+#tutorForm fieldset.inl>.checks,#dashForm fieldset.inl>.checks{overflow:hidden}
+#tutorForm fieldset.inl>.err,#dashForm fieldset.inl>.err{display:block;clear:both;margin-left:calc(4.8em + 10px)}
+#tutorForm .inl .checks,#dashForm .inl .checks{gap:6px}
+#tutorForm .inl .checks label,#dashForm .inl .checks label{padding:4px 10px}
+#tutorForm .inl>label .opt,#dashForm .inl>label .opt{display:block;margin:0}
