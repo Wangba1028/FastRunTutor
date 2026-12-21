@@ -611,6 +611,7 @@ const TUTOR_FIELDS=[   // 老師履歷：1～4 區為快速履歷（必填寫在
  {name:'name',label:'姓名',required:true,inline:true,noMark:true,attrs:'maxlength="50" autocomplete="name"'},
  {name:'university',label:'學校科系',required:true,inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：台灣大學 電機系"'},
  {name:'grade',label:'身分',type:'select',options:CONFIG.grades,optLabels:{'現役學生':'現役學生（大學生、研究生）','社會人士':'社會人士（已畢業或在職）'},required:true,inline:true,noMark:true},
+ {name:'rate',label:'鐘點費',required:true,inline:true,noMark:true,attrs:'maxlength="4" inputmode="numeric" placeholder="例如：600（元／小時）"',pattern:'^[1-9][0-9]{2,3}$',patternMsg:'請輸入三位數或四位數的數字，例如 600 或 1200'},
  {name:'high_school',label:'高中母校',inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：建國中學、北一女中 數理資優班"'},
  {name:'cap_score',label:'會考成績',type:'select',first:'選填',options:['5A++','5A+','5A','4A 以上','不提供'],inline:true,noMark:true},
  {name:'gsat',label:'學測成績',inline:true,noMark:true,attrs:'maxlength="20" placeholder="例如：數學 15、英文 14"'},
@@ -618,7 +619,6 @@ const TUTOR_FIELDS=[   // 老師履歷：1～4 區為快速履歷（必填寫在
  {name:'levels',label:'學生階段',type:'checks',options:CONFIG.levels,required:true,inline:true,noMark:true},
  {name:'subjects',label:'可教科目',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true,noMark:true},
  {name:'districts',label:`可教行政區（${CITY.name}，可複選）`,type:'checks',options:DISTRICTS,required:true,noMark:true},
- {name:'rate',label:'鐘點費',required:true,inline:true,noMark:true,attrs:'maxlength="4" inputmode="numeric" placeholder="例如：600（元／小時）"',pattern:'^[1-9][0-9]{2,3}$',patternMsg:'請輸入三位數或四位數的數字，例如 600 或 1200'},
  {type:'section',no:'4',kind:'tpub',label:'介紹自己（必填）',hint:'家長看得到'},
  {name:'exp',label:'教學經驗',type:'textarea',required:true,noMark:true,max:1000,placeholder:'例如：國中數學家教 2 年、補習班助教'},{name:'intro',label:'自我介紹',type:'textarea',required:true,noMark:true,min:20,max:2000,placeholder:'至少 20 字，介紹您的背景和教學方式'},
  {name:'philosophy',label:'教學理念',type:'textarea',max:2000},
@@ -2224,7 +2224,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 16:52';
+const APP_VERSION='2026-12-21 16:55';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
