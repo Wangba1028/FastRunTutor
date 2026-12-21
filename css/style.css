@@ -642,7 +642,7 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .hih{display:flex;align-items:center;gap:6px;margin:0;font-weight:600;color:#92400E;font-size:.95rem}.hih .sti{color:#D97706}
 .his{margin:0;font-size:.8rem;color:#92400E}
 .hipl{margin:4px 0 4px;font-size:.8rem;color:#64748B}
-.hicard{max-width:300px;pointer-events:none}.hicard .tcx{margin:0}
+.hicard{max-width:480px;pointer-events:none}.hicard .tcx{margin:0}
 .tcx .tcxname small.tcxfull{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
 /* 找老師卡片：亮點疊在左上角 */
 .tcx .tcxhl{position:absolute;left:10px;top:10px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;max-width:58%;z-index:2}
