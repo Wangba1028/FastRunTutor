@@ -49,7 +49,11 @@ const normalizeTeacher=r=>({
 });
 const friendlyError=e=>/fetch|network|failed|load/i.test((e&&e.message)||'')
   ?'無法連線到資料庫，請檢查網路後再試一次。':'資料暫時無法讀取，請稍後再試。';
-const REVIEW_FIELDS=['name','university','dept','grade','exp','intro','philosophy']; // 修改後需重新審核（由資料庫觸發器實際執行）
+const REVIEW_FIELDS=['name','university','dept','grade','exp','intro','philosophy'];
+const REVIEW_LABEL={name:'姓名',university:'學校',dept:'科系',grade:'身分',exp:'家教經驗',intro:'自我介紹',philosophy:'教學理念'};
+// 修改申請：列出和公開版不同的欄位（家長目前看到 vs 送審中／被退回）
+const editCompareHTML=(t,ed,newLbl)=>REVIEW_FIELDS.filter(k=>(ed[k]||'')!==(t[k]||'')).map(k=>`<div class="edcmp"><small>${REVIEW_LABEL[k]}<span class="edtag">已修改</span></small>
+  <div class="edrow"><span class="k">家長目前看到</span><span class="old">${esc(t[k]||'（空白）')}</span><span class="k">${newLbl}</span><span class="new">${esc(ed[k]||'（空白）')}</span></div></div>`).join('')||'<p class="note">（這次修改的內容和公開版相同）</p>'; // 修改後需重新審核（由資料庫觸發器實際執行）
 const sameSet=(a,b)=>arr(a).slice().sort().join('\u0001')===arr(b).slice().sort().join('\u0001');
 /* ---------- 老師大頭照：資料庫只存 Storage 路徑，畫面組成公開網址；沒有照片時顯示姓名首字（預設頭像）---------- */
 const AVATAR_BUCKET='teacher-photos',AVATAR_MAX=2*1024*1024,AVATAR_TYPES=['image/jpeg','image/png','image/webp'],AVATAR_SIZE=512;
@@ -183,7 +187,8 @@ const Store={
     if(!t)return {teacher:null,private:null};
     const {data:p,error:pe}=await DB.from('teacher_private').select('email,phone').eq('teacher_id',t.id).maybeSingle();
     if(pe)throw pe;
-    return {teacher:normalizeOwn(t),private:p};
+    const {data:ed}=await DB.from('teacher_profile_edits').select('*').eq('teacher_id',t.id).maybeSingle();   // 已通過老師送審中或被退回的修改
+    return {teacher:normalizeOwn(t),private:p,edit:ed||null};
   },
   // 新註冊：不送 status，資料庫一律設為 pending
   async createTeacher(d){
@@ -303,6 +308,8 @@ const Store={
     if(error)throw error;
     return data;
   },
+  async discardProfileEdit(){const {error}=await DB.rpc('teacher_discard_profile_edit');if(error)throw error;},
+  async adminReviewEdit(id,approve,reason){const {data,error}=await DB.rpc('admin_review_profile_edit',{p_teacher_id:id,p_approve:approve,p_reason:reason||''});if(error)throw error;return data;},
   async adminListTeachers(){const {data,error}=await DB.rpc('admin_list_teachers');if(error)throw error;return arr(data);},
   async adminSetTeacherStatus(id,status,reason){const {data,error}=await DB.rpc('admin_set_teacher_status',{p_teacher_id:id,p_status:status,p_reason:reason||''});if(error)throw error;return data;},
   async adminTeacherLog(id){
@@ -1124,7 +1131,7 @@ async function renderMyApps(t,seq,opt={}){
 const ADM_TABS=[['review','老師審核'],['teachers','老師管理'],['requests','需求管理'],['reviews','評價管理'],['feedback','家長回饋'],['stats','數據'],['fee','營運設定']];
 const ADM_FILTERS=[['all','全部'],['approved','已通過'],['pending','審核中'],['rejected','未通過'],['suspended','已停權']];
 let admFilter='all',admQuery='';
-const ADM_ACT={approve:'通過審核',reject:'退回',suspend:'停權',restore:'恢復'};
+const ADM_ACT={approve:'通過審核',reject:'退回',suspend:'停權',restore:'恢復',edit_approve:'通過履歷修改',edit_reject:'退回履歷修改'};
 function admError(e){const m=(e&&e.message)||'';
   if(/ERR_REASON_REQUIRED/.test(m))return '請填寫原因。';
   if(/ERR_REASON_LONG/.test(m))return '原因最多 200 字。';
@@ -1245,8 +1252,10 @@ function admTeacherRow(t){
     rejected:[['approve','改為通過','cta'],['suspend','停權','ghost']],
     suspended:[['restore','恢復','cta']]
   }[t.status]||[];
+  const ed=t.edit,edp=ed&&ed.status==='pending';
+  if(edp)acts.unshift(['eapprove','通過修改','cta'],['ereject','退回修改','ghost']);
   return `<details class="unlrow admrow" data-tid="${Number(t.id)}"><summary><span class="unlmain"><strong>${esc(t.name||'（未填姓名）')}</strong>｜${esc(t.university||'')}${t.dept?' '+esc(t.dept):''}</span>
-      <span class="unlsub"><span class="badge ${esc(t.status)}">${esc(st)}</span> 建立於 ${esc(dateText(t.created_at))}｜接單 ${Number(t.apply_count)}｜解鎖 ${Number(t.unlock_count)}${t.searchable===false?'｜不公開':''}</span></summary>
+      <span class="unlsub"><span class="badge ${esc(t.status)}">${esc(st)}</span>${edp?' <span class="badge pending">履歷修改待審</span>':ed?' <span class="badge info">修改已退回</span>':''} 建立於 ${esc(dateText(t.created_at))}｜接單 ${Number(t.apply_count)}｜解鎖 ${Number(t.unlock_count)}${t.searchable===false?'｜不公開':''}</span></summary>
     <div class="admhead">${avatarTag(t)}<div class="admmeta">${[t.grade,t.gender,Number(t.rate)?Number(t.rate)+' 元／小時':''].filter(Boolean).map(esc).join('｜')||'—'}</div></div>
     <div class="contactbox" style="margin-top:6px">
       ${t.phone?`<div class="ctrow"><span>電話</span><a href="${esc('tel:'+String(t.phone).replace(/[^\d+]/g,''))}">${esc(t.phone)}</a></div>`:''}
@@ -1258,6 +1267,7 @@ function admTeacherRow(t){
     ${t.intro?`<p class="note admtext"><strong>自我介紹：</strong>${esc(t.intro)}</p>`:''}
     ${t.philosophy?`<p class="note admtext"><strong>教學理念：</strong>${esc(t.philosophy)}</p>`:''}
     ${t.status==='rejected'&&t.reject_reason?`<p class="warn" style="margin:6px 0 0">退回原因：${esc(t.reject_reason)}</p>`:''}
+    ${ed?`<div class="card edcard ${edp?'wait':'rej'}" style="margin-top:8px"><div class="edban"><b>${edp?'履歷修改待審':'履歷修改已退回'}</b>${edp?'下面是這次修改的欄位，核准後才會換上公開版。':'退回原因：'+esc(ed.reject_reason||'')}</div>${editCompareHTML(t,ed,edp?'修改後':'被退回')}</div>`:''}
     <div class="row" style="margin-top:10px">${acts.map(([a,n,c])=>`<button class="btn ${c} sm" type="button" data-adm="${a}">${n}</button>`).join('')}
       ${t.status==='approved'?`<a class="btn ghost sm" href="#teacher/${Number(t.id)}">公開頁面</a>`:''}
       <button class="btn ghost sm" type="button" data-adm="log">操作紀錄</button></div>
@@ -1270,7 +1280,7 @@ function admTeacherRow(t){
 function renderAdminTeachers(list,tab){
   const body=$('#admBody');if(!body)return;
   if(tab==='review'){
-    const pend=list.filter(t=>t.status==='pending').sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
+    const pend=list.filter(t=>t.status==='pending'||(t.edit&&t.edit.status==='pending')).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
     body.innerHTML=`<h2>老師審核</h2><p class="note" style="margin:0 0 10px">新註冊或修改了履歷重點內容的老師會出現在這裡，先送審的排前面。點一下可看完整履歷後再決定通過或退回；退回原因會顯示給老師看。</p>
       <div id="admList">${pend.length?pend.map(admTeacherRow).join(''):'<div class="card empty"><h3>目前沒有待審核的老師</h3><p>有新的申請時會顯示在這裡。</p></div>'}</div>`;
   }else{
@@ -1306,10 +1316,17 @@ function renderAdminTeachers(list,tab){
       catch(err){box.innerHTML=`<p class="err">${esc(friendlyError(err))}</p>`;}
       return;
     }
-    if(act==='reject'||act==='suspend'){
+    if(act==='eapprove'){
+      if(!await askConfirm(`確定通過「${t.name||'這位老師'}」的履歷修改嗎？\n\n通過後，修改的內容會換上公開版，家長馬上看得到。`))return;
+      b.disabled=true;
+      try{await Store.adminReviewEdit(t.id,true,'');Store._cache.p=null;renderAdmin(navSeq,`「${t.name||'老師'}」的履歷修改已通過。`);}
+      catch(err){b.disabled=false;msg.innerHTML=`<p class="err">${esc(admError(err))}</p>`;}
+      return;
+    }
+    if(act==='reject'||act==='suspend'||act==='ereject'){
       form.hidden=false;form.dataset.act=act;
-      $('.admreason-title',form).textContent=act==='reject'?'退回原因（必填，會顯示給老師看）':'停權原因（必填，只記錄在後台）';
-      $('.admreason-hint',form).textContent=act==='reject'?'例如：自我介紹內容太少，請補充教學經驗與可教科目的細節。':'停權後老師不會出現在搜尋結果，也不能接單或修改履歷。';
+      $('.admreason-title',form).textContent=act==='suspend'?'停權原因（必填，只記錄在後台）':'退回原因（必填，會顯示給老師看）';
+      $('.admreason-hint',form).textContent=act==='suspend'?'停權後老師不會出現在搜尋結果，也不能接單或修改履歷。':'例如：自我介紹內容太少，請補充教學經驗與可教科目的細節。';
       $('textarea',form).value='';$('textarea',form).focus();
       return;
     }
@@ -1324,6 +1341,10 @@ function renderAdminTeachers(list,tab){
     const why=$('textarea',form).value.trim(),act=form.dataset.act;
     if(!why){msg.innerHTML='<p class="err">請填寫原因。</p>';return;}
     if(act==='suspend'&&!await askConfirm(`確定將「${t.name||'這位老師'}」停權嗎？\n\n原因：${why}`))return;
+    if(act==='ereject'){const btn=$('button[type=submit]',form);btn.disabled=true;
+      try{await Store.adminReviewEdit(t.id,false,why);renderAdmin(navSeq,`「${t.name||'老師'}」的履歷修改已退回，公開版不變。`);}
+      catch(err){btn.disabled=false;msg.innerHTML=`<p class="err">${esc(admError(err))}</p>`;}
+      return;}
     await admApply($('button[type=submit]',form),msg,t,act==='reject'?'rejected':'suspended',why);
   };
 }
@@ -1539,13 +1560,16 @@ async function renderDashboard(seq){
     rejected:['未通過','rejected','審核未通過。'+(t.reject_reason?'原因：'+t.reject_reason+'。':'')+'修改履歷內容後會自動重新送審。'],
     suspended:['已停權','suspended','您的帳號已被停權，目前無法修改資料。如有疑問請聯絡平台管理者。']
   }[t.status]||[t.status,'pending',''];
-  const p=me.private;
+  const p=me.private,ed=me.edit;
+  const edCard=!ed?'':`<div class="card edcard ${ed.status==='rejected'?'rej':'wait'}"><div class="edban"><b>${ed.status==='rejected'?'這次修改未通過':'修改審核中'}</b>${ed.status==='rejected'?`原因：${esc(ed.reject_reason||'')}。家長目前看到的仍是上次通過的內容，沒有受到影響。`:'黃框是這次修改的欄位。「家長目前看到」的內容在通過前都不會變。'}</div>
+    ${editCompareHTML(t,ed,ed.status==='rejected'?'被退回':'送審中')}
+    <div class="row" style="margin-top:8px">${ed.status==='rejected'?'<button type="button" class="btn cta sm" id="edGo">繼續修改再送審</button><button type="button" class="btn ghost sm" id="edDrop">放棄修改</button>':'<button type="button" class="btn ghost sm" id="edDrop">撤回這次修改</button>'}</div><div id="edMsg" role="status"></div></div>`;
   v.innerHTML=`${tabsHTML}<h2>我的履歷</h2>${flash?`<div class="ok" role="status">${esc(flash)}</div>`:''}
     <div class="card"><h2>審核狀態　<span class="badge ${ST[1]}">${esc(ST[0])}</span></h2><p>${esc(ST[2])}</p>
-    ${t.status==='approved'&&t.searchable?`<a class="btn ghost" href="#teacher/${t.id}">查看我的公開頁面</a>`:''}</div>
+    ${t.status==='approved'&&t.searchable?`<a class="btn ghost" href="#teacher/${t.id}">查看我的公開頁面</a>`:''}</div>${edCard}
     ${t.status==='suspended'?'':`<div class="card" id="searchCard"><h2>搜尋設定</h2><label class="agree"><input type="checkbox" id="searchToggle"${t.searchable?' checked':''}> <span>在「找老師」公開我的履歷，讓家長可以搜尋並邀請我</span></label>
       <p class="note" style="margin:6px 0 0">關閉後：家長搜尋不到您，也無法主動邀請您；您仍然可以在「找學生」接單，被您接單的家長看得到您的履歷。切換不需要重新審核，立即生效。</p><div id="searchMsg" role="status"></div></div>`}
-    <p class="note">修改姓名、學校、科系、身分、家教經驗、自我介紹、教學理念後，需要重新審核，審核期間不會出現在搜尋結果；修改時薪、教學階段、科目與授課地區會立即生效。電話與 Email 不會公開。</p>
+    <p class="note">修改姓名、學校、科系、身分、家教經驗、自我介紹、教學理念後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、教學階段、科目與授課地區會立即生效。電話與 Email 不會公開。</p>
     <div class="card avcard" id="avatarCard"><h2>大頭照</h2>
       <div class="avrow"><div id="avPreview">${avatarTag(t,'av lg')}</div>
         <div><p class="note" style="margin:0 0 8px">支援 JPG、PNG、WebP，單張最大 2MB。上傳前會自動裁成正方形並壓縮。更換照片不需要重新審核。</p>
@@ -1564,17 +1588,26 @@ async function renderDashboard(seq){
   };
   setupForm($('#dashForm'),TUTOR_FIELDS,async d=>{
     const ch=diffTeacher(t,d),pc=!p||d.email!==p.email||d.phone!==p.phone;
-    if(!Object.keys(ch).length&&!pc)return {saved:true,message:'沒有任何變更。'};
-    if(t.status==='approved'&&REVIEW_FIELDS.some(k=>k in ch)&&!await askConfirm('您修改了需要審核的履歷內容。儲存後會重新進入「審核中」，審核通過前不會出現在搜尋結果。確定要儲存嗎？'))return {cancelled:true};
+    const base=ed?Object.assign({},t,Object.fromEntries(REVIEW_FIELDS.map(k=>[k,ed[k]]))):t;   // 有修改申請時，以修改內容當作目前表單的起點
+    if(!Object.keys(diffTeacher(base,d)).length&&!pc&&!(ed&&ed.status==='rejected'))return {saved:true,message:'沒有任何變更。'};
+    if(t.status==='approved'&&REVIEW_FIELDS.some(k=>k in ch)&&!await askConfirm('您修改了需要審核的履歷內容。送審期間，家長仍會看到上次通過的內容，您也不會被下架。確定要送出審核嗎？'))return {cancelled:true};
     let status=t.status;
     if(Object.keys(ch).length)status=(await Store.updateMyTeacher(t.id,ch)).status;
     if(pc)await Store.savePrivate(t.id,{email:d.email,phone:d.phone});
-    flash=(status==='pending'&&t.status!=='pending')?'已儲存。修改的履歷內容已送出重新審核，審核通過前不會出現在搜尋結果。':'已儲存。';
+    flash=t.status==='approved'&&REVIEW_FIELDS.some(k=>k in ch)?'已儲存。修改的內容已送出審核，通過前家長仍會看到原本的內容。':(status==='pending'&&t.status!=='pending')?'已儲存。修改的履歷內容已送出重新審核，審核通過前不會出現在搜尋結果。':'已儲存。';
     return {saved:true,message:flash,after:()=>renderDashboard(++navSeq)};
   },'儲存修改','',{demo:false,disabled:t.status==='suspended',values:{
     name:t.name,gender:t.gender,email:(p&&p.email)||Auth.user.email||'',phone:(p&&p.phone)||'',university:t.university,dept:t.dept,grade:t.grade,
-    levels:t.levels,subjects:t.subjects,districts:t.districts,rate:t.rate,exp:t.exp,intro:t.intro,philosophy:t.philosophy}});
+    levels:t.levels,subjects:t.subjects,districts:t.districts,rate:t.rate,exp:t.exp,intro:t.intro,philosophy:t.philosophy,
+    ...(ed?Object.fromEntries(REVIEW_FIELDS.map(k=>[k,ed[k]||''])):{})}});
   setupAvatarCard(t);
+  if($('#edGo'))$('#edGo').onclick=()=>{const f=$('#dashForm');f.scrollIntoView({behavior:'smooth',block:'start'});const x=f.querySelector('textarea,input');if(x)setTimeout(()=>x.focus(),400);};
+  if($('#edDrop'))$('#edDrop').onclick=async e=>{
+    if(!await askConfirm(ed.status==='rejected'?'放棄後會刪除這次被退回的修改，履歷回到目前公開的內容。確定要放棄嗎？':'撤回後這次修改不會送審，履歷回到目前公開的內容。確定要撤回嗎？'))return;
+    e.currentTarget.disabled=true;
+    try{await Store.discardProfileEdit();flash=ed.status==='rejected'?'已放棄修改，履歷回到目前公開的內容。':'已撤回修改，履歷回到目前公開的內容。';renderDashboard(++navSeq);}
+    catch(err){e.currentTarget.disabled=false;$('#edMsg').innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;}
+  };
   $('#dashLogout').onclick=async e=>{
     e.currentTarget.disabled=true;
     try{await Auth.signOut();}catch(err){e.currentTarget.disabled=false;$('#dashLogoutMsg').innerHTML='<p class="err">登出失敗，請稍後再試。</p>';}
@@ -2088,7 +2121,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-19 20:45';
+const APP_VERSION='2026-12-21 08:47';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
