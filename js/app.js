@@ -574,7 +574,7 @@ const field=(f)=>{
   else if(f.type==='checks'&&f.groups)c=f.groups.map(g=>`<div class="chkgroup"><strong>${esc(g.label)}</strong><div class="checks">${g.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(subjLabel(o))}</label>`).join('')}</div></div>`).join('');
   else if(f.type==='checks')c=`<div class="checks">${f.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(o)}</label>`).join('')}</div>`;
   else c=`<input id="${f.name}" name="${f.name}" type="${f.type||'text'}" ${f.attrs||''}>`;
-  const lbl=f.type==='agree'?`<strong>${f.label}</strong><span class="req" aria-label="必填">*</span>`:`${f.label}${f.required?'<span class="req" aria-label="必填">*</span>':f.requiredIf?'':'<span class="opt">選填</span>'}`;   // 必填用紅色 *，選填用灰色小字，標題比較短
+  const lbl=f.type==='agree'?`<strong>${f.label}</strong><span class="req" aria-label="必填">*</span>`:`${f.label}${f.noMark?'':f.required?'<span class="req" aria-label="必填">*</span>':f.requiredIf?'':'<span class="opt">選填</span>'}`;   // 必填用紅色 *，選填用灰色小字，標題比較短
   const hint=(f.hint?`<small class="note">${f.hint}</small>`:'')+(f.tips?`<ul class="ftips">${f.tips.map(x=>`<li${x.startsWith('⚠')?' class="warn"':''}>${x.startsWith('⚠')?IC_ALERT+esc(x.replace(/^⚠\s*/,'')):esc(x)}</li>`).join('')}</ul>`:'');
   return f.type==='checks'
     ?`<fieldset data-f="${f.name}"${f.half?' class="half"':''}><legend>${lbl}</legend>${c}${hint}<span class="err" role="alert"></span></fieldset>`
@@ -584,25 +584,29 @@ const field=(f)=>{
 };
 const FREQ=['每週 1 次','每週 2 次','每週 3 次以上','每兩週 1 次','視需求而定'];
 const PRIVATE_HINT='僅供平台聯絡，不會公開顯示。';
-const TUTOR_FIELDS=[
- {name:'name',label:'姓名',required:true,attrs:'maxlength="50" autocomplete="name"'},{name:'gender',label:'性別',type:'select',options:['男','女','其他／不透露'],required:true},
- {name:'email',label:'聯絡 Email',type:'email',required:true,hint:PRIVATE_HINT,attrs:'maxlength="100" autocomplete="email"'},
- {name:'phone',label:'聯絡電話',type:'tel',required:true,hint:PRIVATE_HINT,attrs:'maxlength="20" autocomplete="tel"'},
- {name:'university',label:'就讀／畢業大學',type:'select',options:CONFIG.universities,required:true},
- {name:'dept',label:'就讀／畢業科系',required:true,attrs:'maxlength="100"'},{name:'grade',label:'目前身分',type:'select',options:CONFIG.grades,required:true,hint:'現役學生：大學生、研究生（在學中），卡片上顯示「大學生」；社會人士：已畢業或在職。'},
- {name:'levels',label:'可教授的學生階段',type:'checks',options:CONFIG.levels,required:true},
- {name:'subjects',label:'可教授科目（依階段分類）',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true},
- {name:'districts',label:`可教學行政區（${CITY.name}，可複選）`,type:'checks',options:DISTRICTS,required:true},
- {name:'rate',label:'希望鐘點費（元／小時）',type:'number',attrs:'min="200" max="3000" step="50"',nmin:200,nmax:3000,required:true},
- {name:'exp',label:'教學經驗',type:'textarea',required:true,max:1000},{name:'intro',label:'自我介紹',type:'textarea',required:true,min:20,max:2000},
+const TUTOR_FIELDS=[   // 老師履歷：1～4 區為快速履歷（必填寫在區塊標題，不用星號），第 5 區補充完整履歷預設收合
+ {type:'section',no:'1',kind:'tpv',label:'聯絡資料（必填）',hint:'不公開'},
+ {name:'email',label:'聯絡 Email',type:'email',required:true,half:true,noMark:true,hint:PRIVATE_HINT,attrs:'maxlength="100" autocomplete="email"'},
+ {name:'phone',label:'聯絡電話',type:'tel',required:true,half:true,noMark:true,hint:PRIVATE_HINT,attrs:'maxlength="20" autocomplete="tel"'},
+ {type:'section',no:'2',kind:'tpub',label:'基本資料（必填）',hint:'家長看得到'},
+ {name:'name',label:'姓名',required:true,half:true,noMark:true,attrs:'maxlength="50" autocomplete="name"'},{name:'gender',label:'性別',type:'select',options:['男','女','其他／不透露'],required:true,half:true,noMark:true},
+ {name:'university',label:'就讀／畢業大學',type:'select',options:CONFIG.universities,required:true,half:true,noMark:true},
+ {name:'dept',label:'就讀／畢業科系',required:true,half:true,noMark:true,attrs:'maxlength="100"'},{name:'grade',label:'目前身分',type:'select',options:CONFIG.grades,required:true,noMark:true,hint:'現役學生：大學生、研究生（在學中），卡片上顯示「大學生」；社會人士：已畢業或在職。'},
+ {type:'section',no:'3',kind:'tpub',label:'教學範圍（必填）',hint:'家長看得到'},
+ {name:'levels',label:'可教授的學生階段',type:'checks',options:CONFIG.levels,required:true,noMark:true},
+ {name:'subjects',label:'可教授科目（依階段分類）',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true,noMark:true},
+ {name:'districts',label:`可教學行政區（${CITY.name}，可複選）`,type:'checks',options:DISTRICTS,required:true,noMark:true},
+ {name:'rate',label:'希望鐘點費（元／小時）',type:'number',attrs:'min="200" max="3000" step="50"',nmin:200,nmax:3000,required:true,noMark:true},
+ {type:'section',no:'4',kind:'tpub',label:'介紹自己（必填）',hint:'家長看得到'},
+ {name:'exp',label:'教學經驗',type:'textarea',required:true,noMark:true,max:1000},{name:'intro',label:'自我介紹',type:'textarea',required:true,noMark:true,min:20,max:2000},
  {name:'philosophy',label:'教學理念',type:'textarea',max:2000},
- {type:'section',no:'＋',label:'補充完整履歷（選填）',hint:'填了高中母校和成績與檢定，履歷會顯示「完整履歷」標章，在找老師裡排得更前面。之後也可以隨時回來補。'},
- {name:'high_school',label:'高中母校',attrs:'maxlength="100" placeholder="例如：建國中學、北一女中 數理資優班"'},
- {name:'scores',label:'成績與檢定',type:'textarea',max:1000,placeholder:'一行一項，例如：\n學測數學 15 級\n會考 5A++\n多益 900'},
- {name:'awards',label:'獎項',type:'textarea',max:1000,placeholder:'一行一項，例如：全國科展物理科第二名'},
- {name:'features',label:'教學特色',type:'textarea',max:1000,placeholder:'一行一項，例如：\n每週整理錯題本\n依學生程度調整題目量'},
- {name:'slots',label:'可上課時段',type:'checks',options:['平日白天','平日晚上','週六','週日']},
- {name:'trial',label:'試教',type:'select',options:['免費試教','比照正式薪資','可討論','不提供']}];
+ {type:'section',no:'5',kind:'tfull',label:'補充完整履歷（選填）',hint:'填了高中母校和成績與檢定，會顯示「完整履歷」標章'},
+ {name:'high_school',label:'高中母校',noMark:true,attrs:'maxlength="100" placeholder="例如：建國中學、北一女中 數理資優班"'},
+ {name:'scores',label:'成績與檢定',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：\n學測數學 15 級\n會考 5A++\n多益 900'},
+ {name:'awards',label:'獎項',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：全國科展物理科第二名'},
+ {name:'features',label:'教學特色',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：\n每週整理錯題本\n依學生程度調整題目量'},
+ {name:'slots',label:'可上課時段',type:'checks',noMark:true,options:['平日白天','平日晚上','週六','週日']},
+ {name:'trial',label:'試教',type:'select',noMark:true,options:['免費試教','比照正式薪資','可討論','不提供']}];
 const MODES=['到府面對面','外地點面對面（如圖書館、咖啡廳）','皆可'];
 const CONSENT_VERSION='v2-2026-12';   // 同意文字改版就要換版本號（資料庫會記錄家長同意的是哪一版）
 const CONSENT_TEXT='我了解並同意：①「本次學生需求」（年級、科目、地區、上課方式、預算、頻率與公開說明）會公開給所有通過審核的老師；②「家長聯絡資料」（姓名、手機、Email、LINE ID 與私人說明）不會公開，只有我選定的老師同意後，才會提供給該位老師，其他老師看不到。我可以隨時關閉或刪除這筆需求。';
@@ -685,6 +689,11 @@ function setupForm(form,allFields,submit,label,done,opts){
   $$('.fsec[data-kind]',form).forEach(h=>{const box=document.createElement('div');box.className='fbox '+h.dataset.kind;h.before(box);
     let n=h;while(n&&(n===h||(n.matches('[data-f]')))){const nx=n.nextElementSibling;box.appendChild(n);n=nx;if(n&&n.classList.contains('fsec'))break;}});
   if(opts.values)fillForm(form,fields,opts.values);
+  $$('.fbox.tfull',form).forEach(box=>{   // 第 5 區「補充完整履歷」預設收合；已有內容時展開
+    const h=$('.fsec',box),filled=$$('[data-f] input:not([type=checkbox]),[data-f] textarea,[data-f] select',box).some(el=>el.value)||$$('[data-f] input[type=checkbox]:checked',box).length;
+    const t=document.createElement('span');t.className='fsectoggle';h.querySelector('h3').appendChild(t);
+    const set=open=>{box.classList.toggle('closed',!open);t.textContent=open?'收合 ▴':'展開 ▾';};
+    set(!!filled);h.style.cursor='pointer';h.onclick=()=>set(box.classList.contains('closed'));});
   linkLevels(form);
   if(opts.disabled)$$('input,select,textarea,button',form).forEach(el=>{el.disabled=true;});
   form.addEventListener('submit',async e=>{
@@ -2153,7 +2162,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 11:23';
+const APP_VERSION='2026-12-21 11:42';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

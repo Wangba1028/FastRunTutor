@@ -598,3 +598,18 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .fulltip{background:#FFF7ED;border:1px solid #FED7AA;font-size:.92rem}.fulltip b{display:block;margin-bottom:2px}
 .fbar{height:8px;background:#E2E8F0;border-radius:4px;overflow:hidden;margin:8px 0 2px}.fbar i{display:block;height:100%;background:#F97316}
 .fulltip small{color:#9A3412}
+/* 老師履歷表單：五區分區、行距較緊、第 5 區可收合 */
+.fbox.tpv{background:#F1F5F9;border:1px solid #CBD5E1}
+.fbox.tpub{background:#F8FAFF;border:1px solid #DBE5F7}
+.fbox.tfull{background:#FFFBF5;border:1px dashed #F59E0B}
+.fbox.tpv,.fbox.tpub,.fbox.tfull{row-gap:6px;padding:10px 14px 10px;margin-bottom:10px}
+.fbox.tpv .fsechint,.fbox.tpub .fsechint,.fbox.tfull .fsechint{color:#475569!important;font-weight:400!important;font-size:.78rem!important;background:#E2E8F0;border-radius:999px;padding:1px 8px;margin-left:6px}
+.fbox.tpub .fsechint{background:#DCE7FD;color:#1D4ED8!important}
+.fbox.tfull .fsechint{background:#FEF3C7;color:#92400E!important}
+.fbox.tfull .fsecno{background:#F97316}
+.fbox.tfull.closed>[data-f]{display:none}
+.fsectoggle{margin-left:auto;font-size:.82rem;font-weight:500;color:#1D4ED8}
+.fbox.tfull .fsec h3{width:100%}
+#tutorForm,#dashForm{gap:8px}
+#tutorForm .fbox label>span:first-child,#dashForm .fbox label>span:first-child{margin-bottom:2px}
+@media(max-width:600px){.fbox.tfull .fsechint{display:block;margin:4px 0 0}}
