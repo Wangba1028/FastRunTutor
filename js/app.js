@@ -53,6 +53,7 @@ const friendlyError=e=>/fetch|network|failed|load/i.test((e&&e.message)||'')
 const REVIEW_FIELDS=['name','university','dept','grade','exp','intro','philosophy','high_school','scores','awards','features'];
 const REVIEW_LABEL={name:'姓名',university:'學校',dept:'科系',grade:'身分',exp:'家教經驗',intro:'自我介紹',philosophy:'教學理念',high_school:'高中母校',scores:'成績與檢定',awards:'獎項',features:'教學特色'};
 // 完整履歷：有填高中母校＋成績與檢定；完整度＝選填六項填了幾項
+const uniKey=x=>String(x||'').replace(/臺/g,'台').replace(/^(國立|市立|私立|臺北市立|台北市立)/,'').replace(/\s/g,'');   // 學校自填：篩選時去掉「國立」等字、臺台視為相同
 const isFull=t=>!!(t&&t.high_school&&t.scores);
 const fullPct=t=>Math.round(100*[t.high_school,t.scores,t.awards,t.features,arr(t.slots).length,t.trial].filter(Boolean).length/6);
 const linesHTML=x=>`<ul class="tlines">${String(x||'').split(/\n+/).map(l=>l.replace(/^[\s・\-•]+/,'').trim()).filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
@@ -107,7 +108,7 @@ const normalizeOwn=r=>Object.assign(normalizeTeacher(r),{status:r.status||'pendi
 // 只送出有變更的欄位；審核狀態等管理欄位永遠不由前端送出
 function diffTeacher(t,d){
   const ch={};
-  [...REVIEW_FIELDS,'gender'].forEach(k=>{if((d[k]||'')!==(t[k]||''))ch[k]=d[k]||'';});
+  REVIEW_FIELDS.filter(k=>k!=='dept').forEach(k=>{if((d[k]||'')!==(t[k]||''))ch[k]=d[k]||'';});
   ['levels','subjects','districts','slots'].forEach(k=>{if(!sameSet(d[k],t[k]))ch[k]=arr(d[k]);});
   if((d.trial||'')!==(t.trial||''))ch.trial=d.trial||'';
   if(Number(d.rate)!==Number(t.rate))ch.rate=Number(d.rate);
@@ -191,7 +192,7 @@ const Store={
     const {data:t,error}=await DB.from('teachers').select('*').eq('user_id',Auth.user.id).maybeSingle();
     if(error)throw error;
     if(!t)return {teacher:null,private:null};
-    const {data:p,error:pe}=await DB.from('teacher_private').select('email,phone').eq('teacher_id',t.id).maybeSingle();
+    const {data:p,error:pe}=await DB.from('teacher_private').select('email,phone,line').eq('teacher_id',t.id).maybeSingle();
     if(pe)throw pe;
     const {data:ed}=await DB.from('teacher_profile_edits').select('*').eq('teacher_id',t.id).maybeSingle();   // 已通過老師送審中或被退回的修改
     return {teacher:normalizeOwn(t),private:p,edit:ed||null};
@@ -199,12 +200,12 @@ const Store={
   // 新註冊：不送 status，資料庫一律設為 pending
   async createTeacher(d){
     if(!DB||!Auth.user)throw new Error('請先登入');
-    const row={user_id:Auth.user.id,name:d.name,gender:d.gender,university:d.university,dept:d.dept,grade:d.grade,exp:d.exp,intro:d.intro,
-      philosophy:d.philosophy||'',levels:d.levels,subjects:d.subjects,city:CITY.name,districts:d.districts,rate:d.rate,
+    const row={user_id:Auth.user.id,name:d.name,university:d.university,dept:'',grade:d.grade,exp:d.exp,intro:d.intro,
+      philosophy:d.philosophy||'',levels:d.levels,subjects:d.subjects,city:CITY.name,districts:d.districts,rate:Number(d.rate),
       high_school:d.high_school||'',scores:d.scores||'',awards:d.awards||'',features:d.features||'',slots:arr(d.slots),trial:d.trial||''};
     const {data,error}=await DB.from('teachers').insert(row).select('id,status').single();
     if(error)throw error;
-    const p=await DB.from('teacher_private').upsert({teacher_id:data.id,email:d.email,phone:d.phone},{onConflict:'teacher_id'});
+    const p=await DB.from('teacher_private').upsert({teacher_id:data.id,email:d.email,phone:d.phone,line:d.line||''},{onConflict:'teacher_id'});
     if(p.error){const e=new Error('私人資料儲存失敗');e.partial=true;throw e;}
     return data;
   },
@@ -234,7 +235,7 @@ const Store={
     return saved;
   },
   async savePrivate(teacherId,d){
-    const {error}=await DB.from('teacher_private').upsert({teacher_id:teacherId,email:d.email,phone:d.phone},{onConflict:'teacher_id'});
+    const {error}=await DB.from('teacher_private').upsert({teacher_id:teacherId,email:d.email,phone:d.phone,line:d.line||''},{onConflict:'teacher_id'});
     if(error)throw error;
   },
   // 發布家教需求：只能透過資料庫函式（伺服器端驗證：必須登入、必須同意、有數量與頻率限制）
@@ -588,15 +589,15 @@ const TUTOR_FIELDS=[   // 老師履歷：1～4 區為快速履歷（必填寫在
  {type:'section',no:'1',kind:'tpv',label:'聯絡資料（必填）',hint:'不公開'},
  {name:'email',label:'聯絡 Email',type:'email',required:true,half:true,noMark:true,hint:PRIVATE_HINT,attrs:'maxlength="100" autocomplete="email"'},
  {name:'phone',label:'聯絡電話',type:'tel',required:true,half:true,noMark:true,hint:PRIVATE_HINT,attrs:'maxlength="20" autocomplete="tel"'},
+ {name:'line',label:'LINE ID',half:true,hint:PRIVATE_HINT,attrs:'maxlength="50" autocomplete="off"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -'},
  {type:'section',no:'2',kind:'tpub',label:'基本資料（必填）',hint:'家長看得到'},
- {name:'name',label:'姓名',required:true,half:true,noMark:true,attrs:'maxlength="50" autocomplete="name"'},{name:'gender',label:'性別',type:'select',options:['男','女','其他／不透露'],required:true,half:true,noMark:true},
- {name:'university',label:'就讀／畢業大學',type:'select',options:CONFIG.universities,required:true,half:true,noMark:true},
- {name:'dept',label:'就讀／畢業科系',required:true,half:true,noMark:true,attrs:'maxlength="100"'},{name:'grade',label:'目前身分',type:'select',options:CONFIG.grades,required:true,noMark:true,hint:'現役學生：大學生、研究生（在學中），卡片上顯示「大學生」；社會人士：已畢業或在職。'},
+ {name:'name',label:'姓名',required:true,noMark:true,attrs:'maxlength="50" autocomplete="name"'},
+ {name:'university',label:'就讀／畢業學校與科系',required:true,noMark:true,attrs:'maxlength="100" placeholder="例如：台灣大學 電機系"'},{name:'grade',label:'目前身分',type:'select',options:CONFIG.grades,required:true,noMark:true,hint:'現役學生：大學生、研究生（在學中），卡片上顯示「大學生」；社會人士：已畢業或在職。'},
  {type:'section',no:'3',kind:'tpub',label:'教學範圍（必填）',hint:'家長看得到'},
  {name:'levels',label:'可教授的學生階段',type:'checks',options:CONFIG.levels,required:true,noMark:true},
  {name:'subjects',label:'可教授科目（依階段分類）',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true,noMark:true},
  {name:'districts',label:`可教學行政區（${CITY.name}，可複選）`,type:'checks',options:DISTRICTS,required:true,noMark:true},
- {name:'rate',label:'希望鐘點費（元／小時）',type:'number',attrs:'min="200" max="3000" step="50"',nmin:200,nmax:3000,required:true,noMark:true},
+ {name:'rate',label:'希望鐘點費（元／小時）',required:true,noMark:true,attrs:'maxlength="4" inputmode="numeric" placeholder="例如：600"',pattern:'^[1-9][0-9]{2,3}$',patternMsg:'請輸入三位數或四位數的數字，例如 600 或 1200'},
  {type:'section',no:'4',kind:'tpub',label:'介紹自己（必填）',hint:'家長看得到'},
  {name:'exp',label:'教學經驗',type:'textarea',required:true,noMark:true,max:1000},{name:'intro',label:'自我介紹',type:'textarea',required:true,noMark:true,min:20,max:2000},
  {name:'philosophy',label:'教學理念',type:'textarea',max:2000},
@@ -1280,9 +1281,10 @@ function admTeacherRow(t){
   if(edp)acts.unshift(['eapprove','通過修改','cta'],['ereject','退回修改','ghost']);
   return `<details class="unlrow admrow" data-tid="${Number(t.id)}"><summary><span class="unlmain"><strong>${esc(t.name||'（未填姓名）')}</strong>｜${esc(t.university||'')}${t.dept?' '+esc(t.dept):''}</span>
       <span class="unlsub"><span class="badge ${esc(t.status)}">${esc(st)}</span>${edp?' <span class="badge pending">履歷修改待審</span>':ed?' <span class="badge info">修改已退回</span>':''} 建立於 ${esc(dateText(t.created_at))}｜接單 ${Number(t.apply_count)}｜解鎖 ${Number(t.unlock_count)}${t.searchable===false?'｜不公開':''}</span></summary>
-    <div class="admhead">${avatarTag(t)}<div class="admmeta">${[t.grade,t.gender,Number(t.rate)?Number(t.rate)+' 元／小時':''].filter(Boolean).map(esc).join('｜')||'—'}</div></div>
+    <div class="admhead">${avatarTag(t)}<div class="admmeta">${[t.grade,Number(t.rate)?Number(t.rate)+' 元／小時':''].filter(Boolean).map(esc).join('｜')||'—'}</div></div>
     <div class="contactbox" style="margin-top:6px">
       ${t.phone?`<div class="ctrow"><span>電話</span><a href="${esc('tel:'+String(t.phone).replace(/[^\d+]/g,''))}">${esc(t.phone)}</a></div>`:''}
+      ${t.line?`<div class="ctrow"><span>LINE</span><span>${esc(t.line)}</span></div>`:''}
       ${t.email?`<div class="ctrow"><span>Email</span><a href="mailto:${esc(t.email)}">${esc(t.email)}</a></div>`:''}
       ${!t.phone&&!t.email?'<p class="note" style="margin:0">沒有私人聯絡資料。</p>':''}</div>
     <p class="note" style="margin:8px 0 0"><strong>科目：</strong>${esc(subj)}</p>
@@ -1615,17 +1617,17 @@ async function renderDashboard(seq){
     catch(err){cb.checked=!on;cb.disabled=false;$('#searchMsg').innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;}
   };
   setupForm($('#dashForm'),TUTOR_FIELDS,async d=>{
-    const ch=diffTeacher(t,d),pc=!p||d.email!==p.email||d.phone!==p.phone;
+    const ch=diffTeacher(t,d),pc=!p||d.email!==p.email||d.phone!==p.phone||(d.line||'')!==(p.line||'');
     const base=ed?Object.assign({},t,Object.fromEntries(REVIEW_FIELDS.map(k=>[k,ed[k]]))):t;   // 有修改申請時，以修改內容當作目前表單的起點
     if(!Object.keys(diffTeacher(base,d)).length&&!pc&&!(ed&&ed.status==='rejected'))return {saved:true,message:'沒有任何變更。'};
     if(t.status==='approved'&&REVIEW_FIELDS.some(k=>k in ch)&&!await askConfirm('您修改了需要審核的履歷內容。送審期間，家長仍會看到上次通過的內容，您也不會被下架。確定要送出審核嗎？'))return {cancelled:true};
     let status=t.status;
     if(Object.keys(ch).length)status=(await Store.updateMyTeacher(t.id,ch)).status;
-    if(pc)await Store.savePrivate(t.id,{email:d.email,phone:d.phone});
+    if(pc)await Store.savePrivate(t.id,{email:d.email,phone:d.phone,line:d.line||''});
     flash=t.status==='approved'&&REVIEW_FIELDS.some(k=>k in ch)?'已儲存。修改的內容已送出審核，通過前家長仍會看到原本的內容。':(status==='pending'&&t.status!=='pending')?'已儲存。修改的履歷內容已送出重新審核，審核通過前不會出現在搜尋結果。':'已儲存。';
     return {saved:true,message:flash,after:()=>renderDashboard(++navSeq)};
   },'儲存修改','',{demo:false,disabled:t.status==='suspended',values:{
-    name:t.name,gender:t.gender,email:(p&&p.email)||Auth.user.email||'',phone:(p&&p.phone)||'',university:t.university,dept:t.dept,grade:t.grade,
+    name:t.name,email:(p&&p.email)||Auth.user.email||'',phone:(p&&p.phone)||'',line:(p&&p.line)||'',university:[t.university,t.dept].filter(Boolean).join(' '),grade:t.grade,
     levels:t.levels,subjects:t.subjects,districts:t.districts,rate:t.rate,exp:t.exp,intro:t.intro,philosophy:t.philosophy,
     high_school:t.high_school,scores:t.scores,awards:t.awards,features:t.features,slots:t.slots,trial:t.trial,
     ...(ed?Object.fromEntries(REVIEW_FIELDS.map(k=>[k,ed[k]||''])):{})}});
@@ -1983,7 +1985,7 @@ async function renderTeacher(id){
   v.innerHTML=`<a href="#search">← 回到搜尋結果</a>
   <div class="detail"><div class="card"><div class="top" style="display:flex;gap:16px;align-items:center">${avatarTag(t,'av lg')}
   <div><h1 style="margin:0">${esc(t.name)}</h1><p class="star" style="margin:0">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則公開評價）`:'尚無評價'}</p>${subScoresHTML(t)}</div></div>
-  <h2 style="margin-top:20px">基本資料</h2><div class="bars"><b>性別</b><span>${esc(t.gender)}</span><b>就讀／畢業大學</b><span>${esc(t.university)}</span><b>科系</b><span>${esc(t.dept)}</span><b>身分</b><span>${esc(idLabel(t.grade))}</span><b>教學經驗</b><span>${esc(t.exp)}</span><b>教學科目</b><span>${t.subjects.map(esc).join('、')}</span><b>教學對象</b><span>${t.levels.join('、')}</span><b>可授課行政區</b><span>${t.districts.map(esc).join('、')}</span><b>鐘點費</b><span>${t.rate} 元／小時</span></div>
+  <h2 style="margin-top:20px">基本資料</h2><div class="bars"><b>學校與科系</b><span>${esc([t.university,t.dept].filter(Boolean).join(' '))}</span><b>身分</b><span>${esc(idLabel(t.grade))}</span><b>教學經驗</b><span>${esc(t.exp)}</span><b>教學科目</b><span>${t.subjects.map(esc).join('、')}</span><b>教學對象</b><span>${t.levels.join('、')}</span><b>可授課行政區</b><span>${t.districts.map(esc).join('、')}</span><b>鐘點費</b><span>${t.rate} 元／小時</span></div>
   ${t.high_school||t.scores||t.awards||t.features||t.slots.length||t.trial?`<h2 style="margin-top:20px">學經歷與成績${isFull(t)?' <span class="badge info">完整履歷</span>':''}</h2>
     ${t.high_school?`<div class="tsec"><b>高中母校</b><p>${esc(t.high_school)}</p></div>`:''}
     ${t.scores?`<div class="tsec"><b>成績與檢定</b>${linesHTML(t.scores)}</div>`:''}
@@ -2018,7 +2020,7 @@ async function runSearch(){
   let list=all.filter(t=>
     (!g('level')||t.levels.includes(g('level')))&&(!g('subject')||t.subjects.includes(g('subject')))&&
     (!g('core')||t.subjects.some(x=>coreMatch(g('core'),subjLabel(x))&&(!g('level')||x.startsWith(g('level')))))&&
-    (!g('district')||t.districts.includes(g('district')))&&(!g('university')||t.university===g('university'))&&
+    (!g('district')||t.districts.includes(g('district')))&&(!g('university')||uniKey(t.university+t.dept).includes(uniKey(g('university'))))&&
     (!g('grade')||t.grade===g('grade'))&&
     (!g('min')||t.rate>=+g('min'))&&(!g('max')||t.rate<=+g('max')));
   const s=g('sort'),dim=SCORE_DIMS.some(d=>d[0]===s)?s:'';
@@ -2162,7 +2164,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 11:42';
+const APP_VERSION='2026-12-21 11:45';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
