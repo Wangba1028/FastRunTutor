@@ -429,8 +429,6 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 /* 子分頁「媒合成功」綠色 */
 .subtabs button[data-atab="match"]{border-color:#86EFAC;color:#15803D}
 .subtabs button[data-atab="match"].active{background:#16A34A;border-color:#16A34A;color:#fff}
-nav.tabs a[href="#request/match"]{border-color:#86EFAC;color:#15803D}
-nav.tabs a[href="#request/match"].active{background:#16A34A;border-color:#16A34A;color:#fff}
 /* 我的接單子分頁變 5 個：手機再縮緊，一排放得下 */
 @media(max-width:600px){
  .subtabs{gap:4px}
