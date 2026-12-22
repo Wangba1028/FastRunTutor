@@ -1748,7 +1748,7 @@ function tFlowHTML(done,fee){
 }
 function flowHTML(done){
   const st=[['您發布需求','登入 Google，免費發布'],['老師表達意願','老師只看得到需求摘要'],['您選一位老師','到「我的發布」看履歷'],['老師聯絡您','老師同意後取得聯絡資料']];
-  return `<ol class="flow4" aria-label="家長使用流程">${st.map(([b,sm],k)=>`<li${k<done?' class="done"':''}><span class="fno">${k<done?'✓':'ABCD'[k]}</span><b>${b}</b><small>${sm}</small></li>`).join('')}</ol>`;
+  return `<ol class="flow4" aria-label="家長使用流程">${st.map(([b,sm],k)=>`<li><span class="fno">${'ABCD'[k]}</span><b>${b}</b><small>${sm}</small></li>`).join('')}</ol>`;
 }
 async function renderRequest(seq,arg){
   if(arg===undefined)arg=location.hash.replace(/^#/,'').split('?')[0].split('/')[1];   // 登入狀態更新時重畫：沿用網址上的分頁，不要跳回「我的發布」
@@ -2243,7 +2243,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-22 19:24';
+const APP_VERSION='2026-12-22 19:25';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
