@@ -783,3 +783,6 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 #myRequests .selbanner .bnbtns{flex-wrap:wrap}
 #myRequests .selbanner .bnbtns .btn.ghost{flex:1 0 auto;white-space:nowrap}   /* 最小＝一行字寬，不折行；太窄時整顆換到下一行 */
 #myRequests .selbanner .bnbtns .btn.cta{flex:4 1 12em}
+/* 「已談好，確認上課」改白底藍框（跟老師端按鈕同風格） */
+#myRequests .selbanner .bnbtns .btn.cta{background:#fff;color:var(--blue);border:1px solid var(--blue);box-shadow:none}
+#myRequests .selbanner .bnbtns .btn.cta:hover{background:var(--blue-l)}
