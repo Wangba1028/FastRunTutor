@@ -692,13 +692,12 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .door:focus-visible{outline-color:var(--ink);outline-offset:-6px}
 .door-find{background:var(--orange);padding:20px clamp(16px,4vw,56px) 20px max(16px,calc(50vw - 560px))}
 .door-teach{background:#fff;padding:20px max(16px,calc(50vw - 560px)) 20px clamp(16px,4vw,56px)}
-.door .m{display:none}
+.door i{font-style:normal;display:inline-block}
 @media(max-width:860px){
  .hero-in{grid-template-columns:1fr;padding-top:24px}.hero-txt{padding-bottom:0}
  .hero h1{font-size:clamp(46px,13.8vw,72px)}.hero-sub{margin-top:8px;font-size:17px}
  .ha-scene{width:calc(100% + 32px);max-width:520px;margin:0 -16px;-webkit-mask-image:none;mask-image:none}
  .door{min-height:144px;font-size:16px;padding:16px 14px 16px 18px}.door b{font-size:clamp(30px,9.7vw,48px)}
- .door .m{display:inline}.door .d{display:none}
 }
 @media(min-width:521px) and (max-width:860px){.ha-scene{margin:0 auto}}
 .ha-g1a,.ha-r2a{transform:rotate(-40deg)}.ha-g1b{transform:rotate(18deg)}.ha-g2a,.ha-r1a{transform:rotate(40deg)}.ha-g2b{transform:rotate(60deg)}.ha-r1b,.ha-r2b{transform:rotate(-85deg)}
