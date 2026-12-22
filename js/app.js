@@ -1840,7 +1840,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
   if(locked)list=list.filter(a=>Number(a.teacher_id)===Number(active.teacher_id));
   if(!list.length)return head;
   const open=r.status==='open'&&!locked;
-  return head+(r.status==='matched'||locked?'':`<p style="margin:8px 0 4px"><strong>已有 ${list.length}／${Number(r.max_teachers)||3} 位老師表達意願</strong><small class="applhint">只有您選擇且同意接案的老師能看到您的聯絡資料，取得後無法收回。</small></p>`)+`<ul class="applicants cards applcards">${list.map(a=>{
+  return head+(r.status==='matched'||locked?'':`<p style="margin:8px 0 4px"><span>已有 ${list.length}／${Number(r.max_teachers)||3} 位老師表達意願</span><small class="applhint">只有您選擇且同意接案的老師能看到您的聯絡資料，取得後無法收回。</small></p>`)+`<ul class="applicants cards applcards">${list.map(a=>{
     const tid=Number(a.teacher_id),isSel=!!active&&Number(active.teacher_id)===tid;
     let action='';
     if(open){
@@ -2235,7 +2235,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-22 14:23';
+const APP_VERSION='2026-12-22 19:16';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
