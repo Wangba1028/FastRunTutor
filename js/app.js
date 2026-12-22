@@ -1844,16 +1844,16 @@ function applicantsHTML(r,list,sels,failed,pend,m){
     const tid=Number(a.teacher_id),isSel=!!active&&Number(active.teacher_id)===tid;
     let action='';
     if(open){
-      if(!active)action=`<button class="btn cta sm" type="button" data-act="select" data-tid="${tid}" data-tname="${esc(a.name)}">選擇</button>`;
+      if(!active)action=`<button class="btn cta sm" type="button" data-act="select" data-tid="${tid}" data-tname="${esc(a.name)}">選擇這位老師 ›</button>`;
       else if(isSel)action='';   // 「取消選擇」移到上方狀態框（等待老師最終確認）右邊   // 老師已解鎖後，取消選擇也收不回資料，所以不顯示「取消」
-      else action=`<button class="btn ghost sm" type="button" data-act="change" data-tid="${tid}" data-tname="${esc(a.name)}" data-unl="${activeUnl?1:0}">改選</button>`;
+      else action=`<button class="btn ghost sm" type="button" data-act="change" data-tid="${tid}" data-tname="${esc(a.name)}" data-unl="${activeUnl?1:0}">改選這位老師</button>`;
     }
     // 全版照片卡片（跟「找老師」一樣）：右上評價、右中學校、左下姓名與狀態、右下按鈕
     const n=Number(a.review_count)||0;
     const tags=[a.source==='parent_invite'?'您邀請的':'',isSel?'已選擇':'',a.unlocked?'已取得聯絡資料':'',SHOW_PARENT_REVIEW_DUE&&a.unlocked&&pend.has(tid)?'待評價':''].filter(Boolean).join('・');
     // 卡片跟「找老師」一模一樣（點卡片開履歷）；狀態文字與按鈕放在卡片下方
     return `<li class="appitem${isSel?' picked':''}">${cardHTML({...a,id:tid},'')}
-      <div class="appbar"><span class="apptxt">${tags}</span><span class="appbtns">${action}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></span></div></li>`;}).join('')}</ul>`;
+      <div class="appbar"><span class="apptxt">${tags}</span><span class="appbtns">${action}<a class="btn ghost sm" href="#teacher/${tid}">看履歷</a></span></div></li>`;}).join('')}</ul>`;
 }
 let lastReqMsg=null;const reqOpen=new Set();let endFoldOpen=false;   // 記住哪幾筆需求是展開的
 async function loadMyRequests(seq){
@@ -2235,7 +2235,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-22 14:22';
+const APP_VERSION='2026-12-22 14:23';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

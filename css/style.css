@@ -765,3 +765,9 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 /* 家長狀態框：按鈕放在說明下面，加大、整行寬，一看就知道可以按 */
 #myRequests .selbanner.bnrow{display:block}
 #myRequests .selbanner.bnrow>.btn{display:flex;width:100%;justify-content:center;margin-top:10px;padding:10px 14px;font-size:.95rem;font-weight:600}
+/* 家長「我的發布」卡片下方按鈕：加大、整行寬 */
+.appbar{flex-wrap:wrap}
+.appbar .apptxt:empty{display:none}
+.appbar .appbtns{width:100%}
+.appbar .appbtns .btn{flex:1;justify-content:center;padding:10px 12px;font-size:.95rem}
+.appbar .appbtns .btn.cta{flex:2;font-weight:600}
