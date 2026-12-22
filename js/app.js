@@ -1840,7 +1840,15 @@ function applicantsHTML(r,list,sels,failed,pend,m){
   if(locked)list=list.filter(a=>Number(a.teacher_id)===Number(active.teacher_id));
   if(!list.length)return head;
   const open=r.status==='open'&&!locked;
-  return head+(r.status==='matched'||locked?'':`<p style="margin:8px 0 4px"><span style="color:var(--mute)">已有 ${list.length}／${Number(r.max_teachers)||3} 位老師表達意願</span><small class="applhint">只有您選擇且同意接案的老師能看到您的聯絡資料，取得後無法收回。</small></p>`)+`<ul class="applicants cards applcards">${list.map(a=>{
+  if(!(r.status==='matched'||locked)){   // 「已有 N／3 位老師表達意願…」放進狀態框（說明的下一行）；沒有狀態框時照舊放在卡片上方
+    const ln=`已有 ${list.length}／${Number(r.max_teachers)||3} 位老師表達意願。只有您選擇且同意接案的老師能看到您的聯絡資料，取得後無法收回。`;
+    const m2=head.match(/^<div class="selbanner[^"]*"[^>]*>[\s\S]*?<\/div>/);
+    if(m2){const b=m2[0],add=`<small class="bnsub">${ln}</small>`;
+      const nb=/bnrow/.test(b)?b.replace(/<\/span>/,add+'</span>'):b.replace(/<\/div>$/,add+'</div>');
+      head=nb+head.slice(b.length);}
+    else head+=`<p class="note selnote" style="margin:8px 0 4px">${ln}</p>`;
+  }
+  return head+`<ul class="applicants cards applcards">${list.map(a=>{
     const tid=Number(a.teacher_id),isSel=!!active&&Number(active.teacher_id)===tid;
     let action='';
     if(open){
@@ -2235,7 +2243,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-22 19:17';
+const APP_VERSION='2026-12-22 19:18';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
