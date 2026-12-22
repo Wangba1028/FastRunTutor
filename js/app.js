@@ -1858,7 +1858,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
     }
     // 全版照片卡片（跟「找老師」一樣）：右上評價、右中學校、左下姓名與狀態、右下按鈕
     const n=Number(a.review_count)||0;
-    const tags=[a.source==='parent_invite'?'您邀請的':'',isSel?'已選擇':'',a.unlocked?'已取得聯絡資料':'',SHOW_PARENT_REVIEW_DUE&&a.unlocked&&pend.has(tid)?'待評價':''].filter(Boolean).join('・');
+    const tags=[a.source==='parent_invite'?'您邀請的':'',SHOW_PARENT_REVIEW_DUE&&a.unlocked&&pend.has(tid)?'待評價':''].filter(Boolean).join('・');
     // 卡片跟「找老師」一模一樣（點卡片開履歷）；狀態文字與按鈕放在卡片下方
     return `<li class="appitem${isSel?' picked':''}">${cardHTML({...a,id:tid},'')}
       <div class="appbar"><span class="apptxt">${tags}</span><span class="appbtns">${action}<a class="btn ghost sm" href="#teacher/${tid}">看履歷</a></span></div></li>`;}).join('')}</ul>`;
@@ -2243,7 +2243,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-22 19:25';
+const APP_VERSION='2026-12-22 19:27';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
