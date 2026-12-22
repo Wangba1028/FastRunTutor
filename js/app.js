@@ -1904,7 +1904,7 @@ async function loadMyRequests(seq){
     const avs=r._st[3]>=9?'':(selApp?[selApp]:selA?[]:apps.slice(0,4)).map(a=>avatarTag(a,'miniav')).join('');   // 已選老師後只顯示被選的那位
     return `<details class="unlrow reqrow${cls==='or'&&r._st[3]<9?' act':''}" data-rid="${r.id}"${open?' open':''}>
       <summary><span class="unlmain">${caseNo(r)}<strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}</span><b class="feeinline">${Number(r.budget)} 元／時</b>
-        <span class="unlsub"><span class="reqst ${cls}">${SHOW_STEP_NO&&r._st[3]<9?r._st[3]+'．':''}${r._st[3]>=9?(txt==='已下架'?IC_EYE_OFF:IC_LOCK):''}${esc(txt)}</span>${avs?`<span class="miniavs">${avs}</span>`:''}${sub?`<span>${esc(sub)}</span>`:''}</span></summary>
+        <span class="unlsub"><span class="reqst ${cls}">${SHOW_STEP_NO&&r._st[3]<9?r._st[3]+'．':''}${r._st[3]>=9?(txt==='已下架'?IC_EYE_OFF:IC_LOCK):''}${esc(txt)}</span>${avs?`<span class="miniavs">${avs}</span>`:''}${sub?`<span style="color:var(--mute)">${esc(sub)}</span>`:''}</span></summary>
       <p class="note selnote" style="margin:6px 0 0">${esc(r.mode)}｜${esc(r.frequency)}｜期望開始：${esc(start)}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}｜<a href="#" class="viewmine" data-view="${r.id}">查看我填的內容</a></p>
       ${r._st[3]>=9?'':applicantsHTML(r,apps,selReq[r.id]||[],appsErr,pendSet,mByReq[r.id])}
       ${r.status==='matched'?'':r.status==='hidden'?'<p class="note">這筆需求已被管理者下架，如有疑問請聯絡平台。</p>':(()=>{const locked=apps.some(a=>a.unlocked);
@@ -2235,7 +2235,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-22 19:16';
+const APP_VERSION='2026-12-22 19:17';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
