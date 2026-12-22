@@ -725,3 +725,5 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 @keyframes ha-glad{0%,26%{opacity:0}26.01%,100%{opacity:1}}
 @keyframes ha-go{0%,38%{opacity:0}42%,76%{opacity:1}80%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce){.ha-scene *{animation:none!important}}
+/* 首頁推薦老師：電腦版一排三位（只顯示一排，避免第四位單獨掉到下一排）；手機版不變 */
+@media(min-width:861px){#featured{grid-template-columns:repeat(3,minmax(0,1fr))}#featured>.tcx:nth-child(n+4){display:none}#featured>.empty{grid-column:1/-1}}
