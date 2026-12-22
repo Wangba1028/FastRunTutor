@@ -2092,7 +2092,6 @@ async function runSearch(){
   box.innerHTML=list.length?list.map(t=>cardHTML(t,dim)).join(''):(all.length?emptyHTML:'<div class="card empty"><h3>目前還沒有老師</h3><p>老師審核通過後會顯示在這裡。</p></div>');
 }
 function initStatic(){
-  $('#quickDistrict').innerHTML=opts(DISTRICTS,'不限行政區');$('#quickSubject').innerHTML=subjOpts('','不限科目');
   $('#hotSubjects').innerHTML=['國小數學','國中數學','國中英文','國中理化','高中數學A','高中英文','高中物理'].map(s=>`<a href="#search?subject=${encodeURIComponent(s)}">${s}</a>`).join('');
   $('#uniList').innerHTML=CONFIG.universities.map(u=>`<span>${u}</span>`).join('');
   const f=$('#filterForm').elements;
@@ -2113,8 +2112,6 @@ function initStatic(){
   $('#filterForm').addEventListener('submit',e=>{e.preventDefault();runSearch();});
   $('#filterForm').addEventListener('change',runSearch);
   $('#clearBtn').onclick=()=>{$('#filterForm').reset();$('#filterForm').elements.level.value='';$('#filterForm').elements.core.value='';$('#filterForm').elements.grade.value='';runSearch();};  // 隱藏欄位的 value 會變成預設值，reset 無法還原，所以手動清空
-  $('#quickForm').addEventListener('submit',e=>{e.preventDefault();jumpToResults=true;   // 首頁快速搜尋：手機版篩選欄在結果上方，搜尋後直接捲到老師列表
-    location.hash=`#search?district=${encodeURIComponent($('#quickDistrict').value)}&subject=${encodeURIComponent($('#quickSubject').value)}`;});
   document.addEventListener('click',e=>{if(e.target.closest('[data-retry]')){Store._cache.p=null;route();}});
   $('#menuBtn').onclick=e=>{const o=$('#navLinks').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o);};
 }
@@ -2227,7 +2224,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-21 19:40';
+const APP_VERSION='2026-12-22 08:40';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
