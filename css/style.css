@@ -789,3 +789,4 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 /* 「選擇這位老師」也改白底藍框 */
 .appbar .appbtns .btn.cta{background:#fff;color:var(--blue);border:1px solid var(--blue);box-shadow:none}
 .appbar .appbtns .btn.cta:hover{background:var(--blue-l)}
+.unlrow:not(.admrow):not(.reqrow)[open]{background:#EEF4FF}   /* 老師展開卡片底色統一淡藍 */
