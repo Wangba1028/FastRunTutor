@@ -743,3 +743,9 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
  #featured .tcxprice strong{font-size:max(1.2rem,7.6cqi)}
  #featured .tcxprice small{font-size:max(.64rem,3.8cqi)}
 }
+/* 找老師：台北市方塊地圖選區 */
+.distmap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:8px;max-width:360px}
+.distmap[hidden]{display:none}
+.distmap button{border:1px solid #CBD5E1;background:#fff;color:#334155;border-radius:8px;padding:8px 2px;font-size:.85rem;cursor:pointer;font-family:inherit}
+.distmap button:hover{border-color:#1F5FD6}
+.distmap button[aria-pressed="true"]{background:#1F5FD6;border-color:#1F5FD6;color:#fff}

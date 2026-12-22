@@ -2072,7 +2072,8 @@ async function runSearch(){
     const hs=g('level')==='高中';if(hs&&f.elements.core.value==='數')f.elements.core.value='';if(!hs&&/^數[AB]$/.test(f.elements.core.value))f.elements.core.value='數';
     const cb=$('#coreBtns');if(cb.dataset.hs!==String(hs)){cb.dataset.hs=String(hs);cb.innerHTML=(hs?CORE_HS:CORE).map(([v,t])=>`<button type="button" class="segbtn" data-val="${v}" aria-pressed="false">${t}</button>`).join('');}
     $$('#coreBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('core'))));
-    $$('#distBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(!g('district'))));
+    $$('#distBtns .segbtn:not(.mapbtn)').forEach(b=>b.setAttribute('aria-pressed',String(!g('district'))));
+    $$('#distMap button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('district'))));
     $$('#filterForm select').forEach(el=>el.classList.toggle('on',el.selectedIndex>0));   // 已選擇的下拉選單變色
   }
   const box=$('#results'),cnt=$('#resultCount');
@@ -2104,8 +2105,17 @@ function initStatic(){
     f.core.value=f.core.value===b.dataset.val?'':b.dataset.val;f.subject.value='';f.core.dispatchEvent(new Event('change',{bubbles:true}));});  // 按鈕與下拉二選一
   f.subject.addEventListener('change',()=>{if(f.subject.value)f.core.value='';});
   f.subject.innerHTML=otherOpts('','其他科目');f.district.innerHTML=opts(DISTRICTS,'選擇行政區');
-  $('#distBtns').innerHTML='<button type="button" class="segbtn" aria-pressed="true">不限</button>';
-  $('#distBtns').addEventListener('click',e=>{if(!e.target.closest('.segbtn'))return;f.district.value='';f.district.dispatchEvent(new Event('change',{bubbles:true}));});
+  $('#distBtns').innerHTML='<button type="button" class="segbtn" aria-pressed="true">不限</button>'+(CONFIG.activeCity==='taipei'?'<button type="button" class="segbtn mapbtn" aria-expanded="false" aria-controls="distMap">地圖選區 ▾</button>':'');
+  $('#distBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;
+    if(b.classList.contains('mapbtn')){const m=$('#distMap'),o=m.hidden;m.hidden=!o;b.setAttribute('aria-expanded',String(o));b.textContent=o?'地圖選區 ▴':'地圖選區 ▾';return;}
+    f.district.value='';f.district.dispatchEvent(new Event('change',{bubbles:true}));});
+  if(CONFIG.activeCity==='taipei'){   // 台北市方塊地圖（5 欄）：點一區＝選那一區，再點一次＝回到不限；下拉選單保留
+    const MAP=[['北投區',1,1,2],['士林區',1,3,2],['大同區',2,1,1],['中山區',2,2,1],['松山區',2,3,1],['內湖區',2,4,2],['萬華區',3,1,1],['中正區',3,2,1],['大安區',3,3,1],['信義區',3,4,1],['南港區',3,5,1],['文山區',4,3,2]];
+    const m=document.createElement('div');m.id='distMap';m.className='distmap';m.hidden=true;m.setAttribute('role','group');m.setAttribute('aria-label','台北市行政區地圖');
+    m.innerHTML=MAP.map(([d,r,c,w])=>`<button type="button" data-val="${d}" aria-pressed="false" style="grid-row:${r};grid-column:${c}/span ${w}">${d.replace(/區$/,'')}</button>`).join('');
+    f.district.after(m);
+    m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f.district.value=f.district.value===b.dataset.val?'':b.dataset.val;f.district.dispatchEvent(new Event('change',{bubbles:true}));});
+  }
   f.university.innerHTML=opts(CONFIG.universities,'不限');$('#gradeBtns').innerHTML=['不限'].concat(CONFIG.grades).map(v=>`<button type="button" class="segbtn" data-val="${v==='不限'?'':esc(v)}" aria-pressed="false">${esc(v==='不限'?v:idLabel(v))}</button>`).join('');
   $('#gradeBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;
     f.grade.value=(b.dataset.val&&f.grade.value===b.dataset.val)?'':b.dataset.val;f.grade.dispatchEvent(new Event('change',{bubbles:true}));});
@@ -2224,7 +2234,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-22 09:10';
+const APP_VERSION='2026-12-22 13:10';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
