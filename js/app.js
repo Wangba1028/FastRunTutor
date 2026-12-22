@@ -1830,6 +1830,11 @@ function applicantsHTML(r,list,sels,failed,pend,m){
     head=`<div class="selbanner st-todo" role="status">請選擇老師</div><p class="note selnote" style="margin:4px 0 0">請從下方表達意願的老師中，選一位洽談。</p>`;
   else if(r.status==='open')
     head=`<div class="selbanner st-todo" role="status">請選擇老師</div><p class="note selnote" style="margin:4px 0 0">目前還沒有老師表達意願；老師表達意願後會顯示在下方，您可以查看履歷再選擇。</p>`;
+  // 狀態框下方的灰色說明，搬進狀態框裡（標題下面一行）
+  head=head.replace(/^(<div class="selbanner[^"]*"[^>]*>)([\s\S]*?)(<\/div>)((?:<p class="note selnote"[^>]*>[\s\S]*?<\/p>)+)/,(all,o,inner,c,ps)=>{
+    const sub=[...ps.matchAll(/<p class="note selnote"[^>]*>([\s\S]*?)<\/p>/g)].map(x=>x[1]).filter(Boolean).map(x=>`<small class="bnsub">${x}</small>`).join('');
+    if(!sub)return o+inner+c;
+    return o+(/bnrow/.test(o)?inner.replace('</span>',sub+'</span>'):inner+sub)+c;});
   if(r.status==='matched')list=list.filter(a=>m&&Number(a.teacher_id)===Number(m.teacher_id));   // 媒合成功只顯示媒合的老師
   const locked=r.status!=='matched'&&activeUnl&&!(m&&m.teacher_rejected_at);   // 第 3 步起（老師已同意）：只顯示被選的老師，不能再改選；老師回報「未媒合」時才重新開放
   if(locked)list=list.filter(a=>Number(a.teacher_id)===Number(active.teacher_id));
@@ -2230,7 +2235,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-22 14:15';
+const APP_VERSION='2026-12-22 14:18';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
