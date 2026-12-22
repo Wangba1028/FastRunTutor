@@ -771,3 +771,6 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .appbar .appbtns{width:100%}
 .appbar .appbtns .btn{flex:1;justify-content:center;padding:10px 12px;font-size:.95rem}
 .appbar .appbtns .btn.cta{flex:2;font-weight:600}
+/* 家長「我的發布」表頭：科目地區、老師人數、老師名字不粗體（橘色狀態標籤維持） */
+#myRequests .reqrow>summary{font-weight:400}
+#myRequests .reqrow>summary .reqst.or{font-weight:700}
