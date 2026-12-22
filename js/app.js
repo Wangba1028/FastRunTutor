@@ -739,9 +739,9 @@ const cardHTML=(t,dim)=>{
   // 全版照片卡片：照片鋪滿；右上評價、右中學校、右下價格、左下姓名與教學範圍；整張卡片可點
   const lv=['國小','國中','高中'].filter(x=>t.subjects.some(s=>String(s).startsWith(x)));
   const dist=t.districts.length>=12?'全台北':t.districts.length>1?t.districts[0]+` 等 ${t.districts.length} 區`:t.districts.join('、');
-  const n=t.reviews.length;
-  const da=dim&&n?dimAvg(t,dim):0;   // 依細項排序時，順便顯示該細項平均
-  const rating=n?`<b>★ ${avg(t).toFixed(1)}</b><small>${n} 則評價</small>${da?`<small class="tcxdim">${esc(SCORE_DIMS.find(d=>d[0]===dim)[2])} ${da.toFixed(1)}</small>`:''}`:'<small>尚無評價</small>';
+  const n=t.reviews?t.reviews.length:(Number(t.review_count)||0);   // 家長「我的發布」的老師資料沒有評價明細，用 rating／review_count
+  const da=dim&&n&&t.reviews?dimAvg(t,dim):0;   // 依細項排序時，順便顯示該細項平均
+  const rating=n?`<b>★ ${(t.reviews?avg(t):Number(t.rating)||0).toFixed(1)}</b><small>${n} 則評價</small>${da?`<small class="tcxdim">${esc(SCORE_DIMS.find(d=>d[0]===dim)[2])} ${da.toFixed(1)}</small>`:''}`:'<small>尚無評價</small>';
   return `<a class="card tcx" href="#teacher/${t.id}" style="--h:${(Number(t.id)*47)%360}" aria-label="查看 ${esc(t.name)} 的介紹">
     ${avatarTag(t,'tcxphoto')}<span class="tcxshade" aria-hidden="true"></span>
     ${cardHL(t).length?`<span class="tcxhl">${cardHL(t).map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
@@ -1845,14 +1845,10 @@ function applicantsHTML(r,list,sels,failed,pend,m){
     }
     // 全版照片卡片（跟「找老師」一樣）：右上評價、右中學校、左下姓名與狀態、右下按鈕
     const n=Number(a.review_count)||0;
-    const tags=[a.source==='parent_invite'?'<span class="apptag inv">您邀請的</span>':'',isSel?'<span class="apptag sel">已選擇</span>':'',a.unlocked?'<span class="apptag ok">已取得聯絡資料</span>':'',SHOW_PARENT_REVIEW_DUE&&a.unlocked&&pend.has(tid)?'<span class="apptag pend">待評價</span>':''].join('');
-    return `<li class="card tcx appcard${isSel?' picked':''}" style="--h:${(tid*47)%360}">${avatarTag(a,'tcxphoto')}<span class="tcxshade" aria-hidden="true"></span>
-      <span class="tcxchip tcxrate">${n?`<b>★ ${Number(a.rating).toFixed(1)}</b><small>${n} 則評價</small>`:'<small>尚無評價</small>'}</span>
-      ${cardHL(a).length?`<span class="tcxhl">${cardHL(a).map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
-      ${a.trial==='免費試教'?'<span class="tcxtrial">免費試教</span>':''}
-      ${arr(a.slots).length?`<span class="tcxslots">${slotParts(a.slots).map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
-      <span class="tcxname">${tags?`<span class="apptags">${tags}</span>`:''}${idTag(a.grade)}<span class="tcxnbox"><a class="appname" href="#teacher/${tid}">${esc(a.name)} ›</a><small>${esc([a.university,a.dept].filter(Boolean).join(' '))}</small></span></span>
-      <span class="appact">${action}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></span></li>`;}).join('')}</ul>`;
+    const tags=[a.source==='parent_invite'?'您邀請的':'',isSel?'已選擇':'',a.unlocked?'已取得聯絡資料':'',SHOW_PARENT_REVIEW_DUE&&a.unlocked&&pend.has(tid)?'待評價':''].filter(Boolean).join('・');
+    // 卡片跟「找老師」一模一樣（點卡片開履歷）；狀態文字與按鈕放在卡片下方
+    return `<li class="appitem${isSel?' picked':''}">${cardHTML({...a,id:tid},'')}
+      <div class="appbar"><span class="apptxt">${tags}</span><span class="appbtns">${action}<a class="btn ghost sm" href="#teacher/${tid}">履歷</a></span></div></li>`;}).join('')}</ul>`;
 }
 let lastReqMsg=null;const reqOpen=new Set();let endFoldOpen=false;   // 記住哪幾筆需求是展開的
 async function loadMyRequests(seq){
@@ -2234,7 +2230,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-22 13:59';
+const APP_VERSION='2026-12-22 14:04';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

@@ -749,3 +749,10 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .distmap button{border:1px solid #CBD5E1;background:#fff;color:#334155;border-radius:8px;padding:8px 2px;font-size:.85rem;cursor:pointer;font-family:inherit}
 .distmap button:hover{border-color:#1F5FD6}
 .distmap button[aria-pressed="true"]{background:#1F5FD6;border-color:#1F5FD6;color:#fff}
+/* 家長「我的發布」：老師卡片跟找老師一致，狀態與按鈕放在卡片下方 */
+.applicants.applcards .appitem{margin:0;display:flex;flex-direction:column}
+.appitem>.card.tcx{margin:0}
+.appitem.picked>.card.tcx{box-shadow:0 0 0 4px #16A34A}
+.appbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;min-height:34px}
+.appbar .apptxt{font-size:.85rem;color:var(--muted,#64748B)}
+.appbar .appbtns{display:flex;gap:6px;flex-shrink:0}
