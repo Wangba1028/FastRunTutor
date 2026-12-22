@@ -774,3 +774,4 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 /* 家長「我的發布」表頭：科目地區、老師人數、老師名字不粗體（橘色狀態標籤維持） */
 #myRequests .reqrow>summary{font-weight:400}
 #myRequests .reqrow>summary .reqst.or{font-weight:700}
+.todorow .todotop{cursor:pointer}

@@ -1981,6 +1981,9 @@ const SCORE_KEYS=['教學態度','教學能力','準時程度','溝通能力'];
 const TSR_KEYS=['學習態度','配合程度','準時程度','溝通情況'];
 let goReview=false;  // 從「待評價」連到老師頁時，自動捲到評價表單
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-goreview]'))goReview=true;});
+// 老師「我的接單」「找學生」：點卡片上半部（按鈕、連結以外）也能展開／收合，不用只點「點開處理」
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.todorow .todotop');if(!t||e.target.closest('button,a,input,select,label,summary,details'))return;
+  const d=t.closest('.todorow').querySelector('details');if(d)d.open=!d.open;});
 async function renderReviewBox(t){
   const here=()=>{const b=$('#reviewBox');return b&&b.dataset.tid===String(t.id)?b:null;};
   if(!here())return;
@@ -2243,7 +2246,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-22 19:35';
+const APP_VERSION='2026-12-22 19:36';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
