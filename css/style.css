@@ -762,3 +762,6 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .todorow details[open]>summary.todomore::before{content:'';flex:1;border-top:1px solid var(--mute)}   /* 分隔線跟「收合」同一行，不多佔一行 */
 .selbanner.st-info,.selbanner.st-wait{background:#fff}   /* 藍色提示框改白底 */
 .selbanner .bnsub{display:block;font-size:.8rem;color:var(--mute);font-weight:400;margin-top:4px}   /* 狀態框裡的說明行 */
+/* 家長狀態框：按鈕放在說明下面，加大、整行寬，一看就知道可以按 */
+#myRequests .selbanner.bnrow{display:block}
+#myRequests .selbanner.bnrow>.btn{display:flex;width:100%;justify-content:center;margin-top:10px;padding:10px 14px;font-size:.95rem;font-weight:600}
