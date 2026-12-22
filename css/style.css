@@ -786,3 +786,6 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 /* 「已談好，確認上課」改白底藍框（跟老師端按鈕同風格） */
 #myRequests .selbanner .bnbtns .btn.cta{background:#fff;color:var(--blue);border:1px solid var(--blue);box-shadow:none}
 #myRequests .selbanner .bnbtns .btn.cta:hover{background:var(--blue-l)}
+/* 「選擇這位老師」也改白底藍框 */
+.appbar .appbtns .btn.cta{background:#fff;color:var(--blue);border:1px solid var(--blue);box-shadow:none}
+.appbar .appbtns .btn.cta:hover{background:var(--blue-l)}
