@@ -758,4 +758,5 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .appbar .appbtns{display:flex;gap:6px;flex-shrink:0}
 /* 所有卡片展開後：表頭下方加一條淡灰線，分出「原本看得到」與「展開後才看得到」 */
 .unlrow[open]>summary{border-bottom:1px solid var(--mute);margin-bottom:8px}
-.todorow details[open]>summary.todomore{border-bottom:1px solid var(--mute);padding-bottom:6px;margin-bottom:8px}
+.todorow details[open]>summary.todomore{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.todorow details[open]>summary.todomore::before{content:'';flex:1;border-top:1px solid var(--mute)}   /* 分隔線跟「收合」同一行，不多佔一行 */
