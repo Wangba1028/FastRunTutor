@@ -756,3 +756,6 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .appbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;min-height:34px}
 .appbar .apptxt{font-size:.85rem;color:var(--muted,#64748B)}
 .appbar .appbtns{display:flex;gap:6px;flex-shrink:0}
+/* 所有卡片展開後：表頭下方加一條淡灰線，分出「原本看得到」與「展開後才看得到」 */
+.unlrow[open]>summary{border-bottom:1px solid #E5E7EB;margin-bottom:8px}
+.todorow details[open]>summary.todomore{border-bottom:1px solid #E5E7EB;padding-bottom:6px;margin-bottom:8px}
