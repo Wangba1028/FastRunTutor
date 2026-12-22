@@ -1816,7 +1816,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
       :`<div class="selbanner st-todo bnrow" role="status"><span>恭喜找到老師了！上課感覺如何？</span>${m?`<button class="btn cta sm" type="button" data-act="prate" data-tname="${esc(tn)}">${IC_STAR}給幾顆星 ›</button>`:''}</div><p class="note selnote" style="margin:4px 0 0">花 30 秒評價，幫下一位家長找到好老師。</p>`;
   }
   else if(active&&activeUnl&&m&&m.parent_confirmed_at&&!m.matched_at)
-    head=`<div class="selbanner st-wait bnrow" role="status"><span>等待老師確認完成媒合</span></div><p class="note selnote" style="margin:4px 0 0">${esc(active.teacher_name)}確認後就完成媒合。</p>`;
+    head=`<div class="selbanner st-wait bnrow" role="status"><span>等待老師確認完成媒合</span></div><p class="note selnote" style="margin:4px 0 0">${esc(active.teacher_name)}確認後就完成媒合，這筆需求會移到上方「媒合成功」頁籤。</p>`;
   else if(active)head=activeUnl
     ?`<div class="selbanner st-todo bnrow" role="status"><span>${esc(active.teacher_name)} 老師已同意</span>${r.status==='open'?`<button class="btn cta sm" type="button" data-act="pconfirm" data-tname="${esc(active.teacher_name)}">已談好，確認上課 ›</button>`:''}</div><p class="note selnote" style="margin:4px 0 0">${m&&m.teacher_rejected_at?'老師表示尚未媒合，如有疑問請直接聯絡老師。':'談好要上課，請按下面按鈕確認；還沒談好可以先不用按。'}</p>`
     :`<div class="selbanner st-info bnrow" role="status"><span>等待老師最終確認：${esc(active.teacher_name)}</span>${r.status==='open'?'<button class="btn ghost sm" type="button" data-act="cancelsel" data-unl="0">取消選擇，重選老師</button>':''}</div><p class="note selnote" style="margin:4px 0 0">老師同意後，才會取得您的聯絡資料並主動聯絡您。</p>`;
@@ -2243,7 +2243,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-22 19:22';
+const APP_VERSION='2026-12-22 19:23';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
