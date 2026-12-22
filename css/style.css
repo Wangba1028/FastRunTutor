@@ -760,3 +760,4 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .unlrow[open]>summary{border-bottom:1px solid var(--mute);margin-bottom:8px}
 .todorow details[open]>summary.todomore{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .todorow details[open]>summary.todomore::before{content:'';flex:1;border-top:1px solid var(--mute)}   /* 分隔線跟「收合」同一行，不多佔一行 */
+.selbanner.st-info,.selbanner.st-wait{background:#fff}   /* 藍色提示框改白底 */
