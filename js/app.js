@@ -1641,7 +1641,7 @@ async function renderDashboard(seq){
   let myApps=null;
   if(t.status==='approved'){try{myApps=await Store.listMyApplications();selN=myApps.filter(a=>a.selection_state==='selected'&&!a.unlocked_at).length;}catch(e){}}
   if(seq!==navSeq)return;
-  const tabsHTML=`<nav class="tabs" aria-label="老師管理選單">${[['applications','我的接單','#dashboard/applications'],['match','媒合成功','#dashboard/match'],['requests','找學生','#dashboard/requests'],['profile','我的履歷','#dashboard/profile']].map(x=>`<a href="${x[2]}" class="${tab===x[0]?'active':''}"${x[0]==='profile'?' data-sep="1"':''}${tab===x[0]?' aria-current="page"':''}>${x[1]}${x[0]==='applications'&&selN?`<span class="count" aria-label="${selN} 筆案件被家長選擇">${selN}</span>`:''}${x[0]==='match'?'<span class="count" id="tMatchN" aria-label="待評價家長" hidden></span>':''}${x[0]==='requests'?'<span class="count soft" id="boardTabCount" hidden></span>':''}</a>`).join('')}</nav>`;
+  const tabsHTML=`<nav class="tabs" aria-label="老師管理選單">${[['applications','我的接單','#dashboard/applications'],['match','媒合成功','#dashboard/match'],['requests','找學生','#dashboard/requests'],['profile','我的履歷','#dashboard/profile']].map(x=>`<a href="${x[2]}" class="${tab===x[0]?'active':''}"${x[0]==='requests'?' data-sep="1"':''}${tab===x[0]?' aria-current="page"':''}>${x[1]}${x[0]==='applications'&&selN?`<span class="count" aria-label="${selN} 筆案件被家長選擇">${selN}</span>`:''}${x[0]==='match'?'<span class="count" id="tMatchN" aria-label="待評價家長" hidden></span>':''}${x[0]==='requests'?'<span class="count soft" id="boardTabCount" hidden></span>':''}</a>`).join('')}</nav>`;
   if(t.status==='approved')Store.listOpenRequests().then(l=>{boardCache=l;if(seq===navSeq)setBoardCount(l.filter(r=>!r.applied).length);}).catch(()=>{});   // 「找學生」分頁上的數字＝目前可接的需求數
   // 「找學生」是上方獨立按鈕；我的接單的步驟：等家長 → 解鎖資料 → 聯絡家長 → 成功 ｜ 已結束
   if(tab==='requests'){v.innerHTML=tabsHTML+'<h2>找學生</h2><div id="tabBody"></div>';renderBoard(t,seq);return;}   // 每次進入都重新讀取
@@ -2251,7 +2251,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-23 09:20';
+const APP_VERSION='2026-12-23 09:23';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
