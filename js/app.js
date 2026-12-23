@@ -165,7 +165,7 @@ function friendlyWriteError(e){
   if(/ERR_NOT_FOUND/.test(m))return '找不到這筆需求或相關紀錄，請重新整理頁面。';
   if(/ERR_LIMIT\b/.test(m))return '本週接單次數已用完，下週一會重新計算。';
   if(/ERR_HIDDEN_BY_ADMIN/.test(m))return '這筆需求已被管理者下架，無法變更狀態。';
-  if(/ERR_LIMIT_OPEN/.test(m))return '您目前已有 10 筆開放中的需求，請先關閉一筆再發布。';
+  if(/ERR_LIMIT_OPEN/.test(m)){const n=(m.match(/ERR_LIMIT_OPEN:(\d+)/)||[])[1];return `您目前已有 ${n||'上限數量'} 筆開放中的需求，請先關閉一筆再發布。`;}   // 上限由資料庫 open_request_limit() 決定
   if(code==='23505')return '這個帳號已經建立過老師履歷。';
   if(code==='42501'||/row-level security|permission denied/i.test(m))return '沒有權限執行這個操作，請重新登入後再試。';
   if(code==='PGRST116')return '找不到可修改的資料，請重新整理頁面。';
@@ -2280,7 +2280,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-23 11:58';
+const APP_VERSION='2026-12-23 12:00';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
