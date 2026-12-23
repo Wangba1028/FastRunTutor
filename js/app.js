@@ -631,7 +631,7 @@ const TUTOR_FIELDS=[   // 老師履歷：1～4 區為快速履歷（必填寫在
 TUTOR_FIELDS.forEach(f=>{if(f.name&&f.type!=='checks')f.errInBox=true;});   // 老師履歷：沒填的提示一律放進格子裡
 const MODES=['到府面對面','外地點面對面（如圖書館、咖啡廳）','皆可'];
 const CONSENT_VERSION='v2-2026-12';   // 同意文字改版就要換版本號（資料庫會記錄家長同意的是哪一版）
-const CONSENT_TEXT='我了解並同意：①「本次學生需求」（年級、科目、地區、上課方式、預算、頻率與公開說明）會公開給所有通過審核的老師；②「家長聯絡資料」（姓名、手機、Email、LINE ID 與私人說明）不會公開，只有我選定的老師同意後，才會提供給該位老師。';
+const CONSENT_TEXT='我了解並同意：①「本次學生需求」（年級、科目、地區、上課方式、預算、頻率與公開說明）會公開給所有通過審核的老師；②「家長聯絡資料」（姓名、手機、Email、LINE ID 與私人說明）只有我選定的老師同意後，才會提供給該位老師。';
 const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
 // 欄位在每次顯示頁面時產生，日期範圍才會是「今天起 180 天」
 const reqFields=()=>{
@@ -650,7 +650,7 @@ const reqFields=()=>{
  {name:'public_note',label:'公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡方式',
    tips:['⚠ 不要寫電話、Email、LINE 或孩子全名（會被擋下）'],
    placeholder:'・孩子目前的程度或成績，想加強哪個部分\n・希望的上課時段，例如平日晚上 7 點後、週六上午\n・對老師的期待，例如有耐心、有會考經驗、擅長引導\n・孩子的個性，例如比較害羞、需要多鼓勵'},
- {type:'section',no:'2',kind:'pv',label:'家長聯絡資料',tag:'不公開',hintIcon:'lock',hint:'不會公開，只有您同意的老師解鎖後才看得到'},
+ {type:'section',no:'2',kind:'pv',label:'家長聯絡資料',tag:'不公開',hintIcon:'lock',hint:'只有您同意的老師解鎖後才看得到'},
  {name:'parent',label:'家長姓名',required:true,half:true,check:v=>Validate.parentName(v),attrs:'maxlength="50" autocomplete="name"'},
  {name:'phone',label:'手機號碼',type:'tel',required:true,half:true,check:v=>Validate.parentPhone(v),attrs:'maxlength="20" autocomplete="tel" inputmode="tel" placeholder="09xx-xxx-xxx"'},
  {name:'email',label:'電子郵件',type:'email',required:true,half:true,check:v=>Validate.parentEmail(v),attrs:'maxlength="100" autocomplete="email"'},
@@ -892,7 +892,7 @@ async function renderBoard(t,seq,opt={}){
   else{box.innerHTML=loadingHTML;list=await fetchList();if(Array.isArray(list))boardCache=list;}
   if(seq!==navSeq||!$('#tabBody'))return;
   if(list instanceof Error||!Array.isArray(list)){$('#tabBody').innerHTML=errorHTML(list);return;}
-  $('#tabBody').innerHTML=`<p class="note">這裡是家長公開的課程需求。您看不到家長的電話、Email 或 LINE；被家長選擇後，才能在「我的接單」解鎖取得聯絡資料。</p>
+  $('#tabBody').innerHTML=`<p class="note">這裡是家長公開的課程需求。被家長選擇後，才能在「我的接單」解鎖取得家長的聯絡資料。</p>
     <p class="note" id="quotaLine" role="status" style="margin:8px 0 8px"></p>
     <form class="card form boardfilter" id="boardFilter" aria-label="篩選需求" novalidate>
       <label>學生年級<select name="level">${opts(CONFIG.levels,'不限')}</select></label><label>科目<select name="subject">${subjOpts('','不限')}</select></label><label>上課地區<select name="district">${opts(DISTRICTS,'不限')}</select></label></form>
@@ -1774,7 +1774,7 @@ async function renderRequest(seq,arg){
   reqFlash='';
   setupForm($('#requestForm'),reqFields(),async d=>{
     const rid=await Store.submitRequest(d);
-    let msg='需求已發布！您的聯絡資料不會公開，只有您選擇的老師可以解鎖。';
+    let msg='需求已發布！只有您選擇的老師可以解鎖您的聯絡資料。';
     if(pendingInvite&&rid){const pi=pendingInvite;pendingInvite=null;
       try{await Store.inviteTeacher(Number(rid),pi.tid);msg=`需求已發布，並已邀請「${pi.name}」。老師登入後會看到邀請，同意後就能和您聯絡。`;}
       catch(e){msg='需求已發布，但邀請老師失敗：'+friendlyWriteError(e);}}
@@ -1961,7 +1961,7 @@ async function loadMyRequests(seq){
     if(['select','change','cancelsel'].includes(b.dataset.act)){
       const act=b.dataset.act,tid=Number(b.dataset.tid||0),tname=b.dataset.tname||'';
       const text={
-        select:`確定選擇「${tname}」嗎？\n\n• 選擇老師代表希望與該老師進一步洽談，尚未正式成立家教合作。\n• 被選擇的老師同意後，可以取得您留下的姓名、電話、Email 與 LINE ID（家長完全免費）。\n• 沒有被選擇的老師看不到您的聯絡資料。\n• 老師同意前，您可以取消或改選；老師一旦同意，已取得的資料無法收回。`,
+        select:`確定選擇「${tname}」嗎？\n\n• 選擇老師代表希望與該老師進一步洽談，尚未正式成立家教合作。\n• 被選擇的老師同意後，可以取得您留下的姓名、電話、Email 與 LINE ID（家長完全免費）。\n• 老師同意前，您可以取消或改選；老師一旦同意，已取得的資料無法收回。`,
         change:`確定要改選「${tname}」嗎？\n\n目前選擇的老師會被取消，並看到「家長已選擇其他老師」。${b.dataset.unl==='1'?'\n\n※ 目前選擇的老師已經取得您的聯絡資料，改選也無法收回。':''}\n新選擇的老師同意後，可以取得您的聯絡資料。`,
         cancelsel:b.dataset.unl==='1'?'確定要取消目前選擇的老師嗎？\n\n※ 這位老師已經取得您的聯絡資料，取消選擇也無法收回。':'確定要取消目前選擇的老師嗎？\n\n• 該老師會看到「家長已取消選擇」，在您重新選擇前無法取得您的聯絡資料\n• 之後您仍可以重新選擇這位老師，或改選其他老師'}[act];
       if(!await askConfirm(text))return;
