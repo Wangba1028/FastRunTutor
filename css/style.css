@@ -796,3 +796,22 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 /* 未回報聯絡結果：電腦一行；手機在地區後換行 */
 .fbduelist .mbr{display:none}
 @media(max-width:600px){.fbduelist .mbr{display:inline}.fbduelist .dbr{display:none}}
+/* 找老師：地圖當主角（D）＋其他條件一行一項（B） */
+.srhide{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);opacity:0;pointer-events:none}
+#filterForm .distfs legend{font-size:1.15rem;font-weight:700;color:#14459E;padding:0}
+#filterForm .distfs .mapsub{margin:0 0 10px;font-size:.85rem;color:var(--mute);font-weight:400}
+#filterForm .distmap{max-width:none;gap:6px;margin-top:0}
+#filterForm .distmap button{background:#E6F1FB;border:0;color:#0C447C;border-radius:10px;padding:9px 2px 6px;font-size:.95rem;line-height:1.2;display:flex;flex-direction:column;align-items:center}
+#filterForm .distmap button .dc{font-size:.72rem;color:#185FA5;margin-top:2px}
+#filterForm .distmap button.all{background:#F1F5F9;color:#334155}
+#filterForm .distmap button.z:not([aria-pressed="true"]){background:#F8FAFC;color:#94A3B8}#filterForm .distmap button.z .dc{color:#94A3B8}
+#filterForm .distmap button:hover{outline:2px solid #85B7EB}
+#filterForm .distmap button[aria-pressed="true"]{background:#1F5FD6;color:#fff}#filterForm .distmap button[aria-pressed="true"] .dc{color:#DBEAFE}
+#filterForm .frow{position:relative;padding-left:3.4em;min-height:30px}
+#filterForm fieldset.frow>legend{position:absolute;left:0;top:4px;font-size:.88rem;font-weight:400;color:var(--mute);padding:0}
+#filterForm label.frow{display:flex;align-items:center;padding-left:0;gap:0;font-weight:400}
+#filterForm label.frow .flab{width:3.4em;flex-shrink:0;font-size:.88rem;color:var(--mute)}
+#filterForm label.frow select{flex:1;margin:0}
+#filterForm .frow .segbtns{flex-wrap:wrap;gap:4px}
+#filterForm .frow .segbtn{flex:0 0 auto;padding:3px 12px;font-size:.85rem;font-weight:400}
+#filterForm .frow>select{margin-top:6px;padding:4px 8px;font-size:.88rem}

@@ -12,7 +12,7 @@
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=202612230924">
+<link rel="stylesheet" href="css/style.css?v=202612230934">
 </head>
 <body>
 <a class="skip" href="#main">跳到主要內容</a>
@@ -65,15 +65,15 @@
 <section data-page="search" hidden><div class="wrap sect">
   <h1>家長管理</h1><div id="parentTabs"></div><h2>找老師</h2><p class="note">依學生年級、科目、上課區域與老師身分篩選，找到適合的老師。點老師卡片可以查看完整介紹與家長評價；想請這位老師上課，在老師頁面按「聯絡老師」就會送出邀請（家長完全免費）。老師的電話與 Email 不會公開。</p>
   <div class="layout"><form class="card filters" id="filterForm" aria-label="篩選條件">
-    <fieldset><legend>需求區域（家長所在區）</legend><div class="segbtns" id="distBtns" role="group" aria-label="需求區域"></div><select name="district" aria-label="行政區"></select></fieldset>
-    <fieldset><legend>學生年級</legend><input type="hidden" name="level" value=""><div class="segbtns" id="levelBtns" role="group" aria-label="學生年級"></div></fieldset>
-    <fieldset><legend>教學科目</legend><input type="hidden" name="core" value=""><div class="segbtns" id="coreBtns" role="group" aria-label="常用科目"></div><select name="subject" aria-label="其他科目"></select></fieldset>
-    <fieldset><legend>老師身分</legend><input type="hidden" name="grade" value=""><div class="segbtns" id="gradeBtns" role="group" aria-label="老師身分"></div></fieldset>
+    <fieldset class="distfs"><legend>您家在哪一區？</legend><p class="mapsub">點一區，馬上看到能到府的老師</p><div class="segbtns" id="distBtns" role="group" aria-label="需求區域"></div><select name="district" aria-label="行政區"></select></fieldset>
+    <fieldset class="frow"><legend>年級</legend><input type="hidden" name="level" value=""><div class="segbtns" id="levelBtns" role="group" aria-label="學生年級"></div></fieldset>
+    <fieldset class="frow"><legend>科目</legend><input type="hidden" name="core" value=""><div class="segbtns" id="coreBtns" role="group" aria-label="常用科目"></div><select name="subject" aria-label="其他科目"></select></fieldset>
+    <fieldset class="frow"><legend>身分</legend><input type="hidden" name="grade" value=""><div class="segbtns" id="gradeBtns" role="group" aria-label="老師身分"></div></fieldset>
     <details class="morefilters" id="moreFilters"><summary>更多篩選</summary><div class="morebody">
     <label>老師就讀／畢業大學<select name="university"></select></label>
     <fieldset><legend>每小時鐘點費（元）</legend><div class="two"><input name="min" type="number" min="0" step="50" placeholder="最低" aria-label="最低鐘點費"><input name="max" type="number" min="0" step="50" placeholder="最高" aria-label="最高鐘點費"></div></fieldset>
     </div></details>
-    <label>排序<select name="sort"><option value="rating">綜合評價（推薦）</option><option value="ability">教學能力優先</option><option value="attitude">教學態度優先</option><option value="comm">溝通優先</option><option value="punctual">準時優先</option><option value="rateAsc">鐘點費由低到高</option><option value="rateDesc">鐘點費由高到低</option></select></label>
+    <label class="frow"><span class="flab">排序</span><select name="sort"><option value="rating">綜合評價（推薦）</option><option value="ability">教學能力優先</option><option value="attitude">教學態度優先</option><option value="comm">溝通優先</option><option value="punctual">準時優先</option><option value="rateAsc">鐘點費由低到高</option><option value="rateDesc">鐘點費由高到低</option></select></label>
     <button class="btn cta" type="submit">搜尋</button><button class="btn ghost" type="button" id="clearBtn">清除篩選條件</button>
   </form>
   <div><p id="resultCount" role="status" aria-live="polite"></p><div class="cards" id="results"></div></div></div>
@@ -135,5 +135,5 @@
 <script src="data/regions.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="js/supabase-config.js"></script>
-<script src="js/app.js?v=202612230924"></script>
+<script src="js/app.js?v=202612230934"></script>
 </body></html>

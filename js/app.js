@@ -2098,12 +2098,13 @@ async function runSearch(){
   let all;
   try{all=await Store.listTeachers();}
   catch(e){cnt.textContent='';box.innerHTML=errorHTML(e);return;}
-  let list=all.filter(t=>
+  const base=all.filter(t=>   // 區域以外的條件
     (!g('level')||t.levels.includes(g('level')))&&(!g('subject')||t.subjects.includes(g('subject')))&&
-    (!g('core')||t.subjects.some(x=>coreMatch(g('core'),subjLabel(x))&&(!g('level')||x.startsWith(g('level')))))&&
-    (!g('district')||t.districts.includes(g('district')))&&(!g('university')||uniKey(t.university+t.dept).includes(uniKey(g('university'))))&&
+    (!g('core')||t.subjects.some(x=>coreMatch(g('core'),subjLabel(x))&&(!g('level')||x.startsWith(g('level')))))&&(!g('university')||uniKey(t.university+t.dept).includes(uniKey(g('university'))))&&
     (!g('grade')||t.grade===g('grade'))&&
     (!g('min')||t.rate>=+g('min'))&&(!g('max')||t.rate<=+g('max')));
+  $$('#distMap button').forEach(b=>{const n=b.dataset.val?base.filter(t=>t.districts.includes(b.dataset.val)).length:base.length;const c=$('.dc',b);if(c)c.textContent=`${n} 位`;b.classList.toggle('z',!n);});   // 地圖每區顯示符合其他條件的老師人數
+  let list=base.filter(t=>!g('district')||t.districts.includes(g('district')));
   const s=g('sort'),dim=SCORE_DIMS.some(d=>d[0]===s)?s:'';
   if(s==='rateAsc'||s==='rateDesc')list.sort((a,b)=>s==='rateAsc'?a.rate-b.rate:b.rate-a.rate);else sortByRating(list,dim);
   cnt.textContent=`共找到 ${list.length} 位老師（${CITY.name}）`;
@@ -2122,16 +2123,16 @@ function initStatic(){
     f.core.value=f.core.value===b.dataset.val?'':b.dataset.val;f.subject.value='';f.core.dispatchEvent(new Event('change',{bubbles:true}));});  // 按鈕與下拉二選一
   f.subject.addEventListener('change',()=>{if(f.subject.value)f.core.value='';});
   f.subject.innerHTML=otherOpts('','其他科目');f.district.innerHTML=opts(DISTRICTS,'選擇行政區');
-  $('#distBtns').innerHTML='<button type="button" class="segbtn" aria-pressed="true">不限</button>'+(CONFIG.activeCity==='taipei'?'<button type="button" class="segbtn mapbtn" aria-expanded="true" aria-controls="distMap">地圖選區 ▴</button>':'');
-  $('#distBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;
-    if(b.classList.contains('mapbtn')){const m=$('#distMap'),o=m.hidden;m.hidden=!o;b.setAttribute('aria-expanded',String(o));b.textContent=o?'地圖選區 ▴':'地圖選區 ▾';return;}
-    f.district.value='';f.district.dispatchEvent(new Event('change',{bubbles:true}));});
-  if(CONFIG.activeCity==='taipei'){   // 台北市方塊地圖（5 欄）：點一區＝選那一區，再點一次＝回到不限；下拉選單保留
-    const MAP=[['北投區',1,1,2],['士林區',1,3,2],['大同區',2,1,1],['中山區',2,2,1],['松山區',2,3,1],['內湖區',2,4,2],['萬華區',3,1,1],['中正區',3,2,1],['大安區',3,3,1],['信義區',3,4,1],['南港區',3,5,1],['文山區',4,3,2]];
-    const m=document.createElement('div');m.id='distMap';m.className='distmap';m.hidden=false;m.setAttribute('role','group');m.setAttribute('aria-label','台北市行政區地圖');
-    m.innerHTML=MAP.map(([d,r,c,w])=>`<button type="button" data-val="${d}" aria-pressed="false" style="grid-row:${r};grid-column:${c}/span ${w}">${d.replace(/區$/,'')}</button>`).join('');
+  if(CONFIG.activeCity==='taipei'){   // 台北市方塊地圖（5 欄）：第一格「全部」＝不限；點一區＝選那一區，再點一次＝回到全部。下拉選單隱藏，只用來存值
+    f.district.classList.add('srhide');f.district.tabIndex=-1;f.district.setAttribute('aria-hidden','true');
+    const MAP=[['',1,1,1],['北投區',1,2,2],['士林區',1,4,2],['大同區',2,1,1],['中山區',2,2,1],['松山區',2,3,1],['內湖區',2,4,2],['萬華區',3,1,1],['中正區',3,2,1],['大安區',3,3,1],['信義區',3,4,1],['南港區',3,5,1],['文山區',4,3,2]];
+    const m=document.createElement('div');m.id='distMap';m.className='distmap';m.setAttribute('role','group');m.setAttribute('aria-label','台北市行政區地圖');
+    m.innerHTML=MAP.map(([d,r,c,w])=>`<button type="button" data-val="${d}" aria-pressed="false" class="${d?'':'all'}" style="grid-row:${r};grid-column:${c}/span ${w}"><span class="dn">${d?d.replace(/區$/,''):'全部'}</span><small class="dc"></small></button>`).join('');
     f.district.after(m);
-    m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f.district.value=f.district.value===b.dataset.val?'':b.dataset.val;f.district.dispatchEvent(new Event('change',{bubbles:true}));});
+    m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f.district.value=b.dataset.val&&f.district.value!==b.dataset.val?b.dataset.val:'';f.district.dispatchEvent(new Event('change',{bubbles:true}));});
+  }else{
+    $('#distBtns').innerHTML='<button type="button" class="segbtn" aria-pressed="true">不限</button>';
+    $('#distBtns').addEventListener('click',e=>{if(!e.target.closest('.segbtn'))return;f.district.value='';f.district.dispatchEvent(new Event('change',{bubbles:true}));});
   }
   f.university.innerHTML=opts(CONFIG.universities,'不限');$('#gradeBtns').innerHTML=['不限'].concat(CONFIG.grades).map(v=>`<button type="button" class="segbtn" data-val="${v==='不限'?'':esc(v)}" aria-pressed="false">${esc(v==='不限'?v:idLabel(v))}</button>`).join('');
   $('#gradeBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;
@@ -2251,7 +2252,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-23 09:24';
+const APP_VERSION='2026-12-23 09:34';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
