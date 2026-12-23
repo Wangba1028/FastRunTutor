@@ -18,6 +18,8 @@ const subjOpts=(level,first)=>(first!==undefined?`<option value="">${first}</opt
 // 找老師「教學科目」：國／英／數用按鈕（對應各階段的國語・國文／英文／數學・數學A・B），其餘科目放下拉選單
 const CORE=[['國','國文'],['英','英文'],['數','數學']],CORE_HS=[['國','國文'],['英','英文'],['數A','數學A'],['數B','數學B']];  // 選了高中：數學拆成 A／B
 const subjCore=n=>n==='數學A'?'數A':n==='數學B'?'數B':coreOf(n);
+const TPE_MAP=[['',1,1,1],['北投區',1,2,2],['士林區',1,4,2],['大同區',2,1,1],['中山區',2,2,1],['松山區',2,3,1],['內湖區',2,4,2],['萬華區',3,1,1],['中正區',3,2,1],['大安區',3,3,1],['信義區',3,4,1],['南港區',3,5,1],['文山區',4,3,2]];   // 台北市方塊地圖（5 欄）：第一格「全部」＝不限
+const distMapHTML=id=>`<div id="${id}" class="distmap" role="group" aria-label="台北市行政區地圖">${TPE_MAP.map(([d,r,c,w])=>`<button type="button" data-val="${d}" aria-pressed="false" class="${d?'':'all'}" style="grid-row:${r};grid-column:${c}/span ${w}"><span class="dn">${d?d.replace(/區$/,''):'全部'}</span><small class="dc"></small></button>`).join('')}</div>`;
 const coreMatch=(core,n)=>core==='數A'||core==='數B'?n.startsWith('數學'+core.slice(1)):coreOf(n)===core;
 const coreOf=n=>/^(國語|國文)/.test(n)?'國':/^英文/.test(n)?'英':/^數學/.test(n)?'數':'';
 const nameOf=v=>subjLabel(v);
@@ -894,12 +896,36 @@ async function renderBoard(t,seq,opt={}){
   if(list instanceof Error||!Array.isArray(list)){$('#tabBody').innerHTML=errorHTML(list);return;}
   $('#tabBody').innerHTML=`<p class="note">這裡是家長公開的課程需求。被家長選擇後，才能在「我的接單」解鎖取得家長的聯絡資料。</p>
     <p class="note" id="quotaLine" role="status" style="margin:8px 0 8px"></p>
-    <form class="card form boardfilter" id="boardFilter" aria-label="篩選需求" novalidate>
-      <label>學生年級<select name="level">${opts(CONFIG.levels,'不限')}</select></label><label>科目<select name="subject">${subjOpts('','不限')}</select></label><label>上課地區<select name="district">${opts(DISTRICTS,'不限')}</select></label></form>
+    <form class="card mapfilter boardfilter" id="boardFilter" aria-label="篩選需求" novalidate>
+      <fieldset class="distfs"><legend>想教哪一區？</legend><p class="mapsub">點一區，看那一區家長的需求</p><select name="district" class="${CONFIG.activeCity==='taipei'?'srhide':''}" aria-label="上課地區">${opts(DISTRICTS,'不限')}</select>${CONFIG.activeCity==='taipei'?distMapHTML('boardMap'):''}</fieldset>
+      <fieldset class="frow"><legend>年級</legend><input type="hidden" name="level" value=""><div class="segbtns" id="bLevelBtns">${['不限'].concat(CONFIG.levels).map(v=>`<button type="button" class="segbtn" data-val="${v==='不限'?'':esc(v)}" aria-pressed="false">${esc(v)}</button>`).join('')}</div></fieldset>
+      <fieldset class="frow"><legend>科目</legend><input type="hidden" name="core" value=""><div class="segbtns" id="bCoreBtns"></div><select name="subject" aria-label="其他科目">${otherOpts('','其他科目')}</select></fieldset>
+      <label class="rememberchk"><input type="checkbox" name="remember"> 記住這次的選擇（下次進來自動套用）</label></form>
     <div id="boardNotice" role="alert"></div><p id="boardCount" role="status" aria-live="polite" style="margin:12px 0 4px"></p><div id="boardList"></div>`;
+  const BKEY='frt_board_filter';
+  {const f=$('#boardFilter');let sv=null;try{sv=JSON.parse(localStorage.getItem(BKEY)||'null');}catch(e){}
+    if(sv){f.elements.level.value=sv.level||'';f.elements.core.value=sv.core||'';syncOther(f.elements.level.value,f.elements.subject,'其他科目');f.elements.subject.value=sv.subject||'';f.elements.district.value=sv.district||'';f.elements.remember.checked=true;}
+    const fire=()=>f.dispatchEvent(new Event('change',{bubbles:true}));
+    $('#bLevelBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;f.elements.level.value=(b.dataset.val&&f.elements.level.value===b.dataset.val)?'':b.dataset.val;fire();});
+    $('#bCoreBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;f.elements.core.value=f.elements.core.value===b.dataset.val?'':b.dataset.val;f.elements.subject.value='';fire();});
+    f.elements.subject.addEventListener('change',()=>{if(f.elements.subject.value)f.elements.core.value='';});
+    const bm=$('#boardMap');if(bm)bm.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f.elements.district.value=b.dataset.val&&f.elements.district.value!==b.dataset.val?b.dataset.val:'';fire();});
+  }
   const draw=()=>{
     const f=$('#boardFilter'),g=n=>f.elements[n].value;
-    const all=list.filter(r=>(!g('level')||r.level===g('level'))&&(!g('subject')||r.subject===g('subject'))&&(!g('district')||r.district===g('district')));
+    { // 按鈕狀態同步；高中時「數學」換成「數學A／數學B」；記住選擇
+      const hs=g('level')==='高中';if(hs&&g('core')==='數')f.elements.core.value='';if(!hs&&/^數[AB]$/.test(g('core')))f.elements.core.value='';
+      const cb=$('#bCoreBtns');if(cb.dataset.hs!==String(hs)){cb.dataset.hs=String(hs);cb.innerHTML=(hs?CORE_HS:CORE).map(([v,t])=>`<button type="button" class="segbtn" data-val="${v}" aria-pressed="false">${t}</button>`).join('');}
+      syncOther(g('level'),f.elements.subject,'其他科目');
+      $$('#bLevelBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('level'))));
+      $$('#bCoreBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('core'))));
+      $$('#boardMap button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('district'))));
+      f.elements.subject.classList.toggle('on',!!g('subject'));
+      try{if(f.elements.remember.checked)localStorage.setItem(BKEY,JSON.stringify({level:g('level'),core:g('core'),subject:g('subject'),district:g('district')}));else localStorage.removeItem(BKEY);}catch(e){}
+    }
+    const base=list.filter(r=>(!g('level')||r.level===g('level'))&&(!g('subject')||r.subject===g('subject'))&&(!g('core')||coreMatch(g('core'),subjLabel(r.subject))));
+    $$('#boardMap button').forEach(b=>{const n=base.filter(r=>(boardShowApplied||!r.applied)&&(!b.dataset.val||r.district===b.dataset.val)).length;const c=$('.dc',b);if(c)c.textContent=`${n} 筆`;b.classList.toggle('z',!n);});   // 每區顯示符合條件的需求數
+    const all=base.filter(r=>!g('district')||r.district===g('district'));
     const nApplied=all.filter(r=>r.applied).length;
     setBoardCount(list.filter(r=>!r.applied).length);   // 接單或取消後，分頁上的數字跟著更新
     const rows=boardShowApplied?all:all.filter(r=>!r.applied);   // 預設隱藏已接單（已接的到「我的接單」看）
@@ -941,7 +967,6 @@ async function renderBoard(t,seq,opt={}){
   };
   const showQuota=q=>{const el=$('#quotaLine');if(el)el.innerHTML=`本週剩餘接單次數：<strong>${q.remaining}／${q.limit}</strong> 次（每週一重新計算，取消接單不退還）`;};
   Store.myApplyQuota().then(showQuota).catch(()=>{});
-  $('#boardFilter').elements.level.addEventListener('change',e=>syncSubject(e.target.value,$('#boardFilter').elements.subject,'不限'));
   $('#boardFilter').addEventListener('change',draw);$('#boardFilter').addEventListener('submit',e=>e.preventDefault());
   draw();
 }
@@ -2125,10 +2150,7 @@ function initStatic(){
   f.subject.innerHTML=otherOpts('','其他科目');f.district.innerHTML=opts(DISTRICTS,'選擇行政區');
   if(CONFIG.activeCity==='taipei'){   // 台北市方塊地圖（5 欄）：第一格「全部」＝不限；點一區＝選那一區，再點一次＝回到全部。下拉選單隱藏，只用來存值
     f.district.classList.add('srhide');f.district.tabIndex=-1;f.district.setAttribute('aria-hidden','true');
-    const MAP=[['',1,1,1],['北投區',1,2,2],['士林區',1,4,2],['大同區',2,1,1],['中山區',2,2,1],['松山區',2,3,1],['內湖區',2,4,2],['萬華區',3,1,1],['中正區',3,2,1],['大安區',3,3,1],['信義區',3,4,1],['南港區',3,5,1],['文山區',4,3,2]];
-    const m=document.createElement('div');m.id='distMap';m.className='distmap';m.setAttribute('role','group');m.setAttribute('aria-label','台北市行政區地圖');
-    m.innerHTML=MAP.map(([d,r,c,w])=>`<button type="button" data-val="${d}" aria-pressed="false" class="${d?'':'all'}" style="grid-row:${r};grid-column:${c}/span ${w}"><span class="dn">${d?d.replace(/區$/,''):'全部'}</span><small class="dc"></small></button>`).join('');
-    f.district.after(m);
+    f.district.insertAdjacentHTML('afterend',distMapHTML('distMap'));const m=$('#distMap');
     m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;f.district.value=b.dataset.val&&f.district.value!==b.dataset.val?b.dataset.val:'';f.district.dispatchEvent(new Event('change',{bubbles:true}));});
   }else{
     $('#distBtns').innerHTML='<button type="button" class="segbtn" aria-pressed="true">不限</button>';
@@ -2252,7 +2274,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-23 09:34';
+const APP_VERSION='2026-12-23 09:44';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
