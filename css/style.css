@@ -820,3 +820,8 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .boardfilter.mapfilter{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:14px}
 .mapfilter fieldset{border:0;margin:0;padding:0;min-width:0}
 .mapfilter .distfs legend{margin-bottom:2px}
+/* 服務條款／隱私權政策／常見問題 */
+.legal h2{font-size:1.05rem;margin:22px 0 6px}
+.legal ol,.legal ul{margin:4px 0 8px;padding-left:1.4em}.legal li{margin:2px 0}
+.legal details{margin-bottom:8px}.legal details p{margin:8px 0 0;font-weight:400}
+.legal details summary{font-weight:600}
