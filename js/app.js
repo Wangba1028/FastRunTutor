@@ -2280,7 +2280,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-23 12:00';
+const APP_VERSION='2026-12-23 17:17';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
@@ -2346,5 +2346,8 @@ function setupVersion(){
   }catch(e){}};
   check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check();});
 }
+// 點目前所在頁面的連結（例如已經是藍色的「我有家教需求」）：網址沒變不會觸發 hashchange，這裡手動重新顯示並收起選單
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey)return;
+  const h=a.getAttribute('href');if(h.length<2||h!==location.hash)return;e.preventDefault();route();window.scrollTo(0,0);});
 initStatic();window.addEventListener('hashchange',route);route();Auth.init();setupVersion();
 })();
