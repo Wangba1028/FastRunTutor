@@ -650,7 +650,7 @@ const reqFields=()=>{
  {name:'public_note',label:'公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡方式',
    tips:['⚠ 不要寫電話、Email、LINE 或孩子全名（會被擋下）'],
    placeholder:'・孩子目前的程度或成績，想加強哪個部分\n・希望的上課時段，例如平日晚上 7 點後、週六上午\n・對老師的期待，例如有耐心、有會考經驗、擅長引導\n・孩子的個性，例如比較害羞、需要多鼓勵'},
- {type:'section',no:'2',kind:'pv',label:'家長聯絡資料',tag:'不公開',hintIcon:'lock',hint:'只有您同意的老師解鎖後才看得到'},
+ {type:'section',no:'2',kind:'pv',label:'家長聯絡資料',tag:'不主動公開',hintIcon:'lock',hint:'只有您同意的老師解鎖後才看得到'},
  {name:'parent',label:'家長姓名',required:true,half:true,check:v=>Validate.parentName(v),attrs:'maxlength="50" autocomplete="name"'},
  {name:'phone',label:'手機號碼',type:'tel',required:true,half:true,check:v=>Validate.parentPhone(v),attrs:'maxlength="20" autocomplete="tel" inputmode="tel" placeholder="09xx-xxx-xxx"'},
  {name:'email',label:'電子郵件',type:'email',required:true,half:true,check:v=>Validate.parentEmail(v),attrs:'maxlength="100" autocomplete="email"'},
@@ -1963,7 +1963,7 @@ async function loadMyRequests(seq){
       const text={
         select:`確定選擇「${tname}」嗎？\n\n• 選擇老師代表希望與該老師進一步洽談，尚未正式成立家教合作。\n• 被選擇的老師同意後，可以取得您留下的姓名、電話、Email 與 LINE ID（家長完全免費）。\n• 老師同意前，您可以取消或改選；老師一旦同意，已取得的資料無法收回。`,
         change:`確定要改選「${tname}」嗎？\n\n目前選擇的老師會被取消，並看到「家長已選擇其他老師」。${b.dataset.unl==='1'?'\n\n※ 目前選擇的老師已經取得您的聯絡資料，改選也無法收回。':''}\n新選擇的老師同意後，可以取得您的聯絡資料。`,
-        cancelsel:b.dataset.unl==='1'?'確定要取消目前選擇的老師嗎？\n\n※ 這位老師已經取得您的聯絡資料，取消選擇也無法收回。':'確定要取消目前選擇的老師嗎？\n\n• 該老師會看到「家長已取消選擇」，在您重新選擇前無法取得您的聯絡資料\n• 之後您仍可以重新選擇這位老師，或改選其他老師'}[act];
+        cancelsel:b.dataset.unl==='1'?'確定要取消目前選擇的老師嗎？\n\n※ 這位老師已經取得您的聯絡資料，取消選擇也無法收回。':'確定要取消目前選擇的老師嗎？\n\n• 該老師會看到「家長已取消選擇」\n• 之後您仍可以重新選擇這位老師，或改選其他老師'}[act];
       if(!await askConfirm(text))return;
       b.disabled=true;
       try{
@@ -2251,7 +2251,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-23 08:43';
+const APP_VERSION='2026-12-23 09:20';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
