@@ -1749,7 +1749,7 @@ const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hid
 function tFlowHTML(done,fee){
   const st=[['您接單','到「找學生」按「我要接單」'],['家長選擇您','家長看了您的履歷後選擇'],['解鎖聯絡資料',fee&&Number(fee.fee)>0?`付 ${ntd(fee.fee)} 取得聯絡資料`:'推廣期免費取得聯絡資料'],['聯絡家長、確認媒合','家長按「已談好」後您確認']];
   return `<ol class="flow4" aria-label="老師使用流程">${st.map(([b,sm],k)=>`<li><span class="fno">${'ABCD'[k]}</span><b>${b}</b><small>${esc(sm)}</small></li>`).join('')}</ol>
-    <p class="note" style="margin:8px 0 12px">家長選擇您之後，按「解鎖」取得家長聯絡資料，其他老師看不到。需要更多學生，請到「找學生」。</p>`;
+    <p class="note" style="margin:8px 0 12px">家長選擇您之後，按「解鎖」取得家長聯絡資料。需要更多學生，請到「找學生」。</p>`;
 }
 function flowHTML(done){
   const st=[['您發布需求','登入 Google，免費發布'],['老師表達意願','老師只看得到需求摘要'],['您選一位老師','到「我的發布」看履歷'],['老師聯絡您','老師同意後取得聯絡資料']];
@@ -1769,7 +1769,7 @@ async function renderRequest(seq,arg){
   if(!Auth.user){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div id="reqLogin"></div>';renderLoginPrompt($('#reqLogin'),'發布家教需求前，請先使用 Google 帳號登入。');return;}
   v.innerHTML=`${reqFlash?`<div class="ok" role="status">${esc(reqFlash)}</div>`:''}
     ${parentTabsHTML(reqTab)}
-    <div data-rpane="mine"${reqTab==='mine'||reqTab==='match'?'':' hidden'}>${reqTab==='match'?'<h2>媒合成功</h2><p class="note">已經找到老師的需求。可以查看老師履歷，上課一段時間後記得評價老師。</p>':`<h2>我的發布</h2>${flowHTML(1)}<p class="note">這裡列出您發布過、還在找老師的家教需求。通過審核的老師表達意願後，會顯示在該需求下方；您可以查看老師的公開履歷，並選擇一位希望洽談的老師。只有被您選擇、而且同意接案的老師可以取得您的聯絡資料，其他老師看不到（家長完全免費）。需要新的家教，請按「發布新需求」。</p>`}<div id="myRequests">${loadingHTML}</div></div>
+    <div data-rpane="mine"${reqTab==='mine'||reqTab==='match'?'':' hidden'}>${reqTab==='match'?'<h2>媒合成功</h2><p class="note">已經找到老師的需求。可以查看老師履歷，上課一段時間後記得評價老師。</p>':`<h2>我的發布</h2>${flowHTML(1)}<p class="note">這裡列出您發布過、還在找老師的家教需求。通過審核的老師表達意願後，會顯示在該需求下方；您可以查看老師的公開履歷，並選擇一位希望洽談的老師。只有被您選擇、而且同意接案的老師可以取得您的聯絡資料（家長完全免費）。需要新的家教，請按「發布新需求」。</p>`}<div id="myRequests">${loadingHTML}</div></div>
     <div data-rpane="new"${reqTab==='new'?'':' hidden'}>${pendingInvite?`<div class="ok invitebar" role="status">發布這筆需求後，會自動邀請「${esc(pendingInvite.name)}」老師。</div>`:''}${intro}<form class="card form" id="requestForm" novalidate></form></div>`;
   reqFlash='';
   setupForm($('#requestForm'),reqFields(),async d=>{
@@ -2251,7 +2251,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-23 08:42';
+const APP_VERSION='2026-12-23 08:43';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
