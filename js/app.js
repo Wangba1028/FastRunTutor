@@ -1075,7 +1075,7 @@ async function renderMyApps(t,seq,opt={}){
       <div class="pubbox"><div class="boxhd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg>公開需求資訊</span><small>所有老師都看得到</small></div>
         <div class="kvtbl"><span>上課方式</span><b>${esc(a.mode)}</b><span>預算／頻率</span><b>${Number(a.budget)} 元／小時｜${esc(a.frequency)}</b>${a.public_note?`<span>公開說明</span><b class="pubtxt">${esc(a.public_note)}</b>`:''}</div></div>
       ${gone?'<p class="note" style="margin:6px 0 0">您解鎖時取得的聯絡資料授權仍保留，但請先確認家長仍有意願再聯絡。</p>':''}
-      <p class="note" style="margin:8px 0 0">聯絡資料僅限這筆需求使用，請勿轉傳。聯絡結果會匿名統計給其他老師參考；學生評價只有平台看得到。</p>
+      <p class="note" style="margin:8px 0 0">聯絡資料僅限這筆需求使用，請勿轉傳。聯絡結果會匿名統計給其他老師參考。</p>
       ${pendMap[a.request_id]?'<div class="tsrform"></div>':''}
       <div class="rmsg" role="status"></div></details>`;};
   // 等待家長／已結束：同樣用可展開的精簡列
@@ -2251,7 +2251,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-23 08:19';
+const APP_VERSION='2026-12-23 08:25';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
