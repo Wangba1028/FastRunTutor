@@ -1043,8 +1043,8 @@ async function renderMyApps(t,seq,opt={}){
   pend=(pend||[]).filter(revOK);
   const pendMap={};pend.forEach(x=>{pendMap[x.request_id]=x;});
   const tsrHTML=a=>pendMap[a.request_id]
-    ?`<div class="tsrbox"><button class="btn cta sm" type="button" data-tsr="open">評價這位學生</button><p class="note" style="margin:4px 0 0">評價只有平台看得到，學生和家長看不到。</p><div class="tsrform"></div></div>`
-    :'<p class="note" style="margin:6px 0 0">✓ 您已評價過這位學生（只有平台看得到）。</p>';
+    ?`<div class="tsrbox"><button class="btn cta sm" type="button" data-tsr="open">評價這位學生</button><div class="tsrform"></div></div>`
+    :'<p class="note" style="margin:6px 0 0">✓ 您已評價過這位學生。</p>';
   // 右欄「其他」：評價學生、結束這筆／移回已解鎖
   const actOther=a=>{
     const rv=pendMap[a.request_id]?'<button class="btn cta sm" type="button" data-tsr="open">評價學生</button>':'<span class="actdone">✓ 已評價學生</span>';
@@ -1126,7 +1126,7 @@ async function renderMyApps(t,seq,opt={}){
     b.hidden=true;
     const box=$('.tsrform',card);box.innerHTML='<form id="tsrForm" novalidate></form>';
     const fields=[...TSR_KEYS.map(k=>({name:k,label:k,type:'select',options:['5','4','3','2','1'],required:true})),
-      {name:'overall',label:'整體評分',type:'select',options:['5','4','3','2','1'],required:true},{name:'comment',label:'文字評論（只有平台看得到）',type:'textarea',required:true,min:10,max:1000}];
+      {name:'overall',label:'整體評分',type:'select',options:['5','4','3','2','1'],required:true},{name:'comment',label:'文字評論',type:'textarea',required:true,min:10,max:1000}];
     setupForm($('#tsrForm'),fields,async d=>{
       const u=unlMap[id],label=`${a.level}／${subjLabel(a.subject)}｜${a.district}${u&&u.parent_name?'｜'+u.parent_name:''}`.slice(0,50);
       try{await Store.submitTeacherReview({teacher_id:t.id,request_id:id,label,a:+d['學習態度'],b:+d['配合程度'],c:+d['準時程度'],d:+d['溝通情況'],overall:+d.overall,comment:d.comment});}
@@ -1135,7 +1135,7 @@ async function renderMyApps(t,seq,opt={}){
         else if(e&&(e.code==='42501'||/row-level security/i.test(e.message||'')))return {error:'目前無法評價這位學生（只能評價您解鎖過的案件）。'};
         else throw e;
       }
-      return {saved:true,message:'謝謝您的評價！',after:()=>{if(appCache)appCache.pend=(appCache.pend||[]).filter(x=>x.request_id!==id);lastAppMsg={id,html:'<p class="ok">謝謝您的評價！評價只有平台看得到。</p>'};renderMyApps(t,navSeq,{cached:true});}};
+      return {saved:true,message:'謝謝您的評價！',after:()=>{if(appCache)appCache.pend=(appCache.pend||[]).filter(x=>x.request_id!==id);lastAppMsg={id,html:'<p class="ok">謝謝您的評價！</p>'};renderMyApps(t,navSeq,{cached:true});}};
     },'送出評價','',{demo:false});
   };});
   $$('#tabBody [data-fbgo]').forEach(b=>{b.onclick=()=>{
@@ -1564,7 +1564,7 @@ async function renderAdminStudentReviews(seq){
   let list;
   try{list=await Store.adminListStudentReviews();}catch(e){if(seq===navSeq&&$('#admBody'))body.innerHTML=errorHTML(e);return;}
   if(seq!==navSeq||!$('#admBody'))return;
-  body.innerHTML=`<h2>評價管理</h2>${admRevModeHTML()}<p class="note" style="margin:0 0 10px">老師對學生（家長）的評價，只有平台和寫評價的老師看得到，不會公開。可用來了解哪些家長常不回應或配合度低。</p>
+  body.innerHTML=`<h2>評價管理</h2>${admRevModeHTML()}<p class="note" style="margin:0 0 10px">老師對學生（家長）的評價。可用來了解哪些家長常不回應或配合度低。</p>
     <p class="note" style="margin:6px 0">共 ${list.length} 則評價</p>
     ${list.length?list.map(v=>`<details class="unlrow admrow"><summary><span class="unlmain"><strong>${esc(v.teacher_name||'（老師已刪除）')}</strong> → ${esc(v.student_label||'')}　<span class="star">★ ${Number(v.overall)||0}</span></span>
       <span class="unlsub">${esc(dateText(v.created_at))}｜${esc(String(v.comment||'').slice(0,24))}${String(v.comment||'').length>24?'…':''}</span></summary>
@@ -1802,7 +1802,7 @@ function pendingReviewNotice(list){
   const due=list.filter(x=>x.due);if(!due.length)return '';
   const isT=due[0].role==='teacher';
   const items=due.slice(0,5).map(x=>isT?`<li>${esc(String(x.title).replace(/／(國小|國中|高中)/,'／'))}（解鎖於 ${esc(dateText(x.unlocked_at))}）</li>`:`<li><a href="#teacher/${x.teacher_id}" data-goreview="1">${esc(x.title)}</a>（解鎖於 ${esc(dateText(x.unlocked_at))}）</li>`).join('');
-  return `<div class="notice reviewdue" role="status"><strong>${IC_STAR}您有 ${due.length} 筆待評價</strong><p style="margin:4px 0">${isT?'這些學生解鎖已超過 7 天。評價只有平台看得到，學生和家長看不到。':'這些老師同意已超過 7 天。您的評價能幫助其他家長找到好老師。'}</p><ul style="margin:4px 0 0;padding-left:20px">${items}</ul>${isT?'<p class="note" style="margin:4px 0 0">到「聯絡家長」點開案件，按「評價這位學生」。</p>':''}</div>`;
+  return `<div class="notice reviewdue" role="status"><strong>${IC_STAR}您有 ${due.length} 筆待評價</strong><p style="margin:4px 0">${isT?'這些學生解鎖已超過 7 天。':'這些老師同意已超過 7 天。您的評價能幫助其他家長找到好老師。'}</p><ul style="margin:4px 0 0;padding-left:20px">${items}</ul>${isT?'<p class="note" style="margin:4px 0 0">到「聯絡家長」點開案件，按「評價這位學生」。</p>':''}</div>`;
 }
 // 一位家長對一筆需求只能選一位老師：沒選時顯示「選擇這位老師」；已選時，被選者可「取消選擇」，其他人顯示「目前未選擇」並可「改選」
 function applicantsHTML(r,list,sels,failed,pend,m){
@@ -2251,7 +2251,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-23 08:25';
+const APP_VERSION='2026-12-23 08:28';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
