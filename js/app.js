@@ -189,6 +189,9 @@ const Store={
     c.p.catch(()=>{c.p=null;});
     return c.p;
   },
+  // 「找學生」記住的篩選條件：存在 user_prefs（只有本人讀寫），跟著帳號走
+  async getBoardFilter(){if(!Auth.user)return null;const {data,error}=await DB.from('user_prefs').select('board_filter').eq('user_id',Auth.user.id).maybeSingle();if(error)throw error;return data?data.board_filter:null;},
+  async setBoardFilter(v){if(!Auth.user)return;const {error}=await DB.from('user_prefs').upsert({user_id:Auth.user.id,board_filter:v||null,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error;},
   async getTeacher(id){
     if(!Number.isInteger(id)||id<1)return null;
     if(!DB)throw new Error('Supabase 尚未設定');
@@ -902,8 +905,10 @@ async function renderBoard(t,seq,opt={}){
       <fieldset class="frow"><legend>科目</legend><input type="hidden" name="core" value=""><div class="segbtns" id="bCoreBtns"></div><select name="subject" aria-label="其他科目">${otherOpts('','其他科目')}</select></fieldset>
       <label class="rememberchk"><input type="checkbox" name="remember"> 記住這次的選擇（下次進來自動套用）</label></form>
     <div id="boardNotice" role="alert"></div><p id="boardCount" role="status" aria-live="polite" style="margin:12px 0 4px"></p><div id="boardList"></div>`;
-  const BKEY='frt_board_filter';
-  {const f=$('#boardFilter');let sv=null;try{sv=JSON.parse(localStorage.getItem(BKEY)||'null');}catch(e){}
+  let bSaved='';   // 上次存進資料庫的內容，沒變就不重寫
+  {const f=$('#boardFilter');let sv=null;try{sv=await Store.getBoardFilter();}catch(e){}
+    if(seq!==navSeq||!$('#boardFilter'))return;
+    bSaved=sv?JSON.stringify(sv):'null';
     if(sv){f.elements.level.value=sv.level||'';f.elements.core.value=sv.core||'';syncOther(f.elements.level.value,f.elements.subject,'其他科目');f.elements.subject.value=sv.subject||'';f.elements.district.value=sv.district||'';f.elements.remember.checked=true;}
     const fire=()=>f.dispatchEvent(new Event('change',{bubbles:true}));
     $('#bLevelBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;f.elements.level.value=(b.dataset.val&&f.elements.level.value===b.dataset.val)?'':b.dataset.val;fire();});
@@ -921,7 +926,8 @@ async function renderBoard(t,seq,opt={}){
       $$('#bCoreBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('core'))));
       $$('#boardMap button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('district'))));
       f.elements.subject.classList.toggle('on',!!g('subject'));
-      try{if(f.elements.remember.checked)localStorage.setItem(BKEY,JSON.stringify({level:g('level'),core:g('core'),subject:g('subject'),district:g('district')}));else localStorage.removeItem(BKEY);}catch(e){}
+      {const v=f.elements.remember.checked?{level:g('level'),core:g('core'),subject:g('subject'),district:g('district')}:null,j=JSON.stringify(v);
+        if(j!==bSaved){bSaved=j;Store.setBoardFilter(v).catch(()=>{});}}
     }
     const base=list.filter(r=>(!g('level')||r.level===g('level'))&&(!g('subject')||r.subject===g('subject'))&&(!g('core')||coreMatch(g('core'),subjLabel(r.subject))));
     $$('#boardMap button').forEach(b=>{const n=base.filter(r=>(boardShowApplied||!r.applied)&&(!b.dataset.val||r.district===b.dataset.val)).length;const c=$('.dc',b);if(c)c.textContent=`${n} 筆`;b.classList.toggle('z',!n);});   // 每區顯示符合條件的需求數
@@ -2274,7 +2280,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-23 09:44';
+const APP_VERSION='2026-12-23 09:45';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
