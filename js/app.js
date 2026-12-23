@@ -1084,7 +1084,7 @@ async function renderMyApps(t,seq,opt={}){
     return `<div class="fbbox"><span class="fblabel">聯絡結果</span>${b('ok','👍 聯絡順利')}${b('unreachable','👎 聯絡不上')}</div>`;};
   // 解鎖超過 3 天還沒回報聯絡結果：上方提醒，點一下直接打開那筆
   const fbDue=list.filter(fbNeed).sort((x,y)=>new Date(y.unlocked_at)-new Date(x.unlocked_at));   // 與已解鎖列表同順序：解鎖越久越下面
-  const fbDueNotice=()=>fbDue.length?`<div class="notice reviewdue" role="status"><strong>${IC_BELL}有 ${fbDue.length} 筆案件還沒回報聯絡結果</strong><p style="margin:4px 0">有聯絡上家長嗎？點一下案件回報，幫其他老師避開聯絡不上的家長。</p><div class="fbduelist">${fbDue.slice(0,5).map(a=>`<button type="button" class="linkbtn" data-fbgo="${Number(a.request_id)}"><strong>${esc((unlMap[a.request_id]&&unlMap[a.request_id].parent_name)||'家長')}</strong>｜${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}<br>解鎖於 ${esc(dateText(a.unlocked_at))}（${Math.floor((Date.now()-new Date(a.unlocked_at))/864e5)} 天前）›</button>`).join('')}</div></div>`:'';
+  const fbDueNotice=()=>fbDue.length?`<div class="notice reviewdue" role="status"><strong>${IC_BELL}有 ${fbDue.length} 筆案件還沒回報聯絡結果</strong><p style="margin:4px 0">有聯絡上家長嗎？點一下案件回報，幫其他老師避開聯絡不上的家長。</p><div class="fbduelist">${fbDue.slice(0,5).map(a=>`<button type="button" class="linkbtn" data-fbgo="${Number(a.request_id)}"><strong>${esc((unlMap[a.request_id]&&unlMap[a.request_id].parent_name)||'家長')}</strong>｜${esc(a.level)}／${esc(subjLabel(a.subject))}｜${esc(a.district)}<br class="mbr"><span class="dbr">｜</span>解鎖於 ${esc(dateText(a.unlocked_at))}（${Math.floor((Date.now()-new Date(a.unlocked_at))/864e5)} 天前）›</button>`).join('')}</div></div>`:'';
   const unreach=a=>!!a.teacher_closed_at&&a.contact_feedback==='unreachable';
   // 已結束的標籤（跟「聯絡不上」同格式）：不同意媒合／有聯絡上而結束
   const endBadge=a=>!a.teacher_closed_at?'':a.match_state==='rejected'?'您不同意媒合':a.contact_feedback==='unreachable'?'聯絡不上家長，已主動取消媒合':a.contact_feedback==='ok'?'有聯絡上，已主動取消媒合':'';
@@ -2251,7 +2251,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-23 08:33';
+const APP_VERSION='2026-12-23 08:35';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

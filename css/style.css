@@ -793,3 +793,6 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .unlrow .contactbox,.unlrow .pubbox{background:#E3ECFD;border-color:#BFD3FB}   /* 老師卡片內的聯絡資料、公開需求小框改淡藍 */
 #myRequests .unlmain,#myRequests .unlmain strong,#tabBody .unlmain,#tabBody .unlmain strong,#boardList .unlmain,#boardList .unlmain strong{color:var(--mute)}   /* 卡片標題（科目｜地區）改灰色 */
 #myRequests .selbanner.bnrow>.btn{align-items:center;gap:4px}#myRequests .selbanner.bnrow>.btn svg{vertical-align:0}
+/* 未回報聯絡結果：電腦一行；手機在地區後換行 */
+.fbduelist .mbr{display:none}
+@media(max-width:600px){.fbduelist .mbr{display:inline}.fbduelist .dbr{display:none}}
