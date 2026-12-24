@@ -763,7 +763,8 @@ const emptyHTML='<div class="card empty"><h3>找不到符合條件的老師</h3>
 async function renderHome(){
   const box=$('#featured');box.innerHTML=loadingHTML;
   try{
-    const list=sortByRating((await Store.listTeachers()).slice()).slice(0,4);
+    const all=(await Store.listTeachers()).slice();   // 創始會員優先，同組內照評價排序
+    const sorted=sortByRating(all),list=sorted.filter(t=>t.is_founder).concat(sorted.filter(t=>!t.is_founder)).slice(0,4);
     box.innerHTML=list.length?list.map(t=>cardHTML(t)).join(''):'<div class="card empty"><h3>目前還沒有老師</h3><p>老師審核通過後會顯示在這裡。</p></div>';
   }catch(e){box.innerHTML=errorHTML(e);}
 }
@@ -2280,7 +2281,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-24 09:21';
+const APP_VERSION='2026-12-24 09:25';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
