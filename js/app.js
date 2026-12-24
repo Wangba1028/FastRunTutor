@@ -116,7 +116,28 @@ async function prepareAvatar(file){
     return blob;
   }finally{URL.revokeObjectURL(url);}
 }
+// 履歷的其他照片：保留原比例，長邊縮到 1280，轉 WebP（不支援時改 JPEG）；原檔可到 20MB，壓縮後才上傳
+const PHOTO_MAX=3,PHOTO_RAW_MAX=20*1024*1024,PHOTO_SIDE=1280;
+async function preparePhoto(file){
+  if(!AVATAR_TYPES.includes(file.type))throw new Error('ERR_AVATAR_TYPE');
+  if(file.size>PHOTO_RAW_MAX)throw new Error('ERR_PHOTO_RAW');
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((ok,bad)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>bad(new Error('ERR_AVATAR_READ'));i.src=url;});
+    const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h)throw new Error('ERR_AVATAR_READ');
+    const k=Math.min(1,PHOTO_SIDE/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+    const g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+    const toBlob=(type,q)=>new Promise(ok=>c.toBlob(ok,type,q));
+    let blob=await toBlob('image/webp',0.85);
+    if(!blob||blob.type!=='image/webp')blob=await toBlob('image/jpeg',0.85);
+    if(!blob)throw new Error('ERR_AVATAR_READ');
+    if(blob.size>AVATAR_MAX)throw new Error('ERR_AVATAR_SIZE');
+    return blob;
+  }finally{URL.revokeObjectURL(url);}
+}
 const avatarError=e=>{const m=(e&&e.message)||'';
+  if(/ERR_PHOTO_RAW/.test(m))return '照片太大了，單張最大 20MB。';
+  if(/ERR_PHOTO_FULL|teachers_photos_check/.test(m))return '最多 3 張照片，請先刪除一張再新增。';
   if(/ERR_AVATAR_TYPE|mime/i.test(m))return '只能上傳 JPG、PNG 或 WebP 圖片。';
   if(/ERR_AVATAR_SIZE|size|too large|413/i.test(m))return '圖片太大了，單張最大 2MB。';
   if(/ERR_AVATAR_READ/.test(m))return '這張圖片無法讀取，請換一張試試。';
@@ -254,6 +275,23 @@ const Store={
     if(t.avatar_url&&t.avatar_url.startsWith(Auth.user.id+'/'))await DB.storage.from(AVATAR_BUCKET).remove([t.avatar_url]).catch(()=>{});
     this._cache.p=null;
     return saved;
+  },
+  // 其他照片：每次都先讀最新清單再改，避免把管理者刪掉的照片又存回去
+  async myPhotos(id){const {data,error}=await DB.from('teachers').select('photos').eq('id',id).single();if(error)throw error;return arr(data.photos);},
+  async addPhoto(t,blob){
+    if(!DB||!Auth.user)throw new Error('請先登入');
+    const now=await this.myPhotos(t.id);if(now.length>=PHOTO_MAX)throw new Error('ERR_PHOTO_FULL');
+    const path=`${Auth.user.id}/photo-${Date.now()}.${blob.type==='image/webp'?'webp':'jpg'}`,bucket=DB.storage.from(AVATAR_BUCKET);
+    const up=await bucket.upload(path,blob,{contentType:blob.type,cacheControl:'31536000',upsert:false});
+    if(up.error)throw up.error;
+    try{const saved=await this.updateMyTeacher(t.id,{photos:now.concat(path)});this._cache.p=null;return saved.photos;}
+    catch(e){await bucket.remove([path]).catch(()=>{});throw e;}
+  },
+  async deletePhoto(id,path){   // 老師刪自己的、管理者刪任何人的：權限由資料庫決定
+    const left=(await this.myPhotos(id)).filter(x=>x!==path);
+    const {data,error}=await DB.from('teachers').update({photos:left}).eq('id',id).select('photos').single();if(error)throw error;
+    if(!path.startsWith('site:'))await DB.storage.from(AVATAR_BUCKET).remove([path]).catch(()=>{});
+    this._cache.p=null;return arr(data.photos);
   },
   async savePrivate(teacherId,d){
     const {error}=await DB.from('teacher_private').upsert({teacher_id:teacherId,email:d.email,phone:d.phone,line:d.line||''},{onConflict:'teacher_id'});
@@ -1400,6 +1438,7 @@ function admTeacherRow(t){
     ${t.philosophy?`<p class="note admtext"><strong>教學理念：</strong>${esc(t.philosophy)}</p>`:''}
     ${['high_school','cap_score','gsat','scores','awards','features'].filter(k=>t[k]).map(k=>`<p class="note admtext"><strong>${REVIEW_LABEL[k]}：</strong>${esc(t[k])}</p>`).join('')}
     ${arr(t.slots).length||t.trial?`<p class="note admtext"><strong>時段／試教：</strong>${esc([arr(t.slots).join('、'),t.trial].filter(Boolean).join('｜'))}</p>`:''}
+    ${arr(t.photos).length?`<p class="note admtext"><strong>照片：</strong></p><div class="tpphotos admph">${arr(t.photos).map((x,i)=>`<div class="phbox"><img src="${esc(avatarSrc(x)||'')}" alt="照片 ${i+1}" loading="lazy"><button type="button" class="phdel" data-adm="photodel" data-ph="${esc(x)}" aria-label="刪除照片 ${i+1}">✕</button></div>`).join('')}</div>`:''}
     ${t.status==='rejected'&&t.reject_reason?`<p class="warn" style="margin:6px 0 0">退回原因：${esc(t.reject_reason)}</p>`:''}
     ${ed?`<div class="card edcard ${edp?'wait':'rej'}" style="margin-top:8px"><div class="edban"><b>${edp?'履歷修改待審':'履歷修改已退回'}</b>${edp?'下面是這次修改的欄位，核准後才會換上公開版。':'退回原因：'+esc(ed.reject_reason||'')}</div>${editCompareHTML(t,ed,edp?'修改後':'被退回')}</div>`:''}
     <div class="row" style="margin-top:10px">${acts.map(([a,n,c])=>`<button class="btn ${c} sm" type="button" data-adm="${a}">${n}</button>`).join('')}
@@ -1448,6 +1487,13 @@ function renderAdminTeachers(list,tab){
       try{const log=await Store.adminTeacherLog(id);
         box.innerHTML=log.length?`<ul class="hist">${log.map(x=>`<li>${esc(timeText(x.created_at))}　${esc(ADM_ACT[x.action]||x.action)}${x.reason?'：'+esc(x.reason):''}</li>`).join('')}</ul>`:'<p class="note">還沒有管理操作紀錄。</p>';}
       catch(err){box.innerHTML=`<p class="err">${esc(friendlyError(err))}</p>`;}
+      return;
+    }
+    if(act==='photodel'){
+      if(!await askConfirm(`確定刪除「${t.name||'這位老師'}」的這張照片嗎？\n\n刪除後無法復原，家長馬上就看不到。`,{title:'刪除照片',ok:'刪除'}))return;
+      b.disabled=true;
+      try{t.photos=await Store.deletePhoto(t.id,b.dataset.ph);b.closest('.phbox').remove();msg.innerHTML='<p class="ok">照片已刪除。</p>';}
+      catch(err){b.disabled=false;msg.innerHTML=`<p class="err">${esc(admError(err))}</p>`;}
       return;
     }
     if(act==='eapprove'){
@@ -1713,6 +1759,7 @@ async function renderDashboard(seq){
         <div class="row" id="avConfirm" hidden><button type="button" class="btn cta" id="avSave">使用這張照片</button><button type="button" class="btn ghost" id="avCancel">取消</button></div>
         <input type="file" id="avFile" accept="image/jpeg,image/png,image/webp" hidden></div></div>
       <div id="avMsg" role="status"></div></div>
+    ${t.status==='suspended'?'':`<div class="card" id="photosCard"></div>`}
     ${p?'':'<div class="notice">尚未儲存聯絡資料（Email、電話），請填寫後按「儲存修改」。</div>'}
     <form class="card form" id="dashForm" novalidate></form>
     <div class="row"><button class="btn ghost" type="button" id="dashLogout">登出</button></div><div id="dashLogoutMsg" role="status"></div>`;
@@ -1738,7 +1785,7 @@ async function renderDashboard(seq){
     high_school:t.high_school,cap_score:t.cap_score,gsat:t.gsat,scores:t.scores,awards:t.awards,features:t.features,slots:t.slots,trial:t.trial,
     ...(ed?Object.fromEntries(REVIEW_FIELDS.map(k=>[k,ed[k]||''])):{})}});
   setupHighlights($('#dashForm'),t);
-  setupAvatarCard(t);
+  setupAvatarCard(t);setupPhotosCard(t);
   if($('#edGo'))$('#edGo').onclick=()=>{const f=$('#dashForm');f.scrollIntoView({behavior:'smooth',block:'start'});const x=f.querySelector('textarea,input');if(x)setTimeout(()=>x.focus(),400);};
   if($('#edDrop'))$('#edDrop').onclick=async e=>{
     if(!await askConfirm(ed.status==='rejected'?'放棄後會刪除這次被退回的修改，履歷回到目前公開的內容。確定要放棄嗎？':'撤回後這次修改不會送審，履歷回到目前公開的內容。確定要撤回嗎？'))return;
@@ -1750,6 +1797,29 @@ async function renderDashboard(seq){
     e.currentTarget.disabled=true;
     try{await Auth.signOut();}catch(err){e.currentTarget.disabled=false;$('#dashLogoutMsg').innerHTML='<p class="err">登出失敗，請稍後再試。</p>';}
   };
+}
+function setupPhotosCard(t){
+  const box=$('#photosCard');if(!box)return;
+  const draw=(m='')=>{
+    box.innerHTML=`<h2>更多照片（${t.photos.length}／${PHOTO_MAX}）</h2><p class="note" style="margin:0">最多 ${PHOTO_MAX} 張，家長點進您的履歷就能看到。可以放上課、生活或得獎的照片，新增後會立即公開。</p>
+      <div class="tpphotos">${t.photos.map((x,i)=>`<div class="phbox"><img src="${esc(avatarSrc(x)||'')}" alt="照片 ${i+1}"><button type="button" class="phdel" data-ph="${i}" aria-label="刪除照片 ${i+1}">✕</button></div>`).join('')}${t.photos.length<PHOTO_MAX?'<label class="phadd" for="phFile"><b>＋</b>新增照片</label>':''}</div>
+      <input type="file" id="phFile" accept="image/jpeg,image/png,image/webp" hidden>
+      <p class="note" style="margin:8px 0 0">照片裡有其他人時，請先取得對方同意；未成年學生需家長同意。</p><div id="phMsg" role="status">${m}</div>`;
+    const lock=on=>{$$('.phdel',box).forEach(b=>{b.disabled=on;});$('#phFile').disabled=on;const l=$('.phadd',box);if(l)l.classList.toggle('disabled',on);};
+    const say=(c,x)=>{$('#phMsg').innerHTML=`<p class="${c}">${esc(x)}</p>`;};
+    $('#phFile').onchange=async e=>{
+      const f=e.target.files&&e.target.files[0];if(!f)return;lock(true);say('note','上傳中…');
+      try{t.photos=await Store.addPhoto(t,await preparePhoto(f));draw('<p class="ok">照片已新增，家長現在就看得到。</p>');}
+      catch(err){lock(false);e.target.value='';say('err',avatarError(err));}
+    };
+    $$('.phdel',box).forEach(b=>{b.onclick=async()=>{
+      if(!await askConfirm('刪除後家長就看不到這張照片，確定要刪除嗎？',{title:'刪除照片',ok:'刪除'}))return;
+      lock(true);say('note','刪除中…');
+      try{t.photos=await Store.deletePhoto(t.id,t.photos[Number(b.dataset.ph)]);draw('<p class="ok">照片已刪除。</p>');}
+      catch(err){lock(false);say('err',avatarError(err));}
+    };});
+  };
+  draw();
 }
 function setupAvatarCard(t){
   const file=$('#avFile'),msg=$('#avMsg'),prev=$('#avPreview');if(!file)return;
@@ -2102,7 +2172,13 @@ const tpCard=(h,body)=>body?`<div class="card tpc"><h2>${h}</h2>${body}</div>`:'
 const tpSub=(h,body)=>body?`<div class="tpsub"><h3>${h}</h3>${body}</div>`:'';
 const tpRow=(h,body)=>body?`<div class="tprow"><b>${h}</b><div>${body}</div></div>`:'';
 const subjByLevel=t=>CONFIG.levels.map(l=>{const a=t.subjects.filter(x=>x.startsWith(l)).map(x=>x.slice(l.length));return a.length?`<p><b>${esc(l)}</b>${a.map(esc).join('、')}</p>`:'';}).join('');
-const photosHTML=t=>{const a=t.photos.map(avatarSrc).filter(Boolean);return a.length?`<div class="tpphotos">${a.map((u,i)=>`<img src="${esc(u)}" alt="${esc(t.name)} 的照片 ${i+1}" loading="lazy">`).join('')}</div>`:'';};
+const photosHTML=t=>{const a=t.photos.map(avatarSrc).filter(Boolean);return a.length?`<div class="tpphotos">${a.map((u,i)=>`<button type="button" class="phopen" data-i="${i}" aria-label="放大照片 ${i+1}"><img src="${esc(u)}" alt="${esc(t.name)} 的照片 ${i+1}" onerror="this.parentNode.remove()"></button>`).join('')}</div>`:'';};
+function openPhoto(src,alt){
+  const d=document.createElement('dialog');d.className='phview';
+  d.innerHTML=`<img src="${esc(src)}" alt="${esc(alt)}"><button type="button" class="btn ghost">關閉</button>`;
+  d.onclick=()=>d.close();d.addEventListener('close',()=>d.remove());
+  document.body.appendChild(d);d.showModal();
+}
 async function renderTeacher(id){
   const v=$('#teacherView');v.innerHTML=loadingHTML;
   let t;
@@ -2131,6 +2207,7 @@ async function renderTeacher(id){
   <aside class="card"><h2>聯絡老師</h2><p class="note">按「聯絡老師」並選擇您的家教需求，老師就會收到邀請。老師同意後，會用您在需求裡留下的方式聯絡您（家長免費）；老師的電話、Email 與 LINE 不會公開。平台不代收學費。</p>
   <button class="btn cta" id="contactBtn" type="button">聯絡老師</button><div id="contactMsg" role="status" aria-live="polite"></div>
   </aside></div>`;   // 「評價這位老師」區塊暫時拿掉（使用者之後再找地方放回；renderReviewBox 保留）
+  $$('.phopen',v).forEach(b=>{b.onclick=()=>{const i=$('img',b);openPhoto(i.src,i.alt);};});
   setupContact(t);
 }
 async function runSearch(){
@@ -2307,7 +2384,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-24 19:45';
+const APP_VERSION='2026-12-24 19:47';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
