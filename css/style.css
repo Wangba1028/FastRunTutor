@@ -833,3 +833,5 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .tcxfr>a.card.tcx{border-radius:18px;margin:0}
 .tcxfrtab{position:absolute;left:50%;top:-13px;transform:translateX(-50%);z-index:3;white-space:nowrap;font-size:.75rem;font-weight:700;line-height:1.5;padding:1px 14px;border-radius:999px;color:#5B3A00;border:2px solid #FFF1B0;background:var(--gold)}
 .appitem.picked .tcxfr{background:#16A34A;box-shadow:none}.appitem.picked .tcxfr>.card.tcx{box-shadow:none}
+/* 一般老師卡片跟創始會員卡片對齊：上方同樣留出標籤的空間，寬度跟創始會員外框一樣 */
+.cards>a.card.tcx,.appitem>a.card.tcx{margin-top:12px}
