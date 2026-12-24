@@ -835,3 +835,12 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .appitem.picked .tcxfr{background:#16A34A;box-shadow:none}.appitem.picked .tcxfr>.card.tcx{box-shadow:none}
 /* 一般老師卡片跟創始會員卡片對齊：上方同樣留出標籤的空間，寬度跟創始會員外框一樣 */
 .cards>a.card.tcx,.appitem>a.card.tcx{margin-top:12px}
+/* 電腦版找老師：篩選放上面一整排（左邊地圖、右邊其他條件），老師卡片在下面一排三張 */
+@media(min-width:861px){
+  section[data-page="search"] .layout{grid-template-columns:minmax(0,1fr)}
+  #filterForm{position:static;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;align-items:start}
+  #filterForm>.distfs{grid-column:1;grid-row:1/span 9}
+  #filterForm>:not(.distfs){grid-column:2}
+  #filterForm>button{justify-self:stretch}
+  #results{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
