@@ -864,3 +864,7 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .mapfilter .pricerange input{padding:4px 8px;font-size:.88rem;min-height:0}
 .mapfilter .morebody label.frow select{max-width:20em}
 .mapfilter>label.frow select{max-width:20em}
+@media(min-width:861px){   /* 按鈕移到「大學／鐘點費」右邊的空位，篩選框再矮一行 */
+  #filterForm>details.morefilters,#filterForm>label.frow{grid-column:2}
+  #filterForm>button{grid-row:5/span 2;align-self:center}
+}
