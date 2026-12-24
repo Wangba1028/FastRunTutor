@@ -868,3 +868,16 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
   #filterForm>details.morefilters,#filterForm>label.frow{grid-column:2}
   #filterForm>button{grid-row:5/span 2;align-self:center}
 }
+@media(min-width:861px){   /* 電腦版篩選框壓扁：行距、地圖方塊、內距都縮小 */
+  #filterForm{row-gap:7px;padding:14px 22px}
+  #filterForm .distfs .mapsub{margin-bottom:6px}
+  #filterForm .distmap{gap:4px}
+  #filterForm .distmap button{padding:6px 2px 5px;font-size:.9rem;line-height:1.15}
+  #filterForm .distmap button .dc{margin-top:1px}
+  #filterForm .frow{min-height:26px}
+  #filterForm fieldset.frow>legend{top:2px}
+  #filterForm .frow .segbtn{padding:2px 11px}
+  #filterForm select,#filterForm .pricerange input{padding:3px 8px;height:auto}
+  #filterForm .morebody{gap:7px}
+  #filterForm>button{padding:6px 20px}
+}
