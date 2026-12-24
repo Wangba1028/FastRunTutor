@@ -2116,9 +2116,10 @@ async function renderTeacher(id){
 }
 async function runSearch(){
   const f=$('#filterForm'),g=n=>f.elements[n].value.trim();
-  if(['university','cap','min','max'].some(n=>g(n)))$('#moreFilters').open=true; // 有套用隱藏中的條件時自動展開，避免看不出為何結果變少
+  if(['university','min','max'].some(n=>g(n)))$('#moreFilters').open=true; // 有套用隱藏中的條件時自動展開，避免看不出為何結果變少
   $$('#levelBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('level'))));
   $$('#gradeBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('grade'))));
+  $$('#capBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('cap'))));
   syncOther(g('level'),f.elements.subject,'其他科目');   // 其他科目選項跟著階段變動
   { // 科目按鈕：選高中時「數學」換成「數學A／數學B」
     const hs=g('level')==='高中';if(hs&&f.elements.core.value==='數')f.elements.core.value='';if(!hs&&/^數[AB]$/.test(f.elements.core.value))f.elements.core.value='數';
@@ -2169,9 +2170,11 @@ function initStatic(){
   f.university.innerHTML=opts(CONFIG.universities,'不限');$('#gradeBtns').innerHTML=['不限'].concat(CONFIG.grades).map(v=>`<button type="button" class="segbtn" data-val="${v==='不限'?'':esc(v)}" aria-pressed="false">${esc(v==='不限'?v:idLabel(v))}</button>`).join('');
   $('#gradeBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;
     f.grade.value=(b.dataset.val&&f.grade.value===b.dataset.val)?'':b.dataset.val;f.grade.dispatchEvent(new Event('change',{bubbles:true}));});
+  $('#capBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;   // 會考成績：再點一次同一顆＝回到不限
+    f.cap.value=(b.dataset.val&&f.cap.value===b.dataset.val)?'':b.dataset.val;f.cap.dispatchEvent(new Event('change',{bubbles:true}));});
   $('#filterForm').addEventListener('submit',e=>{e.preventDefault();runSearch();});
   $('#filterForm').addEventListener('change',runSearch);
-  $('#clearBtn').onclick=()=>{$('#filterForm').reset();$('#filterForm').elements.level.value='';$('#filterForm').elements.core.value='';$('#filterForm').elements.grade.value='';runSearch();};  // 隱藏欄位的 value 會變成預設值，reset 無法還原，所以手動清空
+  $('#clearBtn').onclick=()=>{$('#filterForm').reset();$('#filterForm').elements.level.value='';$('#filterForm').elements.core.value='';$('#filterForm').elements.grade.value='';$('#filterForm').elements.cap.value='';runSearch();};  // 隱藏欄位的 value 會變成預設值，reset 無法還原，所以手動清空
   document.addEventListener('click',e=>{if(e.target.closest('[data-retry]')){Store._cache.p=null;route();}});
   $('#menuBtn').onclick=e=>{const o=$('#navLinks').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o);};
 }
@@ -2284,7 +2287,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-24 14:36';
+const APP_VERSION='2026-12-24 14:39';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

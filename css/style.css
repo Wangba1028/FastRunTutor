@@ -839,13 +839,13 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 @media(min-width:861px){
   section[data-page="search"] .layout{grid-template-columns:minmax(0,1fr)}
   #filterForm{position:static;grid-template-columns:380px minmax(0,1fr) auto auto;column-gap:12px;row-gap:12px;align-items:start;padding:22px 26px}
-  #filterForm>.distfs{grid-column:1;grid-row:1/span 6;margin-right:28px}
+  #filterForm>.distfs{grid-column:1;grid-row:1/span 7;margin-right:28px}
   #filterForm .distmap button{padding:12px 2px 9px}
   #filterForm>:not(.distfs){grid-column:2/-1}
-  #filterForm>fieldset.frow:nth-of-type(2){grid-row:1}#filterForm>fieldset.frow:nth-of-type(3){grid-row:2}#filterForm>fieldset.frow:nth-of-type(4){grid-row:3}
-  #filterForm>label.frow{grid-row:4}
-  #filterForm>details.morefilters{grid-row:5}
-  #filterForm>button{grid-row:6;align-self:end;justify-self:end;padding:8px 22px;font-size:.92rem;min-height:0;width:auto}
+  #filterForm>fieldset.frow:nth-of-type(2){grid-row:1}#filterForm>fieldset.frow:nth-of-type(3){grid-row:2}#filterForm>fieldset.frow:nth-of-type(4){grid-row:3}#filterForm>fieldset.frow:nth-of-type(5){grid-row:4}
+  #filterForm>label.frow{grid-row:5}
+  #filterForm>details.morefilters{grid-row:6}
+  #filterForm>button{grid-row:7;align-self:end;justify-self:end;padding:8px 22px;font-size:.92rem;min-height:0;width:auto}
   #filterForm>#clearBtn{grid-column:3}
   #filterForm>button[type="submit"]{grid-column:4;padding:8px 30px}
   #results{grid-template-columns:repeat(3,minmax(0,1fr))}
