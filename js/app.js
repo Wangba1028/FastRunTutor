@@ -747,7 +747,7 @@ const cardHTML=(t,dim)=>{
   const n=t.reviews?t.reviews.length:(Number(t.review_count)||0);   // 家長「我的發布」的老師資料沒有評價明細，用 rating／review_count
   const da=dim&&n&&t.reviews?dimAvg(t,dim):0;   // 依細項排序時，順便顯示該細項平均
   const rating=n?`<b>★ ${(t.reviews?avg(t):Number(t.rating)||0).toFixed(1)}</b><small>${n} 則評價</small>${da?`<small class="tcxdim">${esc(SCORE_DIMS.find(d=>d[0]===dim)[2])} ${da.toFixed(1)}</small>`:''}`:'<small>尚無評價</small>';
-  return `<a class="card tcx" href="#teacher/${t.id}" style="--h:${(Number(t.id)*47)%360}" aria-label="查看 ${esc(t.name)} 的介紹">
+  const card=`<a class="card tcx" href="#teacher/${t.id}" style="--h:${(Number(t.id)*47)%360}" aria-label="查看 ${esc(t.name)} 的介紹">
     ${avatarTag(t,'tcxphoto')}<span class="tcxshade" aria-hidden="true"></span>
     ${cardHL(t).length?`<span class="tcxhl">${cardHL(t).map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
     ${t.trial==='免費試教'?'<span class="tcxtrial">免費試教</span>':''}
@@ -755,6 +755,7 @@ const cardHTML=(t,dim)=>{
     <span class="tcxchip tcxrate">${rating}${t.match_count?`<span class="tcxmatch">成功媒合 ${t.match_count} 次</span>`:''}</span>
     <span class="tcxname">${idTag(t.grade)}<span class="tcxnbox"><strong>${esc(t.name)}</strong><small class="tcxuni">${esc([t.university,t.dept].filter(Boolean).join(' '))}</small></span></span>
     <span class="tcxprice"><strong>${Number(t.rate)}</strong><small>元／時</small></span></a>`;
+  return t.is_founder?`<div class="tcxfr"><span class="tcxfrtab" aria-hidden="true">★ 創始會員 ★</span>${card}</div>`:card;   // 創始會員：金屬外框＋光暈＋上方標籤（G 款）
 };
 const loadingHTML='<p class="note" role="status">載入中…</p>';
 const errorHTML=e=>`<div class="card empty" role="alert"><h3>資料載入失敗</h3><p>${esc(friendlyError(e))}</p><button class="btn cta" type="button" data-retry>重新載入</button></div>`;
@@ -2281,7 +2282,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-24 09:25';
+const APP_VERSION='2026-12-24 09:29';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

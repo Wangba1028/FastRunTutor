@@ -726,10 +726,10 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 @keyframes ha-go{0%,38%{opacity:0}42%,76%{opacity:1}80%,100%{opacity:0}}
 @media (prefers-reduced-motion: reduce){.ha-scene *{animation:none!important}}
 /* 首頁推薦老師：電腦版一排三位（只顯示一排，避免第四位單獨掉到下一排）；手機版不變 */
-@media(min-width:861px){#featured{grid-template-columns:repeat(3,minmax(0,1fr))}#featured>.tcx:nth-child(n+4){display:none}#featured>.empty{grid-column:1/-1}}
+@media(min-width:861px){#featured{grid-template-columns:repeat(3,minmax(0,1fr))}#featured>:is(.tcx,.tcxfr):nth-child(n+4){display:none}#featured>.empty{grid-column:1/-1}}
 /* 首頁推薦老師（電腦版）：卡片文字放大；字級跟著卡片寬度縮放，不會小於原本大小 */
 @media(min-width:1100px){
- #featured>a.card.tcx{container-type:inline-size}
+ #featured a.card.tcx{container-type:inline-size}
  #featured .tcxname{max-width:61.5%}
  #featured .tcxrate{top:8px;right:10px}
  #featured .tcxslots{top:55%}
@@ -827,3 +827,9 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .legal details summary{font-weight:600}
 .founder .founderlist{margin:-4px 0 10px;padding-left:1.4em}.founder .founderlist li{margin:2px 0}
 .founder .founderfine{margin:10px 0 0;color:var(--mute)}
+
+/* 創始會員外框（G 款）：金屬粗框＋光暈＋上方「★ 創始會員 ★」 */
+.tcxfr{--gold:linear-gradient(135deg,#7A4B00,#FFE27A 20%,#C88A00 40%,#FFF1B0 55%,#B87400 75%,#FFD54A);position:relative;border-radius:23px;padding:5px;background:var(--gold);box-shadow:0 0 14px 2px rgba(255,190,40,.75);margin-top:12px}
+.tcxfr>a.card.tcx{border-radius:18px;margin:0}
+.tcxfrtab{position:absolute;left:50%;top:-13px;transform:translateX(-50%);z-index:3;white-space:nowrap;font-size:.75rem;font-weight:700;line-height:1.5;padding:1px 14px;border-radius:999px;color:#5B3A00;border:2px solid #FFF1B0;background:var(--gold)}
+.appitem.picked .tcxfr{background:#16A34A;box-shadow:none}.appitem.picked .tcxfr>.card.tcx{box-shadow:none}
