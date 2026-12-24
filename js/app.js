@@ -57,7 +57,8 @@ const REVIEW_FIELDS=['name','university','dept','grade','exp','intro','philosoph
 const REVIEW_LABEL={name:'姓名',university:'學校',dept:'科系',grade:'身分',exp:'家教經驗',intro:'自我介紹',philosophy:'教學理念',high_school:'高中母校',cap_score:'會考成績',gsat:'學測成績',scores:'其他成績與檢定',awards:'獎項',features:'教學特色'};
 // 完整履歷：有填高中母校＋成績與檢定；完整度＝選填六項填了幾項
 const UNI_ALIAS={'台灣大學':['台大'],'台灣師範大學':['師大','台師大'],'政治大學':['政大'],'台北大學':['北大'],'台北科技大學':['北科','台北科大'],'台灣科技大學':['台科'],
-  '陽明交通大學':['陽明','交大','陽交'],'台北教育大學':['北教大','國北教'],'東吳大學':['東吳'],'淡江大學':['淡江'],'輔仁大學':['輔大'],'世新大學':['世新'],'中國文化大學':['文化大學','文大'],'實踐大學':['實踐'],'銘傳大學':['銘傳']};   // 老師常寫的簡稱
+  '陽明交通大學':['陽明','交大','陽交'],'台北教育大學':['北教大','國北教'],'東吳大學':['東吳'],'淡江大學':['淡江'],'輔仁大學':['輔大'],'世新大學':['世新'],'中國文化大學':['文化大學','文大'],'實踐大學':['實踐'],'銘傳大學':['銘傳'],
+  '清華大學':['清大'],'成功大學':['成大'],'中央大學':['中央'],'中興大學':['中興']};   // 中山大學不設簡稱「中山」，避免配到中山醫學大學   // 老師常寫的簡稱
 const uniHit=(text,u)=>{const k=uniKey(u);return [k].concat(UNI_ALIAS[k]||[]).some(x=>text.includes(x));};
 const uniMatch=(t,u)=>{const text=uniKey(t.university+t.dept);   // 學校篩選：模糊比對全名與常見簡稱；「其他」＝不屬於清單上任何一間
   return /^其他/.test(u)?!CONFIG.universities.filter(x=>!/^其他/.test(x)).some(x=>uniHit(text,x)):uniHit(text,u);};
@@ -2293,7 +2294,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-24 14:42';
+const APP_VERSION='2026-12-24 14:46';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
