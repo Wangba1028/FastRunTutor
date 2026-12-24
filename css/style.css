@@ -825,3 +825,5 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .legal ol,.legal ul{margin:4px 0 8px;padding-left:1.4em}.legal li{margin:2px 0}
 .legal details{margin-bottom:8px}.legal details p{margin:8px 0 0;font-weight:400}
 .legal details summary{font-weight:600}
+.founder .founderlist{margin:-4px 0 10px;padding-left:1.4em}.founder .founderlist li{margin:2px 0}
+.founder .founderfine{margin:10px 0 0;color:var(--mute)}
