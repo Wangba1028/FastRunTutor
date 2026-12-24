@@ -850,3 +850,7 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
   #filterForm>button[type="submit"]{grid-column:4;padding:8px 30px}
   #results{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+/* 科目：「其他科目」下拉選單跟國文／英文／數學排在同一行（放不下才換行） */
+.mapfilter fieldset.frow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.mapfilter fieldset.frow>.segbtns{flex:0 1 auto;min-width:0}
+.mapfilter fieldset.frow>select{flex:1 1 9em;max-width:14em;margin-top:0;width:auto}
