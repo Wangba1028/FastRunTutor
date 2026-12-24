@@ -12,7 +12,7 @@
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=202612241425">
+<link rel="stylesheet" href="css/style.css?v=202612241427">
 </head>
 <body>
 <a class="skip" href="#main">跳到主要內容</a>
@@ -74,6 +74,7 @@
     <fieldset class="frow"><legend>身分</legend><input type="hidden" name="grade" value=""><div class="segbtns" id="gradeBtns" role="group" aria-label="老師身分"></div></fieldset>
     <details class="morefilters" id="moreFilters"><summary>更多篩選</summary><div class="morebody">
     <label>老師就讀／畢業大學<select name="university"></select></label>
+    <label>會考成績<select name="cap"><option value="">不限</option><option value="4">5A++</option><option value="3">5A+ 以上</option><option value="2">5A 以上</option><option value="1">4A 以上</option></select></label>
     <fieldset><legend>每小時鐘點費（元）</legend><div class="two"><input name="min" type="number" min="0" step="50" placeholder="最低" aria-label="最低鐘點費"><input name="max" type="number" min="0" step="50" placeholder="最高" aria-label="最高鐘點費"></div></fieldset>
     </div></details>
     <label class="frow"><span class="flab">排序</span><select name="sort"><option value="rating">綜合評價（推薦）</option><option value="ability">教學能力優先</option><option value="attitude">教學態度優先</option><option value="comm">溝通優先</option><option value="punctual">準時優先</option><option value="rateAsc">鐘點費由低到高</option><option value="rateDesc">鐘點費由高到低</option></select></label>
@@ -204,5 +205,5 @@
 <script src="data/regions.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="js/supabase-config.js"></script>
-<script src="js/app.js?v=202612241425"></script>
+<script src="js/app.js?v=202612241427"></script>
 </body></html>

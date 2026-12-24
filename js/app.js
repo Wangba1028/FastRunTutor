@@ -20,6 +20,7 @@ const CORE=[['國','國文'],['英','英文'],['數','數學']],CORE_HS=[['國',
 const subjCore=n=>n==='數學A'?'數A':n==='數學B'?'數B':coreOf(n);
 const TPE_MAP=[['',1,1,1],['北投區',1,2,2],['士林區',1,4,2],['大同區',2,1,1],['中山區',2,2,1],['松山區',2,3,1],['內湖區',2,4,2],['萬華區',3,1,1],['中正區',3,2,1],['大安區',3,3,1],['信義區',3,4,1],['南港區',3,5,1],['文山區',4,3,2]];   // 台北市方塊地圖（5 欄）：第一格「全部」＝不限
 const distMapHTML=id=>`<div id="${id}" class="distmap" role="group" aria-label="台北市行政區地圖">${TPE_MAP.map(([d,r,c,w])=>`<button type="button" data-val="${d}" aria-pressed="false" class="${d?'':'all'}" style="grid-row:${r};grid-column:${c}/span ${w}"><span class="dn">${d?d.replace(/區$/,''):'全部'}</span><small class="dc"></small></button>`).join('')}</div>`;
+const capRank=c=>({'5A++':4,'5A+':3,'5A':2,'4A 以上':1})[c]||0;   // 會考成績篩選：選「5A 以上」＝5A、5A+、5A++ 都算
 const coreMatch=(core,n)=>core==='數A'||core==='數B'?n.startsWith('數學'+core.slice(1)):coreOf(n)===core;
 const coreOf=n=>/^(國語|國文)/.test(n)?'國':/^英文/.test(n)?'英':/^數學/.test(n)?'數':'';
 const nameOf=v=>subjLabel(v);
@@ -2115,7 +2116,7 @@ async function renderTeacher(id){
 }
 async function runSearch(){
   const f=$('#filterForm'),g=n=>f.elements[n].value.trim();
-  if(['university','min','max'].some(n=>g(n)))$('#moreFilters').open=true; // 有套用隱藏中的條件時自動展開，避免看不出為何結果變少
+  if(['university','cap','min','max'].some(n=>g(n)))$('#moreFilters').open=true; // 有套用隱藏中的條件時自動展開，避免看不出為何結果變少
   $$('#levelBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('level'))));
   $$('#gradeBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('grade'))));
   syncOther(g('level'),f.elements.subject,'其他科目');   // 其他科目選項跟著階段變動
@@ -2135,7 +2136,7 @@ async function runSearch(){
   const base=all.filter(t=>   // 區域以外的條件
     (!g('level')||t.levels.includes(g('level')))&&(!g('subject')||t.subjects.includes(g('subject')))&&
     (!g('core')||t.subjects.some(x=>coreMatch(g('core'),subjLabel(x))&&(!g('level')||x.startsWith(g('level')))))&&(!g('university')||uniKey(t.university+t.dept).includes(uniKey(g('university'))))&&
-    (!g('grade')||t.grade===g('grade'))&&
+    (!g('grade')||t.grade===g('grade'))&&(!g('cap')||capRank(t.cap_score)>=+g('cap'))&&
     (!g('min')||t.rate>=+g('min'))&&(!g('max')||t.rate<=+g('max')));
   $$('#distMap button').forEach(b=>{const n=b.dataset.val?base.filter(t=>t.districts.includes(b.dataset.val)).length:base.length;const c=$('.dc',b);if(c)c.textContent=`${n} 位`;b.classList.toggle('z',!n);});   // 地圖每區顯示符合其他條件的老師人數
   let list=base.filter(t=>!g('district')||t.districts.includes(g('district')));
@@ -2283,7 +2284,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-24 14:25';
+const APP_VERSION='2026-12-24 14:27';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
