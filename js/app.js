@@ -56,6 +56,11 @@ const friendlyError=e=>/fetch|network|failed|load/i.test((e&&e.message)||'')
 const REVIEW_FIELDS=['name','university','dept','grade','exp','intro','philosophy','high_school','cap_score','gsat','scores','awards','features'];
 const REVIEW_LABEL={name:'姓名',university:'學校',dept:'科系',grade:'身分',exp:'家教經驗',intro:'自我介紹',philosophy:'教學理念',high_school:'高中母校',cap_score:'會考成績',gsat:'學測成績',scores:'其他成績與檢定',awards:'獎項',features:'教學特色'};
 // 完整履歷：有填高中母校＋成績與檢定；完整度＝選填六項填了幾項
+const UNI_ALIAS={'台灣大學':['台大'],'台灣師範大學':['師大','台師大'],'政治大學':['政大'],'台北大學':['北大'],'台北科技大學':['北科','台北科大'],'台灣科技大學':['台科'],
+  '陽明交通大學':['陽明','交大','陽交'],'台北教育大學':['北教大','國北教'],'東吳大學':['東吳'],'淡江大學':['淡江'],'輔仁大學':['輔大'],'世新大學':['世新'],'中國文化大學':['文化大學','文大'],'實踐大學':['實踐'],'銘傳大學':['銘傳']};   // 老師常寫的簡稱
+const uniHit=(text,u)=>{const k=uniKey(u);return [k].concat(UNI_ALIAS[k]||[]).some(x=>text.includes(x));};
+const uniMatch=(t,u)=>{const text=uniKey(t.university+t.dept);   // 學校篩選：模糊比對全名與常見簡稱；「其他」＝不屬於清單上任何一間
+  return /^其他/.test(u)?!CONFIG.universities.filter(x=>!/^其他/.test(x)).some(x=>uniHit(text,x)):uniHit(text,u);};
 const uniKey=x=>String(x||'').replace(/臺/g,'台').replace(/^(國立|市立|私立|臺北市立|台北市立)/,'').replace(/\s/g,'');   // 學校自填：篩選時去掉「國立」等字、臺台視為相同
 // 三項亮點：高中母校、會考、學測；填兩項以上＝完整履歷
 const capOk=t=>t.cap_score&&t.cap_score!=='不提供';
@@ -2136,7 +2141,7 @@ async function runSearch(){
   catch(e){cnt.textContent='';box.innerHTML=errorHTML(e);return;}
   const base=all.filter(t=>   // 區域以外的條件
     (!g('level')||t.levels.includes(g('level')))&&(!g('subject')||t.subjects.includes(g('subject')))&&
-    (!g('core')||t.subjects.some(x=>coreMatch(g('core'),subjLabel(x))&&(!g('level')||x.startsWith(g('level')))))&&(!g('university')||uniKey(t.university+t.dept).includes(uniKey(g('university'))))&&
+    (!g('core')||t.subjects.some(x=>coreMatch(g('core'),subjLabel(x))&&(!g('level')||x.startsWith(g('level')))))&&(!g('university')||uniMatch(t,g('university')))&&
     (!g('grade')||t.grade===g('grade'))&&(!g('cap')||capRank(t.cap_score)>=+g('cap'))&&
     (!g('min')||t.rate>=+g('min'))&&(!g('max')||t.rate<=+g('max')));
   $$('#distMap button').forEach(b=>{const n=b.dataset.val?base.filter(t=>t.districts.includes(b.dataset.val)).length:base.length;const c=$('.dc',b);if(c)c.textContent=`${n} 位`;b.classList.toggle('z',!n);});   // 地圖每區顯示符合其他條件的老師人數
@@ -2173,6 +2178,7 @@ function initStatic(){
   $('#capBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;   // 會考成績：再點一次同一顆＝回到不限
     f.cap.value=(b.dataset.val&&f.cap.value===b.dataset.val)?'':b.dataset.val;f.cap.dispatchEvent(new Event('change',{bubbles:true}));});
   $('#filterForm').addEventListener('submit',e=>{e.preventDefault();runSearch();});
+  {const mq=matchMedia('(min-width:861px)'),sync=()=>{if(mq.matches)$('#moreFilters').open=true;};sync();mq.addEventListener('change',sync);}   // 電腦版：更多篩選直接展開，不用點
   $('#filterForm').addEventListener('change',runSearch);
   $('#clearBtn').onclick=()=>{$('#filterForm').reset();$('#filterForm').elements.level.value='';$('#filterForm').elements.core.value='';$('#filterForm').elements.grade.value='';$('#filterForm').elements.cap.value='';runSearch();};  // 隱藏欄位的 value 會變成預設值，reset 無法還原，所以手動清空
   document.addEventListener('click',e=>{if(e.target.closest('[data-retry]')){Store._cache.p=null;route();}});
@@ -2287,7 +2293,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-24 14:39';
+const APP_VERSION='2026-12-24 14:42';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

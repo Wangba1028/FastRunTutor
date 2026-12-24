@@ -843,8 +843,8 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
   #filterForm .distmap button{padding:12px 2px 9px}
   #filterForm>:not(.distfs){grid-column:2/-1}
   #filterForm>fieldset.frow:nth-of-type(2){grid-row:1}#filterForm>fieldset.frow:nth-of-type(3){grid-row:2}#filterForm>fieldset.frow:nth-of-type(4){grid-row:3}#filterForm>fieldset.frow:nth-of-type(5){grid-row:4}
-  #filterForm>label.frow{grid-row:5}
-  #filterForm>details.morefilters{grid-row:6}
+  #filterForm>label.frow{grid-row:6}
+  #filterForm>details.morefilters{grid-row:5}
   #filterForm>button{grid-row:7;align-self:end;justify-self:end;padding:8px 22px;font-size:.92rem;min-height:0;width:auto}
   #filterForm>#clearBtn{grid-column:3}
   #filterForm>button[type="submit"]{grid-column:4;padding:8px 30px}
@@ -854,3 +854,13 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .mapfilter fieldset.frow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
 .mapfilter fieldset.frow>.segbtns{flex:0 1 auto;min-width:0}
 .mapfilter fieldset.frow>select{flex:1 1 9em;max-width:14em;margin-top:0;width:auto}
+/* 電腦版：「更多篩選」不收起來，學校、鐘點費直接排在條件裡 */
+@media(min-width:861px){
+  #filterForm details.morefilters{border:0;padding:0;margin:0}
+  #filterForm details.morefilters>summary{display:none}
+  #filterForm .morebody{margin-top:0;gap:12px}
+}
+.mapfilter .pricerange{flex:1 1 12em;max-width:20em;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mapfilter .pricerange input{padding:4px 8px;font-size:.88rem;min-height:0}
+.mapfilter .morebody label.frow select{max-width:20em}
+.mapfilter>label.frow select{max-width:20em}
