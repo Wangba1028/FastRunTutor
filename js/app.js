@@ -49,6 +49,7 @@ const normalizeTeacher=r=>({
   exp:r.exp||'',intro:r.intro||'',philosophy:r.philosophy||'',rate:Number(r.rate)||0,photo_url:r.photo_url||null,avatar_url:r.avatar_url||null,
   high_school:r.high_school||'',cap_score:r.cap_score||'',gsat:r.gsat||'',scores:r.scores||'',awards:r.awards||'',features:r.features||'',slots:arr(r.slots),trial:r.trial||'',
   levels:arr(r.levels),subjects:arr(r.subjects),districts:arr(r.districts),is_demo:!!r.is_demo,searchable:r.searchable!==false,match_count:Number(r.match_count)||0,is_founder:!!r.is_founder,
+  photos:arr(r.photos).slice(0,3),
   reviews:arr(r.reviews).map(x=>({from:x.from||'家長／學生',scores:x.scores||{},overall:Number(x.overall)||0,text:x.text||''}))
 });
 const friendlyError=e=>/fetch|network|failed|load/i.test((e&&e.message)||'')
@@ -2096,25 +2097,37 @@ function setupContact(t){
     };
   };
 }
+// 老師履歷頁（A 分區卡片）：沒填的項目與空卡片都不顯示
+const tpCard=(h,body)=>body?`<div class="card tpc"><h2>${h}</h2>${body}</div>`:'';
+const tpSub=(h,body)=>body?`<div class="tpsub"><h3>${h}</h3>${body}</div>`:'';
+const tpRow=(h,body)=>body?`<div class="tprow"><b>${h}</b><div>${body}</div></div>`:'';
+const subjByLevel=t=>CONFIG.levels.map(l=>{const a=t.subjects.filter(x=>x.startsWith(l)).map(x=>x.slice(l.length));return a.length?`<p><b>${esc(l)}</b>${a.map(esc).join('、')}</p>`:'';}).join('');
+const photosHTML=t=>{const a=t.photos.map(avatarSrc).filter(Boolean);return a.length?`<div class="tpphotos">${a.map((u,i)=>`<img src="${esc(u)}" alt="${esc(t.name)} 的照片 ${i+1}" loading="lazy">`).join('')}</div>`:'';};
 async function renderTeacher(id){
   const v=$('#teacherView');v.innerHTML=loadingHTML;
   let t;
   try{t=await Store.getTeacher(id);}
   catch(e){v.innerHTML='<a href="#search">← 回到搜尋結果</a>'+errorHTML(e);return;}
   if(!t){v.innerHTML='<h1>找不到這位老師</h1><p class="notice">這位老師不存在或已下架。</p><a class="btn cta" href="#search">回到找老師</a>';return;}
-  const keys=['教學態度','教學能力','準時程度','溝通能力'];
+  const n=t.reviews.length;   // 評價：先給平均分數，展開才逐筆列出家長說明（新到舊）；還沒有評價的留在最下面
+  const revCard=tpCard('學生公開評價',n?`<div class="ravg"><div class="ravgn"><b>${avg(t).toFixed(1)}</b><span>★</span><small>${n} 則平均</small></div>
+    <div class="ravgd">${SCORE_DIMS.map(([k,l])=>{const x=dimAvg(t,k);return x?`<span>${l}</span><i><u style="width:${x*20}%"></u></i><b>${x.toFixed(1)}</b>`:'';}).join('')}</div></div>
+    <details class="revmore"><summary><span class="op">看家長的說明（${n} 則）▼</span><span class="cl">收合 ▲</span></summary>${t.reviews.map(r=>`<div class="rev"><b>★ ${r.overall}　${esc(r.from)}</b><p class="pre">${r.text?esc(r.text):'沒有留下說明'}</p></div>`).join('')}</details>`:'<p class="note">目前還沒有評價。</p>');
   v.innerHTML=`<a href="#search">← 回到搜尋結果</a>
-  <div class="detail"><div class="card"><div class="top" style="display:flex;gap:16px;align-items:center">${avatarTag(t,'av lg')}
-  <div><h1 style="margin:0">${esc(t.name)}</h1><p class="star" style="margin:0">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則公開評價）`:'尚無評價'}</p>${subScoresHTML(t)}</div></div>
-  <h2 style="margin-top:20px">基本資料</h2><div class="bars"><b>學校與科系</b><span>${esc([t.university,t.dept].filter(Boolean).join(' '))}</span><b>身分</b><span>${esc(idLabel(t.grade))}</span><b>教學經驗</b><span>${esc(t.exp)}</span><b>教學科目</b><span>${t.subjects.map(esc).join('、')}</span><b>教學對象</b><span>${t.levels.join('、')}</span><b>可授課行政區</b><span>${t.districts.map(esc).join('、')}</span><b>鐘點費</b><span>${t.rate} 元／小時</span></div>
-  ${hiList(t).length||t.scores||t.awards||t.features||t.slots.length||t.trial?`<h2 style="margin-top:20px">學經歷與成績${isFull(t)?' <span class="badge info">完整履歷</span>':''}</h2>
-    ${hiList(t).length?`<div class="tsec"><b>亮點</b><p>${hiList(t).map(esc).join('｜')}</p></div>`:''}
-    ${t.scores?`<div class="tsec"><b>其他成績與檢定</b>${linesHTML(t.scores)}</div>`:''}
-    ${t.awards?`<div class="tsec"><b>獎項</b>${linesHTML(t.awards)}</div>`:''}
-    ${t.features?`<div class="tsec"><b>教學特色</b>${linesHTML(t.features)}</div>`:''}
-    ${t.slots.length||t.trial?`<div class="tsec"><b>上課時段與試教</b><p>${[t.slots.join('、'),t.trial?'試教：'+t.trial:''].filter(Boolean).map(esc).join('｜')}</p></div>`:''}`:''}
-  <h2 style="margin-top:20px">自我介紹</h2><p>${esc(t.intro)}</p><h2>教學理念</h2><p>${esc(t.philosophy)}</p>
-  <h2>學生公開評價</h2>${t.reviews.length?'':'<p class="note">目前還沒有評價。</p>'}${t.reviews.map(r=>`<div class="rev"><b>${esc(r.from)}　★ ${r.overall}</b><div class="bars">${keys.map(k=>`<span>${k}</span><span>${r.scores[k]} / 5</span>`).join('')}</div><p>${esc(r.text)}</p></div>`).join('')}</div>
+  <div class="detail"><div class="tpmain">
+  <div class="card tphead">${avatarTag(t,'av lg')}<div><h1>${esc(t.name)}</h1>
+    <p>${esc([t.university,t.dept].filter(Boolean).join(' '))}</p><p>${idTag(t.grade)}${isFull(t)?' <span class="badge info">完整履歷</span>':''}</p>
+    <p class="tprate">${t.rate} 元／小時</p><p class="star">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則公開評價）`:'尚無評價'}</p></div>
+    ${photosHTML(t)}</div>
+  ${tpCard('學歷與成績',(hiList(t).length?`<div class="tphi">${[['高中',t.high_school],['會考',capOk(t)?t.cap_score:''],['學測',t.gsat]].filter(x=>x[1]).map(x=>`<div><small>${x[0]}</small><b>${esc(x[1])}</b></div>`).join('')}</div>`:'')
+    +tpSub('其他成績與檢定',t.scores&&linesHTML(t.scores))+tpSub('獎項',t.awards&&linesHTML(t.awards)))}
+  ${t.reviews.length?revCard:''}
+  ${tpCard('自我介紹',t.intro?`<p class="pre">${esc(t.intro)}</p>`:'')}
+  ${tpCard('教學方式',tpSub('教學經驗',t.exp&&`<p class="pre">${esc(t.exp)}</p>`)+tpSub('教學理念',t.philosophy&&`<p class="pre">${esc(t.philosophy)}</p>`)+tpSub('教學特色',t.features&&linesHTML(t.features)))}
+  ${tpCard('上課資訊',tpRow('科目',subjByLevel(t))+tpRow('地區',t.districts.length===CITY.districts.length?`${esc(CITY.name)}全部 ${t.districts.length} 區`:t.districts.map(esc).join('、'))
+    +tpRow('時段',t.slots.map(x=>`<span class="tpchip">${esc(x)}</span>`).join(''))+tpRow('試教',t.trial?`<span class="tpchip ok">${esc(t.trial)}</span>`:''))}
+  ${t.reviews.length?'':revCard}
+  </div>
   <aside class="card"><h2>聯絡老師</h2><p class="note">按「聯絡老師」並選擇您的家教需求，老師就會收到邀請。老師同意後，會用您在需求裡留下的方式聯絡您（家長免費）；老師的電話、Email 與 LINE 不會公開。平台不代收學費。</p>
   <button class="btn cta" id="contactBtn" type="button">聯絡老師</button><div id="contactMsg" role="status" aria-live="polite"></div>
   </aside></div>`;   // 「評價這位老師」區塊暫時拿掉（使用者之後再找地方放回；renderReviewBox 保留）
@@ -2294,7 +2307,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-24 14:49';
+const APP_VERSION='2026-12-24 19:45';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
