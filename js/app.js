@@ -592,7 +592,7 @@ const field=(f)=>{
   let c='';
   if(f.type==='select')c=`<select id="${f.name}" name="${f.name}">${f.optLabels?`<option value="">${f.first||'請選擇'}</option>`+f.options.map(v=>`<option value="${esc(v)}">${esc(f.optLabels[v]||v)}</option>`).join(''):opts(f.options,f.first||'請選擇')}</select>`;
   else if(f.type==='textarea')c=`<textarea id="${f.name}" name="${f.name}"${f.max?` maxlength="${f.max}"`:''}${f.placeholder?` placeholder="${esc(f.placeholder)}"`:''}></textarea>`;
-  else if(f.type==='agree')c=`<label class="agree"><input type="checkbox" id="${f.name}" name="${f.name}" value="1"><span>${esc(f.text)}</span></label>`;
+  else if(f.type==='agree')c=`<label class="agree"><input type="checkbox" id="${f.name}" name="${f.name}" value="1"><span>${f.html||esc(f.text)}</span></label>`;
   else if(f.type==='checks'&&f.groups)c=f.groups.map(g=>`<div class="chkgroup"><strong>${esc(g.label)}</strong><div class="checks">${g.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(subjLabel(o))}</label>`).join('')}</div></div>`).join('');
   else if(f.type==='checks')c=`<div class="checks">${f.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(o)}</label>`).join('')}</div>`;
   else c=`<input id="${f.name}" name="${f.name}" type="${f.type||'text'}" ${f.attrs||''}>`;
@@ -635,8 +635,9 @@ const TUTOR_FIELDS=[   // 老師履歷：1～4 區為快速履歷（必填寫在
  {name:'trial',label:'試教',type:'select',inline:true,noMark:true,options:['免費試教','比照正式薪資','可討論','不提供']}];
 TUTOR_FIELDS.forEach(f=>{if(f.name&&f.type!=='checks')f.errInBox=true;});   // 老師履歷：沒填的提示一律放進格子裡
 const MODES=['到府面對面','外地點面對面（如圖書館、咖啡廳）','皆可'];
-const CONSENT_VERSION='v2-2026-12';   // 同意文字改版就要換版本號（資料庫會記錄家長同意的是哪一版）
-const CONSENT_TEXT='我了解並同意：①「本次學生需求」（年級、科目、地區、上課方式、預算、頻率與公開說明）會公開給所有通過審核的老師；②「家長聯絡資料」（姓名、手機、Email、LINE ID 與私人說明）只有我選擇的老師同意後，才會提供給該位老師。';
+const CONSENT_VERSION='v3-2026-12-24';   // 同意文字改版就要換版本號（資料庫會記錄家長同意的是哪一版；各版文字見 supabase/consent_versions.md）
+const LEGAL_LINK=(h,t)=>`<a href="#${h}" target="_blank" rel="noopener">《${t}》</a>`;   // 新分頁打開，不會清掉填到一半的需求
+const CONSENT_HTML=`我已閱讀並同意${LEGAL_LINK('terms','服務條款')}與${LEGAL_LINK('privacy','隱私權政策')}，並了解：<br>①「本次學生需求」（年級、科目、地區、上課方式、預算、頻率與公開說明）會公開給通過審核的老師；<br>②「家長聯絡資料」（姓名、手機、Email、LINE ID 與私人說明）只有我選擇的老師同意後，才會提供給該位老師；<br>③ 我填寫的資料真實、正確；<br>④ 平台只提供媒合服務，上課時間、地點、費用與教學內容，由我和老師自行約定。`;
 const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
 // 欄位在每次顯示頁面時產生，日期範圍才會是「今天起 180 天」
 const reqFields=()=>{
@@ -663,7 +664,7 @@ const reqFields=()=>{
  {name:'note',label:'私人說明',type:'textarea',max:1000,
    tips:['⚠ 請勿填寫孩子全名、完整住址或學校'],
    placeholder:'・方便接電話或回訊息的時段，例如平日晚上 8 點後\n・偏好的聯絡方式，例如先傳 LINE 再打電話\n・比較詳細的上課地點，例如捷運站附近、社區名稱\n・其他想私下跟老師說的事，例如孩子的學習狀況'},
- {name:'consent',label:'我同意將聯絡資料提供給我選擇的老師',type:'agree',text:CONSENT_TEXT,required:true}];
+ {name:'consent',label:'我同意將聯絡資料提供給我選擇的老師',type:'agree',html:CONSENT_HTML,required:true}];
 };
 
 function collect(form,fields){
@@ -2282,7 +2283,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-24 14:20';
+const APP_VERSION='2026-12-24 14:25';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
