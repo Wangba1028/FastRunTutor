@@ -1,0 +1,5 @@
+-- 創始會員（2026-12-24 起）：依老師送出履歷的時間 teachers.created_at 判斷
+-- founder_program：招募開始／結束時間（結束時間決定後再填 end_at）
+-- founder_overrides：管理者個別指定（測試：1001 王大陸＝是）
+-- public.is_founder(teacher_id)；teachers_public、request_applicants 多一欄 is_founder
+-- 結束招募：update public.founder_program set end_at='YYYY-MM-DD 00:00:00+08', updated_at=now() where id=1;
