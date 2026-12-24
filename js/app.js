@@ -1807,7 +1807,7 @@ async function renderRequest(seq,arg){
   reqFlash='';
   setupForm($('#requestForm'),reqFields(),async d=>{
     const rid=await Store.submitRequest(d);
-    let msg='需求已發布！只有您選擇的老師可以解鎖您的聯絡資料。';
+    let msg='需求已發布！只有您選擇的老師可以取得您的聯絡資料。';
     if(pendingInvite&&rid){const pi=pendingInvite;pendingInvite=null;
       try{await Store.inviteTeacher(Number(rid),pi.tid);msg=`需求已發布，並已邀請「${pi.name}」。老師登入後會看到邀請，同意後就能和您聯絡。`;}
       catch(e){msg='需求已發布，但邀請老師失敗：'+friendlyWriteError(e);}}
@@ -1834,7 +1834,7 @@ const SHOW_PARENT_REVIEW_DUE=false;
 function pendingReviewNotice(list){
   const due=list.filter(x=>x.due);if(!due.length)return '';
   const isT=due[0].role==='teacher';
-  const items=due.slice(0,5).map(x=>isT?`<li>${esc(String(x.title).replace(/／(國小|國中|高中)/,'／'))}（解鎖於 ${esc(dateText(x.unlocked_at))}）</li>`:`<li><a href="#teacher/${x.teacher_id}" data-goreview="1">${esc(x.title)}</a>（解鎖於 ${esc(dateText(x.unlocked_at))}）</li>`).join('');
+  const items=due.slice(0,5).map(x=>isT?`<li>${esc(String(x.title).replace(/／(國小|國中|高中)/,'／'))}（解鎖於 ${esc(dateText(x.unlocked_at))}）</li>`:`<li><a href="#teacher/${x.teacher_id}" data-goreview="1">${esc(x.title)}</a>（老師同意於 ${esc(dateText(x.unlocked_at))}）</li>`).join('');
   return `<div class="notice reviewdue" role="status"><strong>${IC_STAR}您有 ${due.length} 筆待評價</strong><p style="margin:4px 0">${isT?'這些學生解鎖已超過 7 天。':'這些老師同意已超過 7 天。您的評價能幫助其他家長找到好老師。'}</p><ul style="margin:4px 0 0;padding-left:20px">${items}</ul>${isT?'<p class="note" style="margin:4px 0 0">到「聯絡家長」點開案件，按「評價這位學生」。</p>':''}</div>`;
 }
 // 一位家長對一筆需求只能選一位老師：沒選時顯示「選擇這位老師」；已選時，被選者可「取消選擇」，其他人顯示「目前未選擇」並可「改選」
@@ -1909,7 +1909,7 @@ async function loadMyRequests(seq){
   if(seq!==navSeq||!$('#myRequests'))return;
   const isMatchTab=reqTab==='match';
   list=list.filter(r=>isMatchTab?r.status==='matched':r.status!=='matched');   // 「媒合成功」分頁只放已媒合；「我的發布」放其他
-  if(!list.length){$('#myRequests').innerHTML=isMatchTab?'<p class="note">目前還沒有媒合成功的需求。老師解鎖並和您談好後，請在「我的發布」按「已談好，確認上課」。</p>':'<p class="note">目前沒有進行中的需求。</p><button type="button" class="btn cta" id="goNewReq">發布新需求</button>';const g=$('#goNewReq');if(g)g.onclick=()=>{location.hash='#request/new';};return;}
+  if(!list.length){$('#myRequests').innerHTML=isMatchTab?'<p class="note">目前還沒有媒合成功的需求。老師聯絡您並談好後，請在「我的發布」按「已談好，確認上課」。</p>':'<p class="note">目前沒有進行中的需求。</p><button type="button" class="btn cta" id="goNewReq">發布新需求</button>';const g=$('#goNewReq');if(g)g.onclick=()=>{location.hash='#request/new';};return;}
   let apps=[],sels=[],appsErr=false,pend=[],mts=[];
   try{[apps,sels]=await Promise.all([Store.listApplicants(),Store.listSelections()]);}catch(e){appsErr=true;}
   try{mts=await Store.listMyMatches();}catch(e){}
@@ -2282,7 +2282,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-24 14:15';
+const APP_VERSION='2026-12-24 14:16';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
