@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>快跑家教 FastRunTutor｜台北市面對面家教媒合平台</title>
-<meta name="description" content="快跑家教是台北市面對面家教媒合平台。依行政區、科目、老師身分與鐘點費搜尋家教老師，大學生與社會人士都能登記成為家教，推廣期間免費。">
+<meta name="description" content="快跑家教是台北市面對面家教媒合平台。依行政區、科目、老師身分與時薪搜尋家教老師，大學生與社會人士都能登記成為家教，推廣期間免費。">
 <meta property="og:title" content="快跑家教 FastRunTutor｜台北市面對面家教媒合平台">
 <meta property="og:description" content="找到適合您的家教老師。服務台北市 12 個行政區，推廣期間，老師登記、履歷刊登、家長搜尋及基本媒合皆不收費。">
 <meta property="og:type" content="website">
@@ -12,7 +12,7 @@
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=202612260004">
+<link rel="stylesheet" href="css/style.css?v=202612260007">
 </head>
 <body>
 <a class="skip" href="#main">跳到主要內容</a>
@@ -76,9 +76,9 @@
     <fieldset class="frow"><legend>會考</legend><input type="hidden" name="cap" value=""><div class="segbtns" id="capBtns" role="group" aria-label="老師的會考成績"><button type="button" class="segbtn" data-val="" aria-pressed="true">不限</button><button type="button" class="segbtn" data-val="4" aria-pressed="false">5A++</button><button type="button" class="segbtn" data-val="3" aria-pressed="false">5A+ 以上</button><button type="button" class="segbtn" data-val="2" aria-pressed="false">5A 以上</button><button type="button" class="segbtn" data-val="1" aria-pressed="false">4A 以上</button></div></fieldset>
     <details class="morefilters" id="moreFilters"><summary>更多篩選</summary><div class="morebody">
     <label class="frow"><span class="flab">大學</span><select name="university" aria-label="老師就讀／畢業大學"></select></label>
-    <fieldset class="frow"><legend>鐘點費</legend><div class="two pricerange"><input name="min" type="number" min="0" step="50" placeholder="最低" aria-label="最低鐘點費"><input name="max" type="number" min="0" step="50" placeholder="最高" aria-label="最高鐘點費"></div></fieldset>
+    <fieldset class="frow"><legend>時薪</legend><div class="two pricerange"><input name="min" type="number" min="0" step="50" placeholder="最低" aria-label="最低時薪"><input name="max" type="number" min="0" step="50" placeholder="最高" aria-label="最高時薪"></div></fieldset>
     </div></details>
-    <label class="frow"><span class="flab">排序</span><select name="sort"><option value="rating">綜合評價（推薦）</option><option value="ability">教學能力優先</option><option value="attitude">教學態度優先</option><option value="comm">溝通優先</option><option value="punctual">準時優先</option><option value="rateAsc">鐘點費由低到高</option><option value="rateDesc">鐘點費由高到低</option></select></label>
+    <label class="frow"><span class="flab">排序</span><select name="sort"><option value="rating">綜合評價（推薦）</option><option value="ability">教學能力優先</option><option value="attitude">教學態度優先</option><option value="comm">溝通優先</option><option value="punctual">準時優先</option><option value="rateAsc">時薪由低到高</option><option value="rateDesc">時薪由高到低</option></select></label>
     <button class="btn cta" type="submit">搜尋</button><button class="btn ghost" type="button" id="clearBtn">清除篩選條件</button>
   </form>
   <div><p id="resultCount" role="status" aria-live="polite"></p><div class="cards" id="results"></div></div></div>
@@ -117,13 +117,13 @@
   <li><strong>填寫履歷：</strong>到「我要當家教」填寫老師履歷並送出。</li>
   <li><strong>平台審核：</strong>送出後由平台審核，審核通過，履歷才會公開在「找老師」。沒通過時，可以在「老師管理」的「我的履歷」看到原因，修改後重新送出。</li>
   <li><strong>開始找學生：</strong>通過後，家長可以找到並邀請您；您也可以到「找學生」，對家長的需求表達意願。</li>
-  <li><strong>修改履歷：</strong>之後可以隨時到「老師管理」的「我的履歷」修改。鐘點費、學生階段、科目、上課地區、上課時段與試教會立即生效；姓名、學校、自我介紹等內容，要再經過平台審核，審核期間家長看到的仍是原本的內容。</li></ol></div></section>
+  <li><strong>修改履歷：</strong>之後可以隨時到「老師管理」的「我的履歷」修改。時薪、學生階段、科目、上課地區、上課時段與試教會立即生效；姓名、學校、自我介紹等內容，要再經過平台審核，審核期間家長看到的仍是原本的內容。</li></ol></div></section>
 
 <section data-page="faq" hidden><div class="wrap sect narrow legal"><h1>常見問題</h1>
   <h2>一般問題</h2>
   <details><summary>快跑家教是什麼？</summary><p>快跑家教是台北市 12 區面對面家教的媒合平台。家長可以依地區、年級、科目找老師並邀請，也可以發布家教需求；老師可以建立履歷，並主動到「找學生」表達意願。</p></details>
   <details><summary>使用平台要付費嗎？</summary><p>現階段家長使用平台不收費。推廣期間，老師登記、刊登、表達意願與取得聯絡資料也都不收費。如果調整收費方式，會事先在平台公告。</p></details>
-  <details><summary>平台會安排上課或代收學費嗎？</summary><p>不會。上課時間、地點、鐘點費與教學方式，由家長和老師自行協議；平台不代收學費。</p></details>
+  <details><summary>平台會安排上課或代收學費嗎？</summary><p>不會。上課時間、地點、時薪與教學方式，由家長和老師自行協議；平台不代收學費。</p></details>
   <details><summary>目前服務哪些地區？</summary><p>台北市 12 個行政區的面對面家教。</p></details>
   <h2>家長問題</h2>
   <details><summary>怎麼找老師？</summary><p>到「找老師」點選您家所在的行政區，再選年級、科目與老師身分，就能看到可以到這一區上課的老師。點老師卡片可以看完整履歷與家長評價。</p></details>
@@ -211,5 +211,5 @@
 <script src="data/regions.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="js/supabase-config.js"></script>
-<script src="js/app.js?v=202612260004"></script>
+<script src="js/app.js?v=202612260007"></script>
 </body></html>

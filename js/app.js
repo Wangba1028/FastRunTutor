@@ -683,7 +683,7 @@ const TUTOR_FIELDS=[   // 老師履歷：1～4 區為快速履歷（必填寫在
  {name:'name',label:'姓名',required:true,inline:true,noMark:true,attrs:'maxlength="50" autocomplete="name"'},
  {name:'university',label:'學校科系',required:true,inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：台灣大學 電機系"'},
  {name:'grade',label:'身分',type:'select',options:CONFIG.grades,optLabels:{'現役學生':'現役學生（大學生、研究生）','社會人士':'社會人士（已畢業或在職）'},required:true,inline:true,noMark:true},
- {name:'rate',label:'鐘點費',required:true,inline:true,noMark:true,attrs:'maxlength="4" inputmode="numeric" placeholder="例如：600（元／小時）"',pattern:'^[1-9][0-9]{2,3}$',patternMsg:'請輸入三位數或四位數的數字，例如 600 或 1200'},
+ {name:'rate',label:'時薪',required:true,inline:true,noMark:true,attrs:'maxlength="4" inputmode="numeric" placeholder="例如：600（元／小時）"',pattern:'^[1-9][0-9]{2,3}$',patternMsg:'請輸入三位數或四位數的數字，例如 600 或 1200'},
  {name:'high_school',label:'高中母校',inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：建國中學、北一女中 數理資優班"'},
  {name:'cap_score',label:'會考成績',type:'select',first:'選填',options:['5A++','5A+','5A','4A 以上','不提供'],inline:true,noMark:true},
  {name:'gsat',label:'學測成績',inline:true,noMark:true,attrs:'maxlength="20" placeholder="例如：數學 15、英文 14"'},
@@ -1046,7 +1046,7 @@ async function renderBoard(t,seq,opt={}){
         b.disabled=false;if(q)showQuota(q);
         if(q&&q.remaining<=0){msg.innerHTML=`<p class="err">本週接單次數已用完（每週 ${q.limit} 次），下週一會重新計算。</p>`;return;}
         const info=card.dataset.info||'';
-        if(!await askConfirm(`${info}\n\n按「我要接單」只是向家長表達意願，家長會在自己的頁面看到您的公開履歷。表達意願即表示您接受家長開的時薪。\n\n${q?`本週剩餘接單次數：${q.remaining}／${q.limit} 次\n確認後會扣 1 次，之後取消接單也不會退還。`:'目前無法讀取本週剩餘次數。'}`,{title:'確定要接這筆需求嗎？',ok:'確定接單'}))return;
+        if(!await askConfirm(`${info}\n\n按「我要接單」只是向家長表達意願，家長會在自己的頁面看到您的公開履歷。表達意願即表示您接受家長的預算。\n\n${q?`本週剩餘接單次數：${q.remaining}／${q.limit} 次\n確認後會扣 1 次，之後取消接單也不會退還。`:'目前無法讀取本週剩餘次數。'}`,{title:'確定要接這筆需求嗎？',ok:'確定接單'}))return;
       }
       b.disabled=true;
       try{await (apply?Store.applyToRequest(id):Store.withdrawApplication(id));}
@@ -1308,7 +1308,7 @@ async function renderMyApps(t,seq,opt={}){
     if(b.dataset.act==='unlock'){
       const shown=Number(b.dataset.fee);
       const bud=Number(b.dataset.budget);
-      const text=`確定要解鎖這位家長的聯絡資料嗎？\n\n${bud?`• 家長開的時薪：${bud} 元／時，解鎖即表示您接受這個價格。\n`:''}• 本次解鎖費用：${ntd(shown)}\n• 解鎖後可取得家長提供的姓名、電話、Email 與 LINE ID。\n• 聯絡資料僅限這筆需求使用，禁止轉傳、公開或用於其他用途。\n• 解鎖後會留下解鎖紀錄與當時的費用。\n\n按「確定」＝確認解鎖；按「取消」＝不解鎖。`;
+      const text=`確定要解鎖這位家長的聯絡資料嗎？\n\n${bud?`• 家長的預算：${bud} 元／時，解鎖即表示您接受這個價格。\n`:''}• 本次解鎖費用：${ntd(shown)}\n• 解鎖後可取得家長提供的姓名、電話、Email 與 LINE ID。\n• 聯絡資料僅限這筆需求使用，禁止轉傳、公開或用於其他用途。\n• 解鎖後會留下解鎖紀錄與當時的費用。\n\n按「確定」＝確認解鎖；按「取消」＝不解鎖。`;
       if(!await askConfirm(text))return;
       b.disabled=true;
       try{
@@ -2568,7 +2568,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 00:04';
+const APP_VERSION='2026-12-26 00:07';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

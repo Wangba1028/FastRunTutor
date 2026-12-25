@@ -12,7 +12,7 @@ export function content(d){
       rows:[['被檢舉',who],['原因',rs]],btn:'到後台處理',url:SITE+'#admin/reports',tip:'為了保護隱私，檢舉人和詳細經過只在後台看得到。',why:'您是快跑家教的管理者'};
   }
   const s=subj(d),list=(d.teachers||[]).slice(0,3).map(t=>[t.name,t.school]),n=(d.teachers||[]).length;
-  const rows=[['學生',s],['地區',`台北市${d.district}`],['鐘點費',`${d.budget} 元／小時`],['上課次數',d.frequency]].filter(r=>r[1]);
+  const rows=[['學生',s],['地區',`台北市${d.district}`],['預算',`${d.budget} 元／小時`],['上課次數',d.frequency]].filter(r=>r[1]);
   if(d.kind==='teacher_selected')return d.reinvited?{
     subject:`【快跑家教】家長再次邀請您：${s}（${d.district}）`,hi:`${d.teacher_name}老師您好`,title:'家長再次邀請您',
     body:'家長希望再跟您談談這筆家教。您已經有家長的聯絡資料，請儘早聯絡。',rows,btn:'查看案件',url:SITE+'#dashboard/applications',
