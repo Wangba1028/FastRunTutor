@@ -67,7 +67,7 @@ begin
   if rs is distinct from 'open' then return '需求已關閉或已媒合'; end if;
   select teacher_id into sel from public.tutoring_selections where request_id = o.request_id and status = 'active';
   if o.kind = 'teacher_selected' then
-    if sel is distinct from o.teacher_id then return '家長已改選或取消'; end if;
+    if sel is distinct from o.teacher_id then return '家長已重選或取消'; end if;
     if exists (select 1 from public.request_unlocks u where u.request_id = o.request_id and u.teacher_id = o.teacher_id and u.unlocked_at >= o.created_at) then return '老師已解鎖'; end if;
   else
     if sel is not null then return '家長已選好老師'; end if;

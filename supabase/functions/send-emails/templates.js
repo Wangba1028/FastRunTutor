@@ -6,30 +6,30 @@ const subj=d=>String(d.subject||'').startsWith(d.level)?d.subject:`${d.level}${d
 const RP={false_info:'資料不實',harass:'騷擾或不當言行',impersonate:'冒用他人身分或照片',fake_contact:'假資料或電話不通',mismatch:'實際情況跟需求不符',unpaid:'不付學費',other:'其他'};
 export function content(d){
   if(d.kind==='report'){   // 寄給管理者。檢舉人與詳細經過不放信裡，只在後台看
-    const p=d.direction==='p2t',who=p?`老師 ${d.teacher_name||''}`.trim():`家長（案件 ${d.case_no||'已刪除'}）`,rs=RP[d.reason]||'其他',n=Number(d.reporters)||1;
+    const p=d.direction==='p2t',who=p?`老師 ${d.teacher_name||''}`.trim():`家長（需求 ${d.case_no||'已刪除'}）`,rs=RP[d.reason]||'其他',n=Number(d.reporters)||1;
     return {subject:`【快跑家教】收到檢舉：${rs}｜${who}`,hi:'管理者您好',title:p?'有家長檢舉老師':'有老師檢舉家長',
       body:n>1?`${p?'這位老師':'這位家長'}已被 ${n} 位不同的${p?'家長':'老師'}檢舉，請優先處理。`:'請到後台看檢舉的詳細內容，並決定怎麼處理。',
       rows:[['被檢舉',who],['原因',rs]],btn:'到後台處理',url:SITE+'#admin/reports',tip:'為了保護隱私，檢舉人和詳細經過只在後台看得到。',why:'您是快跑家教的管理者'};
   }
   const s=subj(d),list=(d.teachers||[]).slice(0,3).map(t=>[t.name,t.school]),n=(d.teachers||[]).length;
-  const rows=[['學生',s],['地區',`台北市${d.district}`],['預算',`${d.budget} 元／小時`],['上課次數',d.frequency]].filter(r=>r[1]);
+  const rows=[['學生',s],['地區',`台北市${d.district}`],['預算',`${d.budget} 元／時`],['上課頻率',d.frequency]].filter(r=>r[1]);
   if(d.kind==='teacher_selected')return d.reinvited?{
     subject:`【快跑家教】家長再次邀請您：${s}（${d.district}）`,hi:`${d.teacher_name}老師您好`,title:'家長再次邀請您',
-    body:'家長希望再跟您談談這筆家教。您已經有家長的聯絡資料，請儘早聯絡。',rows,btn:'查看案件',url:SITE+'#dashboard/applications',
-    tip:'時間不合適？可以在同一頁結束這筆，家長就能改找其他老師。',why:'您在快跑家教有老師履歷'}:{
+    body:'家長希望再跟您談談這筆家教。您已經有家長的聯絡資料，請儘早聯絡。',rows,btn:'查看需求',url:SITE+'#dashboard/applications',
+    tip:'時間不合適？可以在同一頁結束這筆，家長就能改找其他老師。',why:'您在快跑家教有老師介紹'}:{
     subject:`【快跑家教】有家長選擇您：${s}（${d.district}）`,hi:`${d.teacher_name}老師您好`,title:'有家長選擇您了',
-    body:'家長看過您的履歷，選擇由您來教。解鎖後就能取得聯絡資料，請儘早聯絡家長。',rows,
+    body:'家長看過您的介紹，選擇由您來教。解鎖後就能取得聯絡資料，請儘早聯絡家長。',rows,
     fee:Number(d.fee)>0?`解鎖費用 NT$${Number(d.fee)}`:'推廣期間，解鎖不收費',btn:'查看並解鎖',url:SITE+'#dashboard/applications',
-    tip:'時間不合適？可以在同一頁婉拒，家長就能改找其他老師。',why:'您在快跑家教有老師履歷'};
+    tip:'時間不合適？可以在同一頁婉拒，家長就能改找其他老師。',why:'您在快跑家教有老師介紹'};
   if(d.kind==='parent_interest')return {
-    subject:`【快跑家教】有 ${n} 位老師對您的需求有興趣：${s}`,hi:'您好',title:`有 ${n} 位老師對您的需求有興趣`,
-    body:'請看看老師的履歷，選擇一位適合的老師。',list,rows:[rows[0],rows[1]],btn:'看履歷，選擇老師',url:SITE+'#request',
-    tip:'您選擇的老師同意後，才可以取得您的聯絡資料。',why:'您在快跑家教有發布家教需求'};
+    subject:`【快跑家教】有 ${n} 位老師對您的需求表達意願：${s}`,hi:'您好',title:`有 ${n} 位老師對您的需求表達意願`,
+    body:'請看看老師的介紹，選擇一位適合的老師。',list,rows:[rows[0],rows[1]],btn:'看介紹，選擇老師',url:SITE+'#request',
+    tip:'您選擇的老師同意後，才可以取得您的聯絡資料。',why:'您在快跑家教有發布需求'};
   return {
-    subject:`【快跑家教】請重新選擇老師：${s}`,hi:'您好',title:'請重新選擇老師',
-    body:`${d.teacher_name?d.teacher_name+'老師':'這位老師'}這次沒辦法接您的家教。${n?`還有 ${n} 位老師對您的需求有興趣，可以直接選擇。`:'您的需求還在開放中，可以到「找老師」主動邀請其他老師。'}`,
-    list,rows:[rows[0],rows[1]],btn:n?'重新選擇老師':'去找老師',url:SITE+(n?'#request':'#search'),
-    tip:'需求 14 天沒有動靜會自動關閉。',why:'您在快跑家教有發布家教需求'};
+    subject:`【快跑家教】請重選老師：${s}`,hi:'您好',title:'請重選老師',
+    body:`${d.teacher_name?d.teacher_name+'老師':'這位老師'}這次沒辦法接您的家教。${n?`還有 ${n} 位老師對您的需求表達意願，可以直接選擇。`:'您的需求還在開放中，可以到「找老師」主動邀請其他老師。'}`,
+    list,rows:[rows[0],rows[1]],btn:n?'重選老師':'去找老師',url:SITE+(n?'#request':'#search'),
+    tip:'需求 14 天沒有動靜會自動關閉。',why:'您在快跑家教有發布需求'};
 }
 const btn=c=>`<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td align="center" bgcolor="#1F5FD6" style="border-radius:10px"><a href="${esc(c.url)}" style="${F}display:block;padding:15px 20px;color:#ffffff;font-size:18px;font-weight:bold;text-decoration:none">${esc(c.btn)}</a></td></tr></table>`;
 const p=(t,st='')=>`<p style="${F}margin:0 0 14px;font-size:16px;line-height:1.7;color:#16233A;${st}">${esc(t)}</p>`;
