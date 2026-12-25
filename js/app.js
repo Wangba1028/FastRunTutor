@@ -199,7 +199,7 @@ function friendlyWriteError(e){
   if(/ERR_ALREADY_APPLIED/.test(m))return '您已經對這筆需求表達過接單意願了。';
   if(/ERR_OWN_REQUEST/.test(m))return '不能對自己發布的需求接單。';
   if(/ERR_NOT_FOUND/.test(m))return '找不到這筆需求或相關紀錄，請重新整理頁面。';
-  if(/ERR_LIMIT\b/.test(m))return '本週接單次數已用完，下週一會重新計算。';
+  if(/ERR_LIMIT\b/.test(m))return '本週表達意願次數已用完，下週一會重新計算。';
   if(/ERR_HIDDEN_BY_ADMIN/.test(m))return '這筆需求已被管理者下架，無法變更狀態。';
   if(/ERR_LIMIT_OPEN/.test(m)){const n=(m.match(/ERR_LIMIT_OPEN:(\d+)/)||[])[1];return `您目前已有 ${n||'上限數量'} 筆開放中的需求，請先關閉一筆再發布。`;}   // 上限由資料庫 open_request_limit() 決定
   if(code==='23505')return '這個帳號已經建立過老師履歷。';
@@ -1040,13 +1040,13 @@ async function renderBoard(t,seq,opt={}){
         <div class="rmsg" role="status"></div></div>`;}).join(''):(all.length?'<div class="card empty"><h3>沒有其他可接的需求</h3><p>符合條件的需求您都接過了，可以到「我的接單」查看進度，或勾選「顯示已接單」。</p></div>':list.length?'<div class="card empty"><h3>找不到符合條件的需求</h3><p>請放寬年級、科目或地區條件。</p></div>':'<div class="card empty"><h3>目前沒有開放中的需求</h3><p>有新的需求時會顯示在這裡。</p></div>');
     $$('#boardList [data-act]').forEach(b=>{b.onclick=async()=>{
       const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card),apply=b.dataset.act==='apply';
-      if(!apply&&!await askConfirm('確定要取消對這筆需求的接單意願嗎？\n\n取消後，本週已使用的接單次數不會退還。'))return;
+      if(!apply&&!await askConfirm('確定要取消對這筆需求的接單意願嗎？\n\n取消後，本週已使用的表達意願次數不會退還。'))return;
       if(apply){
         b.disabled=true;let q=null;try{q=await Store.myApplyQuota();}catch(e){}
         b.disabled=false;if(q)showQuota(q);
-        if(q&&q.remaining<=0){msg.innerHTML=`<p class="err">本週接單次數已用完（每週 ${q.limit} 次），下週一會重新計算。</p>`;return;}
+        if(q&&q.remaining<=0){msg.innerHTML=`<p class="err">本週表達意願次數已用完（每週 ${q.limit} 次），下週一會重新計算。</p>`;return;}
         const info=card.dataset.info||'';
-        if(!await askConfirm(`${info}\n\n按「我要接單」只是向家長表達意願，家長會在自己的頁面看到您的公開履歷。表達意願即表示您接受家長的預算。\n\n${q?`本週剩餘接單次數：${q.remaining}／${q.limit} 次\n確認後會扣 1 次，之後取消接單也不會退還。`:'目前無法讀取本週剩餘次數。'}`,{title:'確定要接這筆需求嗎？',ok:'確定接單'}))return;
+        if(!await askConfirm(`${info}\n\n按「我要接單」只是向家長表達意願，家長會在自己的頁面看到您的公開履歷。表達意願即表示您接受家長的預算。\n\n${q?`本週剩餘表達意願次數：${q.remaining}／${q.limit} 次\n確認後會扣 1 次，之後取消接單也不會退還。`:'目前無法讀取本週剩餘次數。'}`,{title:'確定要對這筆需求表達意願嗎？',ok:'確定送出'}))return;
       }
       b.disabled=true;
       try{await (apply?Store.applyToRequest(id):Store.withdrawApplication(id));}
@@ -1062,7 +1062,7 @@ async function renderBoard(t,seq,opt={}){
       const again=$(`#boardList [data-rid="${id}"] .rmsg`);if(again)again.innerHTML=okMsg;else $('#boardNotice').innerHTML=okMsg;   // 接單後該筆會被隱藏，訊息改顯示在清單上方
     };});
   };
-  const showQuota=q=>{const el=$('#quotaLine');if(el)el.innerHTML=`本週剩餘接單次數：<strong>${q.remaining}／${q.limit}</strong> 次（每週一重新計算，取消接單不退還）`;};
+  const showQuota=q=>{const el=$('#quotaLine');if(el)el.innerHTML=`本週剩餘表達意願次數：<strong>${q.remaining}／${q.limit}</strong> 次（每週一重新計算，取消接單不退還）`;};
   Store.myApplyQuota().then(showQuota).catch(()=>{});
   $('#boardFilter').addEventListener('change',draw);$('#boardFilter').addEventListener('submit',e=>e.preventDefault());
   draw();
@@ -2568,7 +2568,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 00:09';
+const APP_VERSION='2026-12-26 00:16';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
