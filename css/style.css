@@ -905,4 +905,4 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 /* 需求即將自動關閉 */
 .expbox{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin:8px 0}.expbox .btn{background:#fff}
 /* 家長「我的發布」卡片裡的按鈕（選擇這位老師、看履歷、關閉需求…）文字不粗體 */
-#myRequests .reqrow .btn{font-weight:400!important}
+#myRequests .reqrow .btn{font-weight:400!important;border-width:1px!important}   /* 外框統一 1px */
