@@ -906,3 +906,10 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .expbox{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin:8px 0}.expbox .btn{background:#fff}
 /* 家長「我的發布」卡片裡的按鈕（選擇這位老師、看履歷、關閉需求…）文字不粗體 */
 #myRequests .reqrow .btn{font-weight:400!important;border-width:1px!important}   /* 外框統一 1px */
+/* 老師卡片字級只留三種：小字 --ts、星數 15、姓名與鐘點費 18；「成功媒合」跟身分、免費試教同一排 */
+.tcx{--ts:10px}
+.tcxfrtab,.tcx .tcxname small.idtag,.tcx .tcxname small.tcxuni,.tcx .tcxhl span,.tcx .tcxslots span,.tcx .tcxtrial,.tcx .tcxrate small,.tcx .tcxmatch,.tcx .tcxprice small{font-size:var(--ts,10px)}
+.tcx .tcxrate b{font-size:15px}.tcx .tcxname strong,.tcx .tcxprice strong{font-size:18px}
+.tcx .tcxmatch{position:absolute;top:10px;right:10px;z-index:2;margin:0;padding:1px 7px;line-height:1.7}
+.tcx.hasm .tcxrate{top:32px}.tcx.hasm .tcxslots{top:55%}
+@media(min-width:1100px){#featured .tcx.hasm .tcxrate{top:17%}#featured .tcx.hasm .tcxslots{top:57%}}
