@@ -156,6 +156,13 @@ function diffTeacher(t,d){
 function friendlyWriteError(e){
   const code=e&&e.code,m=(e&&e.message)||'';
   if(/ERR_AUTH/.test(m))return '請先使用 Google 登入。';
+  if(/ERR_TCONSENT_OLD/.test(m))return '確認事項已經更新，請重新整理頁面後再送出。';
+  if(/ERR_TCONSENT_ITEMS/.test(m))return '請先勾選所有必勾的確認事項。';
+  if(/ERR_REPORT_DETAIL/.test(m))return '請寫下發生了什麼事（5 到 1000 個字）。';
+  if(/ERR_REPORT_DUP/.test(m))return '您已經檢舉過，我們正在處理，不用重複送出。';
+  if(/ERR_REPORT_LIMIT/.test(m))return '24 小時內最多檢舉 5 次，請稍後再試。';
+  if(/ERR_REPORT_SELF/.test(m))return '不能檢舉自己。';
+  if(/ERR_REPORT_TARGET/.test(m))return '目前無法檢舉這個對象，請重新整理頁面，或來信 service@kcghq.com。';
   if(/ERR_INVITE_WAIT/.test(m))return '這筆需求已選擇一位老師，對方還在 3 天的回覆期內；請等老師解鎖、婉拒或超過 3 天後再改邀。';
   if(/ERR_INVITE_LIMIT/.test(m))return '24 小時內最多邀請 5 次，請稍後再試。';
   if(/ERR_TEACHER_HIDDEN/.test(m))return '這位老師目前不開放邀請。';
@@ -239,9 +246,17 @@ const Store={
     const {data:ed}=await DB.from('teacher_profile_edits').select('*').eq('teacher_id',t.id).maybeSingle();   // 已通過老師送審中或被退回的修改
     return {teacher:normalizeOwn(t),private:p,edit:ed||null};
   },
-  // 新註冊：不送 status，資料庫一律設為 pending
-  async createTeacher(d){
+  async myTeacherConsent(){const {data,error}=await DB.rpc('my_teacher_consent');if(error)throw error;return data||{};},
+  async recordTeacherConsent(c){const {error}=await DB.rpc('record_teacher_consent',{p_version:TCONSENT_VERSION,p_items:c.items,p_social:c.social});if(error)throw error;},
+  async setTeacherSocial(on){const {error}=await DB.rpc('set_teacher_social',{p_on:!!on});if(error)throw error;},
+  async adminListTeacherConsents(){const {data,error}=await DB.rpc('admin_list_teacher_consents');if(error)throw error;return arr(data);},
+  async submitReport(dir,id,reason,detail){const {error}=await DB.rpc('submit_report',{p_direction:dir,p_target:Number(id),p_reason:reason,p_detail:detail});if(error)throw error;},
+  async adminListReports(){const {data,error}=await DB.rpc('admin_list_reports');if(error)throw error;return arr(data);},
+  async adminSetReportStatus(id,st){const {error}=await DB.rpc('admin_set_report_status',{p_id:Number(id),p_status:st});if(error)throw error;},
+  // 新註冊：不送 status，資料庫一律設為 pending；要先有同意紀錄，資料庫才會收
+  async createTeacher(d,consent){
     if(!DB||!Auth.user)throw new Error('請先登入');
+    await this.recordTeacherConsent(consent);
     const row={user_id:Auth.user.id,name:d.name,university:d.university,dept:'',grade:d.grade,exp:d.exp,intro:d.intro,
       philosophy:d.philosophy||'',levels:d.levels,subjects:d.subjects,city:CITY.name,districts:d.districts,rate:Number(d.rate),
       high_school:d.high_school||'',cap_score:d.cap_score||'',gsat:d.gsat||'',scores:d.scores||'',awards:d.awards||'',features:d.features||'',slots:arr(d.slots),trial:d.trial||''};
@@ -690,6 +705,25 @@ const MODES=['到府面對面','外地點面對面（如圖書館、咖啡廳）
 const CONSENT_VERSION='v3-2026-12-24';   // 同意文字改版就要換版本號（資料庫會記錄家長同意的是哪一版；各版文字見 supabase/consent_versions.md）
 const LEGAL_LINK=(h,t)=>`<a href="#${h}" target="_blank" rel="noopener">《${t}》</a>`;   // 新分頁打開，不會清掉填到一半的需求
 const CONSENT_HTML=`我已閱讀並同意${LEGAL_LINK('terms','服務條款')}與${LEGAL_LINK('privacy','隱私權政策')}，並了解：<br>①「本次學生需求」（年級、科目、地區、上課方式、預算、頻率與公開說明）會公開給通過審核的老師；<br>②「家長聯絡資料」（姓名、手機、Email、LINE ID 與私人說明）只有我選擇的老師同意後，才會提供給該位老師；<br>③ 我填寫的資料真實、正確；<br>④ 平台只提供媒合服務，上課時間、地點、費用與教學內容，由我和老師自行約定。`;
+// 老師送出履歷前的確認（文字改版：這裡、資料庫 teacher_consent_version()、consent_versions.md 要一起換版本號）
+const TCONSENT_VERSION='t1-2026-12-25';
+const TCONSENT=[
+ ['terms','條款與隱私',`我已閱讀並同意${LEGAL_LINK('terms','服務條款')}與${LEGAL_LINK('privacy','隱私權政策')}。`],
+ ['public','公開範圍','我知道姓名、學校科系、成績、經歷、自我介紹、鐘點費和照片會公開；電話、Email、LINE ID 不會公開，只供平台聯絡使用。'],
+ ['truth','資料真實','我填寫的資料和照片都真實，而且我有權使用。如有不實，由我自行負責，平台可以退回、隱藏或停權。我已滿 18 歲，未滿者已取得法定代理人同意。'],
+ ['role','平台角色','平台只提供媒合，不是我的雇主，也不保證接到學生。上課時間、地點、學費和付款，由我和家長自行約定。'],
+ ['privacy','家長個資','取得的家長聯絡資料，只用在該筆需求，不會轉傳、公開或做其他用途。'],
+ ['conduct','行為規範','我會遵守法律，尊重學生和家長，不騷擾、不做不當接觸；取得聯絡資料之前，不會私下留聯絡方式。']];
+const SOCIAL_TEXT='願意讓平台把我的姓名、學校、介紹和照片放到社群宣傳，之後可以隨時取消。';
+const tconsentHTML=no=>`<div class="tcw"><h3>${no?`<span class="fsecno">${no}</span>`:''}${no?'送出前請逐項確認':'請逐項確認'}（必勾）</h3><p class="note">每一項都要勾選才能送出，平台會記錄同意的時間與版本。</p>
+  ${TCONSENT.map(([k,t,h])=>`<label class="tci"><input type="checkbox" data-tc="${k}"><span><b>${t}</b><br>${h}</span></label>`).join('')}
+  <p class="tcopt">選填</p><label class="tci"><input type="checkbox" data-tcsocial><span><b>社群宣傳</b><br>${SOCIAL_TEXT}不勾也能送出。</span></label></div>`;
+// 檢查必勾項目：漏勾的標紅框，回傳漏勾數
+function checkTconsent(box){
+  let n=0;$$('[data-tc]',box).forEach(c=>{const l=c.closest('.tci');l.classList.toggle('bad',!c.checked);c.setAttribute('aria-invalid',String(!c.checked));if(!c.checked)n++;c.onchange=()=>{if(c.checked){l.classList.remove('bad');c.setAttribute('aria-invalid','false');}};});
+  return n;}
+const readTconsent=box=>({items:$$('[data-tc]:checked',box).map(c=>c.dataset.tc),social:$('[data-tcsocial]',box).checked});
+const tcMissing=n=>`還有 ${n} 項沒有勾選，請看紅框的地方。`;
 const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
 // 欄位在每次顯示頁面時產生，日期範圍才會是「今天起 180 天」
 const reqFields=()=>{
@@ -764,7 +798,7 @@ function setupForm(form,allFields,submit,label,done,opts){
   opts=opts||{};const fields=allFields.filter(f=>f.type!=='section');
   const notice=opts.demo===false?'':'<div class="notice">展示模式：目前尚未串接資料庫，送出後資料不會被儲存。</div>';
   const trap=opts.honeypot?'<div style="position:absolute;left:-9999px" aria-hidden="true"><label>請勿填寫<input name="website" tabindex="-1" autocomplete="off"></label></div>':'';
-  form.innerHTML=allFields.map(field).join('')+trap+notice+`<button class="btn cta" type="submit">${label}</button><div id="${form.id}Msg" role="status" aria-live="polite"></div>`;
+  form.innerHTML=allFields.map(field).join('')+(opts.consent?tconsentHTML(opts.consent):'')+trap+notice+`<button class="btn cta" type="submit">${label}</button><div id="${form.id}Msg" role="status" aria-live="polite"></div>`;
   // 分區標題之後的欄位包進同一個底色框（公開＝淡藍、私人＝淡灰）
   $$('.fsec[data-kind]',form).forEach(h=>{const box=document.createElement('div');box.className='fbox '+h.dataset.kind;h.before(box);
     let n=h;while(n&&(n===h||(n.matches('[data-f]')))){const nx=n.nextElementSibling;box.appendChild(n);n=nx;if(n&&n.classList.contains('fsec'))break;}});
@@ -778,7 +812,9 @@ function setupForm(form,allFields,submit,label,done,opts){
   if(opts.disabled)$$('input,select,textarea,button',form).forEach(el=>{el.disabled=true;});
   form.addEventListener('submit',async e=>{
     e.preventDefault();const msg=$(`#${form.id}Msg`),btn=$('button[type=submit]',form);
-    if(!Validate.run(form,fields)){msg.innerHTML='<p class="err">表單有欄位需要修正，請查看紅字提示。</p>';return;}
+    const okF=Validate.run(form,fields),miss=opts.consent?checkTconsent(form):0;
+    if(!okF){msg.innerHTML=`<p class="err">表單有欄位需要修正，請查看紅字提示。${miss?tcMissing(miss):''}</p>`;return;}
+    if(miss){msg.innerHTML=`<p class="err">${tcMissing(miss)}</p>`;$('.tci.bad',form).scrollIntoView({block:'center'});return;}
     btn.disabled=true;msg.innerHTML='<p class="note">處理中…</p>';
     try{
       const r=await submit(collect(form,fields));
@@ -906,7 +942,7 @@ async function renderBecome(seq){
   const toDash=()=>{location.hash='#dashboard/profile';};  // 剛送出登記：先看自己的履歷與審核狀態
   setupForm($('#tutorForm'),TUTOR_FIELDS,async d=>{
     let created;
-    try{created=await Store.createTeacher(d);}
+    try{created=await Store.createTeacher(d,readTconsent($('#tutorForm')));}
     catch(e){
       if(e&&e.partial){flash='基本資料已建立，但聯絡資料（Email、電話）儲存失敗，請在下方重新填寫並儲存。';return {saved:true,message:flash,after:toDash};}
       if(e&&e.code==='23505')return {saved:true,message:'您已經建立過老師履歷，正在前往管理頁。',after:toDash};
@@ -916,7 +952,7 @@ async function renderBecome(seq){
     const fm=$('#tutorForm');
     if(fm&&fm._avBlob&&created){try{await Store.uploadAvatar({id:created.id,avatar_url:null},fm._avBlob);}catch(e){flash+='（大頭照上傳失敗，請在「我的履歷」重新上傳）';}}
     return {saved:true,message:flash,after:toDash};
-  },'送出登記','',{demo:false,values:{name:Auth.displayName(),email:Auth.user.email||''}});
+  },'送出登記','',{demo:false,consent:'6',values:{name:Auth.displayName(),email:Auth.user.email||''}});
   setupHighlights($('#tutorForm'),null);
 }
 const TSTATUS={pending:'審核中',approved:'已通過',rejected:'未通過',suspended:'已停權'};
@@ -1164,6 +1200,7 @@ async function renderMyApps(t,seq,opt={}){
         <div class="kvtbl"><span>上課方式</span><b>${esc(a.mode)}</b><span>預算／頻率</span><b>${Number(a.budget)} 元／小時｜${esc(a.frequency)}</b>${a.public_note?`<span>公開說明</span><b class="pubtxt">${esc(a.public_note)}</b>`:''}</div></div>
       ${gone?'<p class="note" style="margin:6px 0 0">您解鎖時取得的聯絡資料授權仍保留，但請先確認家長仍有意願再聯絡。</p>':''}
       <p class="note" style="margin:8px 0 0">聯絡資料僅限這筆需求使用，禁止轉傳、公開或用於其他用途。聯絡結果會匿名統計給其他老師參考。</p>
+      <p class="rplink"><button type="button" data-report="t2p" data-id="${Number(a.request_id)}" data-who="${esc(`案件：${a.case_no||''} ${a.level}／${subjLabel(a.subject)}｜${a.district}`)}">檢舉這位家長</button></p>
       ${pendMap[a.request_id]?'<div class="tsrform"></div>':''}
       <div class="rmsg" role="status"></div></details>`;};
   // 等待家長／已結束：同樣用可展開的精簡列
@@ -1305,7 +1342,7 @@ async function renderMyApps(t,seq,opt={}){
   };});
 }
 /* ---------- 管理員後台：老師審核／老師管理／收費設定（權限全部由資料庫的 is_admin() 與各函式把關，前端只負責畫面）---------- */
-const ADM_TABS=[['review','老師審核'],['teachers','老師管理'],['requests','需求管理'],['reviews','評價管理'],['feedback','家長回饋'],['stats','數據'],['emails','信件'],['fee','營運設定']];
+const ADM_TABS=[['reports','檢舉'],['review','老師審核'],['teachers','老師管理'],['requests','需求管理'],['reviews','評價管理'],['feedback','家長回饋'],['stats','數據'],['emails','信件'],['fee','營運設定']];
 const ADM_FILTERS=[['all','全部'],['approved','已通過'],['pending','審核中'],['rejected','未通過'],['suspended','已停權']];
 let admFilter='all',admQuery='';
 const ADM_ACT={approve:'通過審核',reject:'退回',suspend:'停權',restore:'恢復',edit_approve:'通過履歷修改',edit_reject:'退回履歷修改'};
@@ -1331,12 +1368,17 @@ async function renderAdmin(seq,flashMsg){
   try{list=await Store.adminListTeachers();}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}
   if(seq!==navSeq)return;
   const pendingN=list.filter(t=>t.status==='pending').length;
-  v.innerHTML=`<nav class="tabs" aria-label="管理員後台選單">${ADM_TABS.map(([k,n])=>`<a href="#admin/${k}" class="${tab===k?'active':''}"${tab===k?' aria-current="page"':''}>${n}${k==='review'&&pendingN?`<span class="count" aria-label="${pendingN} 位老師待審核">${pendingN}</span>`:''}</a>`).join('')}</nav>
+  let reps=null,cons=[];
+  [reps,cons]=await Promise.all([Store.adminListReports().catch(()=>null),Store.adminListTeacherConsents().catch(()=>[])]);if(seq!==navSeq)return;
+  const cmap=Object.fromEntries(cons.map(c=>[c.teacher_id,c]));list.forEach(t=>{t.consent=cmap[t.id];});
+  const repN=arr(reps).filter(x=>x.status==='pending').length;
+  v.innerHTML=`<nav class="tabs" aria-label="管理員後台選單">${ADM_TABS.map(([k,n])=>`<a href="#admin/${k}" class="${tab===k?'active':''}"${tab===k?' aria-current="page"':''}>${n}${k==='review'&&pendingN?`<span class="count" aria-label="${pendingN} 位老師待審核">${pendingN}</span>`:''}${k==='reports'&&repN?`<span class="count" aria-label="${repN} 筆檢舉待處理">${repN}</span>`:''}</a>`).join('')}</nav>
     ${flashMsg?`<div class="ok" role="status">${esc(flashMsg)}</div>`:''}<div id="admBody"></div>`;
   if(flashMsg){const ok=$('.ok',v);if(ok)ok.scrollIntoView({block:'start'});} // 手機上操作完常已往下捲，把成功提示捲回看得到的位置
   if(tab==='fee')return renderAdminFee(seq);
   if(tab==='stats')return renderAdminStats(seq);
   if(tab==='emails')return renderAdminEmails(seq);
+  if(tab==='reports')return renderAdminReports(reps);
   if(tab==='requests')return renderAdminRequests(seq);
   if(tab==='reviews')return renderAdminReviews(seq);
   if(tab==='feedback')return renderAdminFeedback(seq);
@@ -1440,6 +1482,7 @@ function admTeacherRow(t){
       ${t.line?`<div class="ctrow"><span>LINE</span><span>${esc(t.line)}</span></div>`:''}
       ${t.email?`<div class="ctrow"><span>Email</span><a href="mailto:${esc(t.email)}">${esc(t.email)}</a></div>`:''}
       ${!t.phone&&!t.email?'<p class="note" style="margin:0">沒有私人聯絡資料。</p>':''}</div>
+    ${t.consent?`<p class="note" style="margin:8px 0 0"><strong>同意紀錄：</strong>${t.consent.agreed_at?`${esc(timeText(t.consent.agreed_at))}（版本 ${esc(t.consent.version)}${t.consent.current?'':'，舊版'}）`:'還沒有，下次進入老師管理頁時要補勾'}｜<strong>社群宣傳：</strong>${t.consent.social?'同意':'未同意'}</p>`:''}
     <p class="note" style="margin:8px 0 0"><strong>科目：</strong>${esc(subj)}</p>
     <p class="note" style="margin:2px 0 0"><strong>地區：</strong>${esc(dist)}</p>
     ${t.exp?`<p class="note admtext"><strong>經歷：</strong>${esc(t.exp)}</p>`:''}
@@ -1705,6 +1748,48 @@ async function renderAdminEmails(seq){
   $('#emList').onclick=async e=>{const b=e.target.closest('[data-emretry]');if(!b)return;b.disabled=true;
     try{await Store.adminRetryEmail(b.dataset.emretry);renderAdmin(navSeq,'已重新排入寄送。');}catch(err){b.disabled=false;$('#emMsg').innerHTML=`<p class="err">${esc(admError(err))}</p>`;}};
 }
+/* 檢舉：看內容、標記處理狀態；停權與下架沿用原本的管理函式，原因會留在操作紀錄 */
+const RP_ST={pending:['待處理','pending'],done:['已處理','approved'],invalid:['不成立','suspended']};
+let repFilter='pending';
+function renderAdminReports(list){
+  const v=$('#admBody');if(!v)return;
+  if(!list){v.innerHTML=errorHTML(new Error('load'));return;}
+  const cnt=k=>k==='all'?list.length:list.filter(x=>x.status===k).length;
+  const row=x=>{const p=x.direction==='p2t',st=RP_ST[x.status],rs=(RP_REASON[x.direction].find(a=>a[0]===x.reason)||['',x.reason])[1];
+    return `<div class="rprow" data-rp="${Number(x.id)}"><div class="emtop"><b>${p?'家長檢舉老師':'老師檢舉家長'}｜${esc(x.target_name||'（已刪除）')}</b><span class="badge ${st[1]}">${st[0]}</span></div>
+      <p class="note">原因：<b>${esc(rs)}</b>　${emTime(x.created_at)}${x.case_no?`　案件 ${esc(x.case_no)}`:''}</p><div class="rpq">${esc(x.detail)}</div>
+      <p class="note">檢舉人：${esc([x.reporter_teacher,x.reporter_email].filter(Boolean).join('｜')||'（帳號已刪除）')}（只有您看得到）</p>
+      ${Number(x.reporters)>1?`<p class="err">${p?'這位老師':'這位家長'}已被 ${Number(x.reporters)} 位不同的${p?'家長':'老師'}檢舉</p>`:''}
+      ${p&&x.teacher_status==='suspended'?'<p class="note">這位老師目前已停權。</p>':''}${!p&&x.request_status==='hidden'?'<p class="note">這筆需求目前已下架。</p>':''}
+      <div class="row" style="margin-top:8px">${p?`${x.teacher_status==='approved'?`<a class="btn ghost sm" href="#teacher/${Number(x.teacher_id)}">看老師履歷</a><button type="button" class="btn ghost sm" data-rpa="act">停權老師</button>`:''}`
+        :`${x.request_id?'<button type="button" class="btn ghost sm" data-rpa="see">看需求</button>':''}${['open','closed'].includes(x.request_status)?'<button type="button" class="btn ghost sm" data-rpa="act">下架需求</button>':''}`}
+        ${x.status==='pending'?'<button type="button" class="btn cta sm" data-rpa="done">標記已處理</button><button type="button" class="btn ghost sm" data-rpa="invalid">不成立</button>':'<button type="button" class="btn ghost sm" data-rpa="pending">改回待處理</button>'}</div>
+      ${admReasonForm()}</div>`;};
+  const draw=()=>{const l=list.filter(x=>repFilter==='all'||x.status===repFilter);
+    v.innerHTML=`<div class="card"><h2>檢舉（${cnt('pending')} 筆待處理）</h2><div class="emchips">${[['pending','待處理'],['done','已處理'],['invalid','不成立'],['all','全部']].map(([k,n])=>`<button type="button" class="emc" data-rpf="${k}" aria-pressed="${k===repFilter}">${n} ${cnt(k)}</button>`).join('')}</div>${l.length?l.map(row).join(''):'<p class="note" style="margin-top:12px">目前沒有檢舉。</p>'}</div>`;};
+  draw();
+  const find=el=>{const box=el.closest('.rprow');return [box,list.find(x=>Number(x.id)===Number(box.dataset.rp))];};
+  v.onclick=async e=>{
+    const f=e.target.closest('[data-rpf]');if(f){repFilter=f.dataset.rpf;draw();return;}
+    if(e.target.closest('[data-adm="cancel"]')){e.target.closest('.admreason').hidden=true;return;}
+    const b=e.target.closest('[data-rpa]');if(!b)return;const [box,x]=find(b),a=b.dataset.rpa,p=x.direction==='p2t';
+    if(a==='see'){admReqFilter='all';admReqQuery=x.case_no||'';location.hash='#admin/requests';return;}
+    if(a==='act'){const fm=$('.admreason',box);fm.hidden=false;
+      $('.admreason-title',fm).textContent=p?'停權原因（必填，只記錄在後台）':'下架原因（必填，只記錄在後台）';
+      $('.admreason-hint',fm).textContent=p?'停權後老師不會出現在搜尋結果，也不能接單或修改履歷。':'下架後老師看不到這筆需求。';
+      $('textarea',fm).value='';$('textarea',fm).focus();return;}
+    b.disabled=true;
+    try{await Store.adminSetReportStatus(x.id,a);renderAdmin(navSeq,`檢舉已標記為「${RP_ST[a][0]}」。`);}
+    catch(err){b.disabled=false;$('.rmsg',box).innerHTML=`<p class="err">${esc(admError(err))}</p>`;}};
+  v.onsubmit=async e=>{const fm=e.target.closest('.admreason');if(!fm)return;e.preventDefault();
+    const [box,x]=find(fm),p=x.direction==='p2t',why=$('textarea',fm).value.trim(),msg=$('.rmsg',box);
+    if(!why){msg.innerHTML='<p class="err">請填寫原因。</p>';return;}
+    if(!await askConfirm(`確定將「${p?x.target_name:x.case_no}」${p?'停權':'下架'}嗎？\n\n原因：${why}`))return;
+    const b=$('button[type=submit]',fm);b.disabled=true;
+    try{if(p){await Store.adminSetTeacherStatus(x.teacher_id,'suspended',why);Store._cache.p=null;}else await Store.adminSetRequestStatus(x.request_id,'hidden',why);
+      renderAdmin(navSeq,`${p?'老師已停權':'需求已下架'}。這筆檢舉處理完後，請記得按「標記已處理」。`);}
+    catch(err){b.disabled=false;msg.innerHTML=`<p class="err">${esc(admError(err))}</p>`;}};
+}
 async function renderAdminFee(seq){
   const v=$('#admBody');if(!v)return;
   v.innerHTML=loadingHTML;
@@ -1767,6 +1852,15 @@ async function renderDashboard(seq){
   if(seq!==navSeq)return;
   const t=me.teacher;
   if(!t){v.innerHTML='<div class="notice">您還沒有建立老師履歷。</div><p><a class="btn cta" href="#become">建立老師履歷</a></p>';return;}
+  let tcon={agreed:true};
+  if(t.status!=='suspended'){try{tcon=await Store.myTeacherConsent();}catch(e){}if(seq!==navSeq)return;}   // 讀取失敗就先不擋
+  if(!tcon.agreed){   // 之前登記、還沒有同意紀錄的老師：先補勾
+    v.innerHTML=`<h2>請先確認平台規則</h2><p>平台新增了老師的確認事項。勾選後就能繼續使用，您的履歷不受影響。</p><div class="card form" id="tcGate">${tconsentHTML('')}<button class="btn cta" type="button" id="tcGo">確認並繼續</button><div id="tcMsg" role="status" aria-live="polite"></div></div>`;
+    $('#tcGo').onclick=async e=>{const g=$('#tcGate'),n=checkTconsent(g),b=e.currentTarget;
+      if(n){$('#tcMsg').innerHTML=`<p class="err">${tcMissing(n)}</p>`;$('.tci.bad',g).scrollIntoView({block:'center'});return;}
+      b.disabled=true;try{await Store.recordTeacherConsent(readTconsent(g));renderDashboard(++navSeq);window.scrollTo(0,0);}
+      catch(err){b.disabled=false;$('#tcMsg').innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;}};
+    return;}
   const tab=location.hash.replace(/^#/,'').split('?')[0].split('/')[1]||(t.status==='approved'?'applications':'profile');  // 預設：審核通過→我的接單；尚未通過→我的履歷
   let selN=0;  // 被家長選擇的案件數（讓老師登入後一眼看到）
   let myApps=null;
@@ -1793,7 +1887,8 @@ async function renderDashboard(seq){
     ${t.status==='suspended'?'':`<div class="card fulltip"><b>${isFull(t)?'完整履歷':'目前是快速履歷'}</b>${isFull(t)?'家長會看到「完整履歷」標章。':'在第 2 區「基本資料」填上高中母校、會考成績、學測成績其中兩項（約 1 分鐘），會顯示「完整履歷」標章，在找老師裡排得更前面。'}
       <div class="fbar"><i style="width:${fullPct(t)}%"></i></div><small>履歷完整度 ${fullPct(t)}%</small></div>`}
     ${t.status==='suspended'?'':`<div class="card" id="searchCard"><h2>搜尋設定</h2><label class="agree"><input type="checkbox" id="searchToggle"${t.searchable?' checked':''}> <span>在「找老師」公開我的履歷，讓家長可以搜尋並邀請我</span></label>
-      <p class="note" style="margin:6px 0 0">關閉後：家長搜尋不到您，也無法主動邀請您；您仍然可以在「找學生」接單，被您接單的家長看得到您的履歷。切換不需要重新審核，立即生效。</p><div id="searchMsg" role="status"></div></div>`}
+      <p class="note" style="margin:6px 0 0">關閉後：家長搜尋不到您，也無法主動邀請您；您仍然可以在「找學生」接單，被您接單的家長看得到您的履歷。切換不需要重新審核，立即生效。</p><div id="searchMsg" role="status"></div></div>
+    <div class="card"><h2>社群宣傳</h2><label class="agree"><input type="checkbox" id="socialToggle"${tcon.social?' checked':''}> <span>${SOCIAL_TEXT}</span></label><div id="socialMsg" role="status"></div></div>`}
     <p class="note">修改姓名、學校、科系、身分、家教經驗、自我介紹、教學理念，以及高中母校、會考與學測成績、其他成績與檢定、獎項、教學特色後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、教學階段、科目、授課地區、上課時段與試教會立即生效。電話、Email 與 LINE 不會公開。</p>
     <div class="card avcard" id="avatarCard"><h2>大頭照</h2>
       <div class="avrow"><div id="avPreview">${avatarTag(t,'av lg')}</div>
@@ -1807,6 +1902,11 @@ async function renderDashboard(seq){
     <form class="card form" id="dashForm" novalidate></form>
     <div class="row"><button class="btn ghost" type="button" id="dashLogout">登出</button></div><div id="dashLogoutMsg" role="status"></div>`;
   flash='';
+  if($('#socialToggle'))$('#socialToggle').onchange=async e=>{
+    const cb=e.currentTarget,on=cb.checked;cb.disabled=true;
+    try{await Store.setTeacherSocial(on);$('#socialMsg').innerHTML=`<p class="ok">${on?'已同意社群宣傳。':'已取消社群宣傳。'}</p>`;}
+    catch(err){cb.checked=!on;$('#socialMsg').innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;}
+    cb.disabled=false;};
   if($('#searchToggle'))$('#searchToggle').onchange=async e=>{
     const cb=e.currentTarget,on=cb.checked;cb.disabled=true;
     try{await Store.updateMyTeacher(t.id,{searchable:on});Store._cache.p=null;flash=on?'已公開您的履歷，家長可以搜尋到您。':'已設定為不公開，家長在「找老師」搜尋不到您。';renderDashboard(++navSeq);}
@@ -2260,6 +2360,7 @@ async function renderTeacher(id){
   </div>
   <aside class="card"><h2>聯絡老師</h2><p class="note">按「聯絡老師」並選擇您的家教需求，老師就會收到邀請。老師同意後，會用您在需求裡留下的方式聯絡您（家長免費）；老師的電話、Email 與 LINE 不會公開。平台不代收學費。</p>
   <button class="btn cta" id="contactBtn" type="button">聯絡老師</button><div id="contactMsg" role="status" aria-live="polite"></div>
+  <p class="rplink"><button type="button" data-report="p2t" data-id="${Number(t.id)}" data-who="${esc('老師：'+t.name)}">檢舉這位老師</button></p>
   </aside></div>`;   // 「評價這位老師」區塊暫時拿掉（使用者之後再找地方放回；renderReviewBox 保留）
   $$('.phopen',v).forEach(b=>{b.onclick=()=>{const i=$('img',b);openPhoto(i.src,i.alt);};});
   setupContact(t);
@@ -2375,6 +2476,35 @@ function askPreReview(tname,opt={}){
     document.body.appendChild(d);d.showModal();const h=$('h2',d);h.tabIndex=-1;h.focus();
   });
 }
+// 檢舉：家長檢舉老師（p2t）、老師檢舉家長（t2p）；原因代碼與資料庫 reports 相同
+const RP_REASON={p2t:[['false_info','資料不實（學歷、成績、經歷）'],['harass','騷擾或不當言行'],['impersonate','冒用他人身分或照片'],['other','其他']],
+  t2p:[['fake_contact','假資料或電話不通'],['harass','騷擾或不當言行'],['mismatch','實際情況跟需求不符'],['unpaid','不付學費'],['other','其他']]};
+async function openReport(dir,id,who){
+  if(!Auth.user){if(await askConfirm('檢舉前請先登入，我們才能查證並防止惡意檢舉。',{title:'請先登入',ok:'使用 Google 登入'})){try{await Auth.signIn();}catch(e){}}return;}
+  const d=document.createElement('dialog');d.className='cfm prerev';
+  d.innerHTML=`<h2>${dir==='p2t'?'檢舉這位老師':'檢舉這位家長'}</h2><p class="cfm-text" style="margin:0 0 6px">${esc(who)}</p>
+    <p class="prerev-hd">檢舉原因 <span class="req">*必選</span></p>
+    <div class="closereasons">${RP_REASON[dir].map(([v,t])=>`<label class="closeopt"><input type="radio" name="rpReason" value="${v}"> ${t}</label>`).join('')}</div><p class="prerev-err reasonerr" hidden>請選擇檢舉原因</p>
+    <p class="prerev-hd">發生了什麼事 <span class="req">*必填</span></p>
+    <textarea class="prerev-note rpnote" maxlength="1000" aria-label="發生了什麼事" placeholder="請寫下經過，例如時間、對話內容"></textarea><p class="prerev-err noteerr" hidden>請至少寫 5 個字</p>
+    <p class="note" style="margin:8px 0">我們不會告訴對方是誰檢舉的。如果有立即危險，請先撥打 110。</p><div class="rpmsg" role="status"></div>
+    <div class="cfm-btns"><button type="button" class="btn ghost" data-a="cancel">取消</button><button type="button" class="btn cta" data-a="ok">送出檢舉</button></div>`;
+  const done=()=>{d.close();d.remove();};
+  d.addEventListener('cancel',e=>{e.preventDefault();done();});
+  d.addEventListener('change',()=>{if($('input:checked',d))$('.reasonerr',d).hidden=true;});
+  d.addEventListener('click',async e=>{
+    const b=e.target.closest('button[data-a]');if(!b)return;   // 點外面不關閉，避免打到一半的內容不見
+    if(b.dataset.a==='cancel')return done();
+    const r=$('input[name="rpReason"]:checked',d),tx=$('.rpnote',d).value.trim();
+    $('.reasonerr',d).hidden=!!r;$('.noteerr',d).hidden=tx.length>=5;if(!r||tx.length<5)return;
+    b.disabled=true;
+    try{await Store.submitReport(dir,id,r.value,tx);
+      d.innerHTML='<h2>已收到您的檢舉</h2><p class="cfm-text">謝謝您告訴我們，平台會查看並處理。</p><div class="cfm-btns"><button type="button" class="btn cta" data-a="cancel">關閉</button></div>';}
+    catch(err){b.disabled=false;$('.rpmsg',d).innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;}
+  });
+  document.body.appendChild(d);d.showModal();const h=$('h2',d);h.tabIndex=-1;h.focus();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-report]');if(b)openReport(b.dataset.report,b.dataset.id,b.dataset.who);});
 // 家長關閉需求：關閉原因（必選）＋評價快跑家教三項（必填）＋留言（選填）
 function askCloseFeedback(){
   const REASONS=[['found','已經找到家教'],['no_fit','沒有合適的老師'],['other','其他']];
@@ -2438,7 +2568,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-25 21:59';
+const APP_VERSION='2026-12-25 22:08';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

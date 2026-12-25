@@ -920,3 +920,14 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .emchips{display:flex;flex-wrap:wrap;gap:6px}.emc{font:inherit;font-size:.95rem;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer}.emc[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
 #admBody>.card:has(.emchips),#admBody>.card:has(.emkpi),#admBody>.card:has(.emeff){margin-bottom:12px}
 .tpmain .tpnote{margin-top:12px;font-size:.85rem}
+
+/* 老師送出前的確認勾選、檢舉（2026-12-25） */
+.tcw{background:#EEF4FF;border:1px solid #BFD3FB;border-radius:14px;padding:14px;margin-bottom:12px;grid-column:1/-1}
+.tcw h3{margin:0 0 2px}.tcw .fsecno{margin-right:6px}.tcw>.note{margin:0 0 6px}.tcopt{margin:14px 0 0;font-weight:700}
+.form .tci,.tci{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0;line-height:1.65;font-weight:400;font-size:.95rem;cursor:pointer}
+.form .tci input,.tci input{width:22px;height:22px;min-height:0;flex:none;margin:2px 0 0;accent-color:#1F5FD6}
+.tci.bad{outline:2px solid #DC2626;outline-offset:-1px;background:#FEF2F2}
+.rplink{text-align:center;margin:12px 0 0}.rplink button{background:none;border:0;padding:8px;color:#64748B;font:inherit;font-size:.9rem;text-decoration:underline;cursor:pointer}
+.prerev-note.rpnote{height:92px;margin-top:0}
+.rprow{padding:14px 0;border-top:1px solid var(--line);margin-top:12px}.rprow p{margin:4px 0}
+.rpq{background:#F4F8FF;border-radius:10px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
