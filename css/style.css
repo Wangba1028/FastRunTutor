@@ -919,3 +919,4 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .emrow{padding:12px 0;border-top:1px solid var(--line)}.emtop{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}.emok{color:#19713F;font-weight:700}#emList{margin-top:10px}
 .emchips{display:flex;flex-wrap:wrap;gap:6px}.emc{font:inherit;font-size:.95rem;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer}.emc[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
 #admBody>.card:has(.emchips),#admBody>.card:has(.emkpi),#admBody>.card:has(.emeff){margin-bottom:12px}
+.tpmain .tpnote{margin-top:12px;font-size:.85rem}

@@ -1847,7 +1847,7 @@ function setupPhotosCard(t){
     box.innerHTML=`<h2>更多照片（${t.photos.length}／${PHOTO_MAX}）</h2><p class="note" style="margin:0">最多 ${PHOTO_MAX} 張，家長點進您的履歷就能看到。可以放上課、生活或得獎的照片，新增後會立即公開。</p>
       <div class="tpphotos">${t.photos.map((x,i)=>`<div class="phbox"><img src="${esc(avatarSrc(x)||'')}" alt="照片 ${i+1}"><button type="button" class="phdel" data-ph="${i}" aria-label="刪除照片 ${i+1}">✕</button></div>`).join('')}${t.photos.length<PHOTO_MAX?'<label class="phadd" for="phFile"><b>＋</b>新增照片</label>':''}</div>
       <input type="file" id="phFile" accept="image/jpeg,image/png,image/webp" hidden>
-      <p class="note" style="margin:8px 0 0">照片裡有其他人時，請先取得對方同意；未成年學生需家長同意。</p><div id="phMsg" role="status">${m}</div>`;
+      <p class="note" style="margin:8px 0 0">照片裡有其他人時，請先取得對方同意；未成年學生需家長同意。<br>上傳學生證、成績單或獎狀時，請先遮住學號、身分證字號、生日等個資。</p><div id="phMsg" role="status">${m}</div>`;
     const lock=on=>{$$('.phdel',box).forEach(b=>{b.disabled=on;});$('#phFile').disabled=on;const l=$('.phadd',box);if(l)l.classList.toggle('disabled',on);};
     const say=(c,x)=>{$('#phMsg').innerHTML=`<p class="${c}">${esc(x)}</p>`;};
     $('#phFile').onchange=async e=>{
@@ -2223,6 +2223,7 @@ function setupContact(t){
 // 老師履歷頁（A 分區卡片）：沒填的項目與空卡片都不顯示
 const tpCard=(h,body)=>body?`<div class="card tpc"><h2>${h}</h2>${body}</div>`:'';
 const tpSub=(h,body)=>body?`<div class="tpsub"><h3>${h}</h3>${body}</div>`:'';
+const tpNote=(body,note)=>body?`${body}<p class="note tpnote">${note}</p>`:'';   // 有內容才加說明
 const tpRow=(h,body)=>body?`<div class="tprow"><b>${h}</b><div>${body}</div></div>`:'';
 const subjByLevel=t=>CONFIG.levels.map(l=>{const a=t.subjects.filter(x=>x.startsWith(l)).map(x=>x.slice(l.length));return a.length?`<p><b>${esc(l)}</b>${a.map(esc).join('、')}</p>`:'';}).join('');
 const photosHTML=t=>{const a=t.photos.map(avatarSrc).filter(Boolean);return a.length?`<div class="tpphotos">${a.map((u,i)=>`<button type="button" class="phopen" data-i="${i}" aria-label="放大照片 ${i+1}"><img src="${esc(u)}" alt="${esc(t.name)} 的照片 ${i+1}" onerror="this.parentNode.remove()"></button>`).join('')}</div>`:'';};
@@ -2248,8 +2249,8 @@ async function renderTeacher(id){
     <p>${esc([t.university,t.dept].filter(Boolean).join(' '))}</p><p>${idTag(t.grade)}${isFull(t)?' <span class="badge info">完整履歷</span>':''}</p>
     <p class="tprate">${t.rate} 元／小時</p><p class="star">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則公開評價）`:'尚無評價'}</p></div>
     ${photosHTML(t)}</div>
-  ${tpCard('學歷與成績',(hiList(t).length?`<div class="tphi">${[['高中',t.high_school],['會考',capOk(t)?t.cap_score:''],['學測',t.gsat]].filter(x=>x[1]).map(x=>`<div><small>${x[0]}</small><b>${esc(x[1])}</b></div>`).join('')}</div>`:'')
-    +tpSub('其他成績與檢定',t.scores&&linesHTML(t.scores))+tpSub('獎項',t.awards&&linesHTML(t.awards)))}
+  ${tpCard('學歷與成績',tpNote((hiList(t).length?`<div class="tphi">${[['高中',t.high_school],['會考',capOk(t)?t.cap_score:''],['學測',t.gsat]].filter(x=>x[1]).map(x=>`<div><small>${x[0]}</small><b>${esc(x[1])}</b></div>`).join('')}</div>`:'')
+    +tpSub('其他成績與檢定',t.scores&&linesHTML(t.scores))+tpSub('獎項',t.awards&&linesHTML(t.awards)),'學經歷由老師自行填寫，平台沒有逐一驗證，上課前可以請老師出示證明。'))}
   ${t.reviews.length?revCard:''}
   ${tpCard('自我介紹',t.intro?`<p class="pre">${esc(t.intro)}</p>`:'')}
   ${tpCard('教學方式',tpSub('教學經驗',t.exp&&`<p class="pre">${esc(t.exp)}</p>`)+tpSub('教學理念',t.philosophy&&`<p class="pre">${esc(t.philosophy)}</p>`)+tpSub('教學特色',t.features&&linesHTML(t.features)))}
@@ -2437,7 +2438,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-25 21:51';
+const APP_VERSION='2026-12-25 21:59';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
