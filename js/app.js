@@ -427,6 +427,10 @@ const Store={
     if(error)throw error;
     return arr(data);
   },
+  async adminEmailOverview(){const {data,error}=await DB.rpc('admin_email_overview');if(error)throw error;return data||{};},
+  async adminListEmails(){const {data,error}=await DB.rpc('admin_list_emails',{p_limit:100});if(error)throw error;return arr(data);},
+  async adminSetEmailMode(m){const {error}=await DB.rpc('admin_set_email_mode',{p_mode:m});if(error)throw error;},
+  async adminRetryEmail(id){const {error}=await DB.rpc('admin_retry_email',{p_id:Number(id)});if(error)throw error;},
   async myRequestExpiry(){const {data,error}=await DB.rpc('my_request_expiry');if(error)throw error;return arr(data);},   // 開放中的需求何時會自動關閉
   async extendRequest(id){const {error}=await DB.rpc('extend_request',{p_request_id:Number(id)});if(error)throw error;},
   async myRequestDetail(id){   // 家長查看自己填的內容（公開說明＋私人聯絡資料）
@@ -1301,7 +1305,7 @@ async function renderMyApps(t,seq,opt={}){
   };});
 }
 /* ---------- 管理員後台：老師審核／老師管理／收費設定（權限全部由資料庫的 is_admin() 與各函式把關，前端只負責畫面）---------- */
-const ADM_TABS=[['review','老師審核'],['teachers','老師管理'],['requests','需求管理'],['reviews','評價管理'],['feedback','家長回饋'],['stats','數據'],['fee','營運設定']];
+const ADM_TABS=[['review','老師審核'],['teachers','老師管理'],['requests','需求管理'],['reviews','評價管理'],['feedback','家長回饋'],['stats','數據'],['emails','信件'],['fee','營運設定']];
 const ADM_FILTERS=[['all','全部'],['approved','已通過'],['pending','審核中'],['rejected','未通過'],['suspended','已停權']];
 let admFilter='all',admQuery='';
 const ADM_ACT={approve:'通過審核',reject:'退回',suspend:'停權',restore:'恢復',edit_approve:'通過履歷修改',edit_reject:'退回履歷修改'};
@@ -1332,6 +1336,7 @@ async function renderAdmin(seq,flashMsg){
   if(flashMsg){const ok=$('.ok',v);if(ok)ok.scrollIntoView({block:'start'});} // 手機上操作完常已往下捲，把成功提示捲回看得到的位置
   if(tab==='fee')return renderAdminFee(seq);
   if(tab==='stats')return renderAdminStats(seq);
+  if(tab==='emails')return renderAdminEmails(seq);
   if(tab==='requests')return renderAdminRequests(seq);
   if(tab==='reviews')return renderAdminReviews(seq);
   if(tab==='feedback')return renderAdminFeedback(seq);
@@ -1666,6 +1671,40 @@ async function renderAdminStudentReviews(seq){
   bindRevMode(seq);
 }
 const renderAdminReviews=seq=>admRevMode==='internal'?renderAdminStudentReviews(seq):renderAdminContent(seq,'review');
+/* 信件：寄信開關、用量、每封信的效果與寄送紀錄 */
+const EM_KIND={teacher_selected:['老師','家長選擇您，請解鎖','收到後有解鎖'],parent_interest:['家長','有老師有興趣，請選擇','收到後有選老師'],parent_reselect:['家長','沒談成，請重新選老師','收到後有重選']};
+const EM_ST={pending:['等待寄出','pending'],sending:['寄送中','pending'],sent:['已寄出','approved'],skipped:['不用寄','suspended'],failed:['寄送失敗','rejected']};
+const EM_MODE={off:['關閉','不會寄出任何信'],test:['測試','所有信都只寄到您的信箱'],live:['正式','寄給真正的老師和家長']};
+const emTime=v=>v?new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'';
+async function renderAdminEmails(seq){
+  const v=$('#admBody');if(!v)return;v.innerHTML=loadingHTML;
+  let o,list;
+  try{[o,list]=await Promise.all([Store.adminEmailOverview(),Store.adminListEmails()]);}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}
+  if(seq!==navSeq)return;
+  let flt='all';
+  const row=x=>{const k=EM_KIND[x.kind]||['','',''],st=EM_ST[x.status]||[x.status,'pending'];
+    return `<div class="emrow"><div class="emtop"><b>${esc(k[0])}｜${esc(k[1])}</b><span class="badge ${st[1]}">${esc(st[0])}</span></div>
+      <p class="note">${esc(x.case_no||'')}　${esc(x.level)}／${esc(subjLabel(x.req_subject))}｜${esc(x.district)}${x.teacher_name?`｜老師：${esc(x.teacher_name)}`:''}</p>
+      <p class="note">${x.status==='sent'?`${emTime(x.sent_at)} 寄到 ${esc(x.sent_to||'')}${x.is_test?'（測試）':''}`:x.status==='pending'?`預計 ${emTime(x.send_after)} 寄出`:emTime(x.created_at)}${x.note?`　${esc(x.note)}`:''}</p>
+      ${x.status==='sent'?`<p class="${x.acted?'emok':'note'}">${x.acted?'✓ '+esc(k[2]):'還沒有動作'}</p>`:''}
+      ${x.status==='failed'?`<button type="button" class="btn ghost sm" data-emretry="${Number(x.id)}">重新寄送</button>`:''}</div>`;};
+  const draw=()=>{const l=list.filter(x=>flt==='all'||(flt==='pending'?['pending','sending'].includes(x.status):x.status===flt));
+    $('#emList').innerHTML=l.length?l.map(row).join(''):'<p class="note">目前沒有信件紀錄。</p>';
+    $$('[data-emf]',v).forEach(b=>b.setAttribute('aria-pressed',b.dataset.emf===flt));};
+  v.innerHTML=`<div class="card"><h2>寄信開關</h2><div class="emchips">${Object.entries(EM_MODE).map(([k,m])=>`<button type="button" class="emc" data-emm="${k}" aria-pressed="${o.mode===k}">${m[0]}</button>`).join('')}</div>
+      <p class="note" style="margin:8px 0 0">目前：<b>${EM_MODE[o.mode]?EM_MODE[o.mode].join('，'):''}</b>${o.mode==='test'?`（${esc(o.test_to)}）`:''}</p><div id="emMsg" role="status"></div></div>
+    <div class="card"><h2>用量</h2><div class="emkpi"><div><b>${Number(o.today)||0}<small>／${Number(o.cap)||100}</small></b><span>今天已寄</span></div><div><b>${Number(o.month)||0}<small>／3000</small></b><span>近 30 天</span></div><div><b>${Number(o.pending)||0}</b><span>等待寄出</span></div><div><b>${Number(o.failed)||0}</b><span>失敗</span></div></div></div>
+    <div class="card"><h2>效果（近 30 天）</h2>${Object.entries(EM_KIND).map(([k,n])=>{const d=(o.kinds||{})[k]||{sent:0,acted:0},p=d.sent?Math.round(d.acted/d.sent*100):0;
+      return `<div class="emeff"><div><b>${n[0]}｜${n[1]}</b><span>${d.sent?`${p}%`:'—'}</span></div><i><u style="width:${p}%"></u></i><p class="note">寄出 ${d.sent} 封，${n[2]} ${d.acted} 封</p></div>`;}).join('')}</div>
+    <div class="card"><h2>寄送紀錄</h2><div class="emchips">${[['all','全部'],['pending','等待寄出'],['sent','已寄出'],['skipped','不用寄'],['failed','失敗']].map(([k,n])=>`<button type="button" class="emc" data-emf="${k}">${n}</button>`).join('')}</div><div id="emList"></div></div>`;
+  draw();
+  $$('[data-emf]',v).forEach(b=>{b.onclick=()=>{flt=b.dataset.emf;draw();};});
+  $$('[data-emm]',v).forEach(b=>{b.onclick=async()=>{const m=b.dataset.emm;if(m===o.mode)return;
+    if(!await askConfirm(`確定切換成「${EM_MODE[m][0]}」嗎？\n\n${EM_MODE[m][1]}。還沒寄出的信會取消。`,{title:'切換寄信模式',ok:'切換'}))return;
+    b.disabled=true;try{await Store.adminSetEmailMode(m);renderAdmin(navSeq,`寄信已切換成「${EM_MODE[m][0]}」。`);}catch(e){b.disabled=false;$('#emMsg').innerHTML=`<p class="err">${esc(admError(e))}</p>`;}};});
+  $('#emList').onclick=async e=>{const b=e.target.closest('[data-emretry]');if(!b)return;b.disabled=true;
+    try{await Store.adminRetryEmail(b.dataset.emretry);renderAdmin(navSeq,'已重新排入寄送。');}catch(err){b.disabled=false;$('#emMsg').innerHTML=`<p class="err">${esc(admError(err))}</p>`;}};
+}
 async function renderAdminFee(seq){
   const v=$('#admBody');if(!v)return;
   v.innerHTML=loadingHTML;
@@ -2398,7 +2437,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-25 21:22';
+const APP_VERSION='2026-12-25 21:51';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
