@@ -709,7 +709,7 @@ const CONSENT_HTML=`我已閱讀並同意${LEGAL_LINK('terms','服務條款')}�
 const TCONSENT_VERSION='t1-2026-12-25';
 const TCONSENT=[
  ['terms','條款與隱私',`我已閱讀並同意${LEGAL_LINK('terms','服務條款')}與${LEGAL_LINK('privacy','隱私權政策')}。`],
- ['public','公開範圍','我知道姓名、學校科系、成績、經歷、自我介紹、鐘點費和照片會公開；電話、Email、LINE ID 不會公開，只供平台聯絡使用。'],
+ ['public','公開範圍','我知道姓名、學校科系、成績、經歷、自我介紹、時薪和照片會公開；電話、Email、LINE ID 不會公開，只供平台聯絡使用。'],
  ['truth','資料真實','我填寫的資料和照片都真實，而且我有權使用。如有不實，由我自行負責，平台可以退回、隱藏或停權。我已滿 18 歲，未滿者已取得法定代理人同意。'],
  ['role','平台角色','平台只提供媒合，不是我的雇主，也不保證接到學生。上課時間、地點、學費和付款，由我和家長自行約定。'],
  ['privacy','家長個資','取得的家長聯絡資料，只用在該筆需求，不會轉傳、公開或做其他用途。'],
@@ -2568,7 +2568,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 00:07';
+const APP_VERSION='2026-12-26 00:09';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
