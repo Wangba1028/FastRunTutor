@@ -1878,7 +1878,7 @@ async function renderRequest(seq,arg){
   // 流程圖（A 版）：四步驟橫排，手機兩排兩格
   const intro=`<h2>發布新需求</h2>${flowHTML(0)}
     <p class="flowpriv">${IC_LOCK}您的姓名、電話、Email、LINE 只有步驟 C 選中的老師看得到，取得後無法收回</p>
-    <p class="note" style="margin:6px 0 14px">平台不保證媒合、不安排上課、不代收學費。</p>`;
+    <p class="note" style="margin:6px 0 14px">平台不保證媒合、不安排上課、不代收學費。<br>需求 14 天沒有動靜會自動關閉，可以在「我的發布」延長。</p>`;
   if(!DB){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div class="notice" role="alert">目前無法連線到資料庫，暫時無法發布需求。</div>';return;}
   v.innerHTML=loadingHTML;
   await Auth.whenReady;if(seq!==navSeq)return;
@@ -2398,7 +2398,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-25 12:15';
+const APP_VERSION='2026-12-25 14:48';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
