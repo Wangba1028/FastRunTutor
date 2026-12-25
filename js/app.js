@@ -1056,7 +1056,7 @@ async function renderMyApps(t,seq,opt={}){
   const needFee=true;   // 流程圖 C 也要顯示解鎖費
   const needUnl=list.some(a=>a.unlocked_at);
   if(needFee||needUnl){if(opt.list&&!opt.stepsOnly)box.innerHTML=loadingHTML;try{[fee,unl]=await Promise.all([needFee?Store.getUnlockFee():null,needUnl?Store.listMyUnlocks():[]]);}catch(e){unlErr=true;}}
-  if(needUnl){try{pend=(await Store.myPendingReviews()).filter(x=>x.role==='teacher');}catch(e){}}
+  // 老師端舊的「解鎖滿 7 天待評價」提醒已拿掉：媒合成功才評價，提醒在「媒合成功」頁籤
   if(list.some(a=>a.match_state==='matched')){try{myCls=await Store.myClassReviews();}catch(e){}}   // 上課後評價家長
   if(seq!==navSeq||!$('#tabBody'))return;
   appCache={list,fee,unl,unlErr,pend,myCls};
@@ -1197,7 +1197,7 @@ async function renderMyApps(t,seq,opt={}){
   if(opt.stepsOnly)return;
   const tDone=list.some(a=>a.match_state==='matched')?4:list.some(a=>a.unlocked_at)?3:list.some(a=>a.selection_state==='selected'||a.unlocked_at)?2:list.length?1:0;
   if(myAppsMatchTab){$('#tabBody').innerHTML=`<p class="note">已經媒合成功的學生。可以在這裡查看家長的聯絡資料；上課後記得給家長評價。</p>${act.length?act.map(rowOf).join(''):'<div class="card empty"><p>目前還沒有媒合成功的案件。</p></div>'}`;}
-  else $('#tabBody').innerHTML=`${tFlowHTML(tDone,fee)}${pendingReviewNotice(pend||[])}${fbDueNotice()}<p class="reqlegend"><span class="reqst or">請您處理</span><span class="reqst bl">等家長回覆</span><span class="reqst gy">已完成</span></p>${act.map(rowOf).join('')}${ended.length?`<details class="endfold"${foldOpen?' open':''}><summary>已結束的案件（${ended.length}）</summary>${ended.map(rowOf).join('')}</details>`:''}`;
+  else $('#tabBody').innerHTML=`${tFlowHTML(tDone,fee)}${fbDueNotice()}<p class="reqlegend"><span class="reqst or">請您處理</span><span class="reqst bl">等家長回覆</span><span class="reqst gy">已完成</span></p>${act.map(rowOf).join('')}${ended.length?`<details class="endfold"${foldOpen?' open':''}><summary>已結束的案件（${ended.length}）</summary>${ended.map(rowOf).join('')}</details>`:''}`;
   {const f=$('#tabBody details.endfold');if(f)f.addEventListener('toggle',()=>{myAppsFoldOpen=f.open;});}
   if(lastAppMsg){const d=$(`#tabBody details[data-rid="${lastAppMsg.id}"]`);if(d)d.open=true;const c=$(`#tabBody [data-rid="${lastAppMsg.id}"] .rmsg`);if(c)c.innerHTML=lastAppMsg.html;lastAppMsg=null;}
   $$('#tabBody [data-tsr]').forEach(b=>{b.onclick=()=>{
@@ -2384,7 +2384,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-24 19:51';
+const APP_VERSION='2026-12-25 08:54';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
@@ -2427,7 +2427,7 @@ async function updateReviewBar(){
   if(DB&&Auth.user&&!['request','dashboard','admin','login'].includes(page)){try{due=(await Store.myPendingReviews()).filter(x=>x.due);}catch(e){}}
   if(my!==reviewBarSeq)return;
   if(!due.length){if(old)old.remove();return;}
-  if(!SHOW_PARENT_REVIEW_DUE)due=due.filter(x=>x.role!=='parent');
+  due=due.filter(x=>x.role==='parent'&&SHOW_PARENT_REVIEW_DUE);   // 老師端舊提醒已拿掉
   if(!due.length){if(old)old.remove();return;}
   const p=due.filter(x=>x.role==='parent').length,tc=due.length-p;
   const links=[p?`<a href="#request">${p} 位老師待評價</a>`:'',tc?`<a href="#dashboard/match">${tc} 位學生待評價</a>`:''].filter(Boolean).join('｜');
