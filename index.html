@@ -12,7 +12,7 @@
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=202612252215">
+<link rel="stylesheet" href="css/style.css?v=202612252354">
 </head>
 <body>
 <a class="skip" href="#main">跳到主要內容</a>
@@ -45,7 +45,8 @@
   </div>
   <div class="wrap sect founder-wrap"><div class="card founder" role="region" aria-label="推廣期與創始會員招募">
     <h2>快跑家教｜推廣期・創始會員招募中</h2>
-    <p><strong>推廣期間：</strong>老師註冊、家長搜尋及基本媒合功能皆不收費。</p>
+    <p><strong>家長免費：</strong>現階段找老師、發布需求、邀請老師都不用錢。</p>
+    <p><strong>老師早鳥免費：</strong>推廣期間登記、表達意願、取得聯絡資料都不收費。</p>
     <p><strong>創始會員福利：</strong></p>
     <ul class="founderlist"><li>每週可表達意願的次數多 10 次</li><li>老師卡片顯示「創始會員」標章</li><li>優先展示在首頁「推薦家教老師」</li></ul>
     <p>把握平台初期加入機會，建立個人教學履歷，累積評價與曝光。</p>
@@ -59,7 +60,7 @@
   <div class="wrap sect"><div class="head"><h2>推薦家教老師</h2></div><div class="cards" id="featured"></div></div>
   <div class="wrap sect"><h2>如何使用平台</h2><div class="grid2">
     <article class="card"><h3>學生／家長</h3><ol><li>搜尋老師，或發布家教需求</li><li>邀請老師，或從有興趣的老師中選一位</li><li>老師同意後，雙方聯絡安排上課</li><li>媒合成功後留下評價</li></ol></article>
-    <article class="card"><h3>老師</h3><ol><li>登記成為老師並通過審核</li><li>建立個人介紹，設定科目及地區</li><li>接單或接受家長邀請</li><li>被選擇後取得家長聯絡資料</li></ol></article></div>
+    <article class="card"><h3>老師</h3><ol><li>登記並填寫履歷，設定科目及地區</li><li>通過平台審核，履歷公開</li><li>接單或接受家長邀請</li><li>被選擇後取得家長聯絡資料</li></ol></article></div>
     <p class="note">平台不安排上課時間、不代收學費、不介入付款；上課時間、地點與費用由老師與家長自行協調。</p></div>
   <div class="wrap sect"><h2>歡迎各校大學生與社會人士加入</h2><p class="chips2" id="uniList"></p>
     <p class="note">以上學校僅為招募對象示例，不代表這些學校已與平台合作。</p></div>
@@ -68,7 +69,7 @@
 <section data-page="search" hidden><div class="wrap sect">
   <h1>家長管理</h1><div id="parentTabs"></div><h2>找老師</h2><p class="note">依學生年級、科目、上課區域與老師身分篩選，找到適合的老師。點老師卡片可以查看完整介紹與家長評價；想請這位老師上課，在老師頁面按「聯絡老師」就會送出邀請（家長免費）。老師的電話、Email 與 LINE 不會公開。</p>
   <div class="layout"><form class="card filters mapfilter" id="filterForm" aria-label="篩選條件">
-    <fieldset class="distfs"><legend>您家在哪一區？</legend><p class="mapsub">點一區，馬上看到能到府的老師</p><div class="segbtns" id="distBtns" role="group" aria-label="需求區域"></div><select name="district" aria-label="行政區"></select></fieldset>
+    <fieldset class="distfs"><legend>您家在哪一區？</legend><p class="mapsub">點一區，馬上看到能到這一區上課的老師</p><div class="segbtns" id="distBtns" role="group" aria-label="需求區域"></div><select name="district" aria-label="行政區"></select></fieldset>
     <fieldset class="frow"><legend>年級</legend><input type="hidden" name="level" value=""><div class="segbtns" id="levelBtns" role="group" aria-label="學生年級"></div></fieldset>
     <fieldset class="frow"><legend>科目</legend><input type="hidden" name="core" value=""><div class="segbtns" id="coreBtns" role="group" aria-label="常用科目"></div><select name="subject" aria-label="其他科目"></select></fieldset>
     <fieldset class="frow"><legend>身分</legend><input type="hidden" name="grade" value=""><div class="segbtns" id="gradeBtns" role="group" aria-label="老師身分"></div></fieldset>
@@ -125,7 +126,7 @@
   <details><summary>平台會安排上課或代收學費嗎？</summary><p>不會。上課時間、地點、鐘點費與教學方式，由家長和老師自行協議；平台不代收學費。</p></details>
   <details><summary>目前服務哪些地區？</summary><p>台北市 12 個行政區的面對面家教。</p></details>
   <h2>家長問題</h2>
-  <details><summary>怎麼找老師？</summary><p>到「找老師」點選您家所在的行政區，再選年級、科目與老師身分，就能看到可以到府的老師。點老師卡片可以看完整履歷與家長評價。</p></details>
+  <details><summary>怎麼找老師？</summary><p>到「找老師」點選您家所在的行政區，再選年級、科目與老師身分，就能看到可以到這一區上課的老師。點老師卡片可以看完整履歷與家長評價。</p></details>
   <details><summary>怎麼邀請老師？</summary><p>在老師頁按「聯絡老師」，選擇您的家教需求，就會送出邀請。還沒有需求的話，會先請您發布一筆。</p></details>
   <details><summary>怎麼發布家教需求？</summary><p>登入後到「發布新需求」，填寫學生年級、科目、行政區、上課方式、預算與聯絡資料，送出後老師就可以表達意願。</p></details>
   <details><summary>一筆需求可以有幾位老師？</summary><p>發布需求時，可以設定最多 1～3 位老師表達意願，額滿後就不會再顯示給其他老師。您從中選擇一位老師洽談。</p></details>
@@ -148,7 +149,7 @@
   <details><summary>老師對家長的評價會公開嗎？</summary><p>老師給家長的評分，會以匿名平均分數的方式提供其他老師參考，不會顯示是哪位老師評的。</p></details>
   <h2>安全與帳號</h2>
   <details><summary>怎麼保護自己的個人資料？</summary><p>請不要在公開的履歷或需求說明中填寫電話、LINE ID、詳細地址等私人資料。家長的聯絡資料請填在需求的「家長聯絡資料」欄位，只有您選擇的老師才能取得。</p></details>
-  <details><summary>遇到騷擾或詐騙怎麼辦？</summary><p>請停止提供個人或金錢資料，保留對話紀錄，並來信 <a href="mailto:service@kcghq.com">service@kcghq.com</a> 告訴我們。涉及人身安全或疑似犯罪，請向警方求助。</p></details>
+  <details><summary>遇到騷擾或詐騙怎麼辦？</summary><p>請停止提供個人或金錢資料，保留對話紀錄，並告訴我們：家長可以在老師履歷頁按「檢舉這位老師」，老師可以在取得聯絡資料的案件裡按「檢舉這位家長」，也可以來信 <a href="mailto:service@kcghq.com">service@kcghq.com</a>。涉及人身安全或疑似犯罪，請向警方求助。</p></details>
   <details><summary>怎麼刪除帳號？</summary><p>請來信 <a href="mailto:service@kcghq.com">service@kcghq.com</a> 申請，我們會在確認身分後處理。依法應保存，或處理爭議所必要的資料，可能無法立即刪除。</p></details></div></section>
 
 <section data-page="contact" hidden><div class="wrap sect narrow"><h1>聯絡我們</h1>
@@ -210,5 +211,5 @@
 <script src="data/regions.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <script src="js/supabase-config.js"></script>
-<script src="js/app.js?v=202612252215"></script>
+<script src="js/app.js?v=202612252354"></script>
 </body></html>

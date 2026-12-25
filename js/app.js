@@ -638,7 +638,7 @@ const Validate={
         if(f.errInBox&&el){   // 沒填時，錯誤提示直接放在輸入框裡（紅色灰字），不另外顯示在下面；下拉選單放在第一個選項
           const sel=el.tagName==='SELECT',o0=sel?el.options[0]:null;
           if(el.dataset.ph===undefined)el.dataset.ph=sel?(o0?o0.text:''):(el.placeholder||'');
-          const inBox=req&&!val;
+          const inBox=!!req&&!val;   // 一定要是 true／false，否則選填欄位也會變紅
           if(sel){if(o0)o0.text=inBox?msg:el.dataset.ph;}else el.placeholder=inBox?msg:el.dataset.ph;
           el.classList.toggle('pherr',inBox);
           if(!el.dataset.phw){el.dataset.phw='1';el.addEventListener(sel?'change':'input',()=>{if(sel){if(el.options[0])el.options[0].text=el.dataset.ph;}else el.placeholder=el.dataset.ph;el.classList.remove('pherr');});}
@@ -2568,7 +2568,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-25 22:15';
+const APP_VERSION='2026-12-25 23:54';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
