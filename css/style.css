@@ -902,3 +902,5 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .phadd{aspect-ratio:1;border:2px dashed #9DB4D6;border-radius:12px;color:var(--blue);font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}.phadd b{font-size:1.8rem;line-height:1}.phadd.disabled{opacity:.5;pointer-events:none}
 #photosCard{margin:12px 0}.admph{max-width:360px}
 .phview{border:0;padding:0;background:none;max-width:96vw;max-height:96vh;text-align:center}.phview::backdrop{background:rgba(10,16,30,.85)}.phview img{display:block;max-width:94vw;max-height:82vh;border-radius:12px;margin:0 auto 12px}.phview .btn{background:#fff}
+/* 需求即將自動關閉 */
+.expbox{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;margin:8px 0}.expbox .btn{background:#fff}
