@@ -691,6 +691,7 @@ const TUTOR_FIELDS=[   // 老師履歷：1～4 區為快速履歷（必填寫在
  {name:'levels',label:'學生階段',type:'checks',options:CONFIG.levels,required:true,inline:true,noMark:true},
  {name:'subjects',label:'可教科目',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true,noMark:true},
  {name:'districts',label:`可教行政區（${CITY.name}，可複選）`,type:'checks',options:DISTRICTS,required:true,noMark:true},
+ {name:'slots',label:'上課時段',type:'checks',inline:true,required:true,noMark:true,options:['平日白天','平日晚上','週六','週日']},
  {type:'section',no:'4',kind:'tpub',label:'介紹自己（必填）',hint:'家長看得到'},
  {name:'exp',label:'教學經驗',type:'textarea',required:true,noMark:true,max:1000,placeholder:'例如：國中數學家教 2 年、補習班助教'},{name:'intro',label:'自我介紹',type:'textarea',required:true,noMark:true,min:20,max:2000,placeholder:'至少 20 字，介紹您的背景和教學方式'},
  {name:'philosophy',label:'教學理念',type:'textarea',max:2000},
@@ -698,7 +699,6 @@ const TUTOR_FIELDS=[   // 老師履歷：1～4 區為快速履歷（必填寫在
  {name:'scores',label:'其他成績與檢定',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：\n分科測驗物理 60 級分\n多益 900\n雅思 7'},
  {name:'awards',label:'獎項',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：全國科展物理科第二名'},
  {name:'features',label:'教學特色',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：\n每週整理錯題本\n依學生程度調整題目量'},
- {name:'slots',label:'上課時段',type:'checks',inline:true,noMark:true,options:['平日白天','平日晚上','週六','週日']},
  {name:'trial',label:'試教',type:'select',inline:true,noMark:true,options:['免費試教','比照正式薪資','可討論','不提供']}];
 TUTOR_FIELDS.forEach(f=>{if(f.name&&f.type!=='checks')f.errInBox=true;});   // 老師履歷：沒填的提示一律放進格子裡
 const MODES=['到府面對面','外地點面對面（如圖書館、咖啡廳）','皆可'];
@@ -902,7 +902,7 @@ function setupHighlights(form,base){
   const box=document.createElement('div');box.className='hibox';fs[0].before(box);
   box.innerHTML='<p class="hih"><svg class="sti" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 17.8l-6.2 3.2 1.2-6.9-5-4.8 6.9-1L12 2l3.1 6.3 6.9 1-5 4.8 1.2 6.9z"/></svg>我的亮點（選填）</p><p class="his">會直接顯示在家長「找老師」的卡片上，是家長第一眼看到的地方。</p>';
   fs.forEach(f=>box.appendChild(f));
-  ['slots','trial'].map(n=>$(`[data-f="${n}"]`,form)).filter(Boolean).forEach(f=>box.appendChild(f));   // 上課時段、試教也放進亮點區
+  ['trial'].map(n=>$(`[data-f="${n}"]`,form)).filter(Boolean).forEach(f=>box.appendChild(f));   // 試教也放進亮點區（上課時段是必填，放在第 3 區）
   // 大頭照也放進亮點區：管理頁直接搬現有的照片卡；註冊頁先選照片，送出登記成功後才上傳
   const avc=$('#avatarCard');
   if(base&&avc){avc.classList.add('inhi');const h=$('h2',avc);if(h)h.outerHTML='<p class="hipl" style="margin:0">大頭照</p>';box.insertBefore(avc,$('.his',box).nextSibling);}
@@ -1715,7 +1715,7 @@ async function renderAdminStudentReviews(seq){
 }
 const renderAdminReviews=seq=>admRevMode==='internal'?renderAdminStudentReviews(seq):renderAdminContent(seq,'review');
 /* 信件：寄信開關、用量、每封信的效果與寄送紀錄 */
-const EM_KIND={teacher_selected:['老師','家長選擇您，請解鎖','收到後有解鎖'],parent_interest:['家長','有老師有興趣，請選擇','收到後有選老師'],parent_reselect:['家長','沒談成，請重新選老師','收到後有重選']};
+const EM_KIND={report:['管理者','收到檢舉，請處理','收到後有處理'],teacher_selected:['老師','家長選擇您，請解鎖','收到後有解鎖'],parent_interest:['家長','有老師有興趣，請選擇','收到後有選老師'],parent_reselect:['家長','沒談成，請重新選老師','收到後有重選']};
 const EM_ST={pending:['等待寄出','pending'],sending:['寄送中','pending'],sent:['已寄出','approved'],skipped:['不用寄','suspended'],failed:['寄送失敗','rejected']};
 const EM_MODE={off:['關閉','不會寄出任何信'],test:['測試','所有信都只寄到您的信箱'],live:['正式','寄給真正的老師和家長']};
 const emTime=v=>v?new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'';
@@ -1727,7 +1727,7 @@ async function renderAdminEmails(seq){
   let flt='all';
   const row=x=>{const k=EM_KIND[x.kind]||['','',''],st=EM_ST[x.status]||[x.status,'pending'];
     return `<div class="emrow"><div class="emtop"><b>${esc(k[0])}｜${esc(k[1])}</b><span class="badge ${st[1]}">${esc(st[0])}</span></div>
-      <p class="note">${esc(x.case_no||'')}　${esc(x.level)}／${esc(subjLabel(x.req_subject))}｜${esc(x.district)}${x.teacher_name?`｜老師：${esc(x.teacher_name)}`:''}</p>
+      <p class="note">${x.kind==='report'?`${x.report_dir==='p2t'?`被檢舉：老師 ${esc(x.report_target||'')}`:`被檢舉：家長（案件 ${esc(x.case_no||'')}）`}｜${esc(((RP_REASON[x.report_dir]||[]).find(a=>a[0]===x.report_reason)||['',''])[1])}`:`${esc(x.case_no||'')}　${esc(x.level)}／${esc(subjLabel(x.req_subject))}｜${esc(x.district)}`}${x.teacher_name?`｜老師：${esc(x.teacher_name)}`:''}</p>
       <p class="note">${x.status==='sent'?`${emTime(x.sent_at)} 寄到 ${esc(x.sent_to||'')}${x.is_test?'（測試）':''}`:x.status==='pending'?`預計 ${emTime(x.send_after)} 寄出`:emTime(x.created_at)}${x.note?`　${esc(x.note)}`:''}</p>
       ${x.status==='sent'?`<p class="${x.acted?'emok':'note'}">${x.acted?'✓ '+esc(k[2]):'還沒有動作'}</p>`:''}
       ${x.status==='failed'?`<button type="button" class="btn ghost sm" data-emretry="${Number(x.id)}">重新寄送</button>`:''}</div>`;};
@@ -1736,7 +1736,7 @@ async function renderAdminEmails(seq){
     $$('[data-emf]',v).forEach(b=>b.setAttribute('aria-pressed',b.dataset.emf===flt));};
   v.innerHTML=`<div class="card"><h2>寄信開關</h2><div class="emchips">${Object.entries(EM_MODE).map(([k,m])=>`<button type="button" class="emc" data-emm="${k}" aria-pressed="${o.mode===k}">${m[0]}</button>`).join('')}</div>
       <p class="note" style="margin:8px 0 0">目前：<b>${EM_MODE[o.mode]?EM_MODE[o.mode].join('，'):''}</b>${o.mode==='test'?`（${esc(o.test_to)}）`:''}</p><div id="emMsg" role="status"></div></div>
-    <div class="card"><h2>用量</h2><div class="emkpi"><div><b>${Number(o.today)||0}<small>／${Number(o.cap)||100}</small></b><span>今天已寄</span></div><div><b>${Number(o.month)||0}<small>／3000</small></b><span>近 30 天</span></div><div><b>${Number(o.pending)||0}</b><span>等待寄出</span></div><div><b>${Number(o.failed)||0}</b><span>失敗</span></div></div></div>
+    <div class="card"><h2>用量</h2><div class="emkpi"><div><b>${Number(o.today)||0}<small>／${Number(o.cap)||100}</small></b><span>今天已寄</span></div><div><b>${Number(o.month)||0}<small>／3000</small></b><span>近 30 天</span></div><div><b>${Number(o.pending)||0}</b><span>等待寄出</span></div><div><b>${Number(o.failed)||0}</b><span>失敗</span></div></div><p class="note" style="margin:10px 0 0">寄送順序：1 檢舉（馬上寄，每天保留 10 封）→ 2 家長選擇老師 → 3 其他</p></div>
     <div class="card"><h2>效果（近 30 天）</h2>${Object.entries(EM_KIND).map(([k,n])=>{const d=(o.kinds||{})[k]||{sent:0,acted:0},p=d.sent?Math.round(d.acted/d.sent*100):0;
       return `<div class="emeff"><div><b>${n[0]}｜${n[1]}</b><span>${d.sent?`${p}%`:'—'}</span></div><i><u style="width:${p}%"></u></i><p class="note">寄出 ${d.sent} 封，${n[2]} ${d.acted} 封</p></div>`;}).join('')}</div>
     <div class="card"><h2>寄送紀錄</h2><div class="emchips">${[['all','全部'],['pending','等待寄出'],['sent','已寄出'],['skipped','不用寄'],['failed','失敗']].map(([k,n])=>`<button type="button" class="emc" data-emf="${k}">${n}</button>`).join('')}</div><div id="emList"></div></div>`;
@@ -2568,7 +2568,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-25 22:08';
+const APP_VERSION='2026-12-25 22:15';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

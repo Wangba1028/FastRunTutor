@@ -3,7 +3,14 @@ const SITE='https://tutor.kcghq.com/';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const F="font-family:'PingFang TC','Microsoft JhengHei','Noto Sans TC',Arial,sans-serif;";
 const subj=d=>String(d.subject||'').startsWith(d.level)?d.subject:`${d.level}${d.subject}`;
+const RP={false_info:'資料不實',harass:'騷擾或不當言行',impersonate:'冒用他人身分或照片',fake_contact:'假資料或電話不通',mismatch:'實際情況跟需求不符',unpaid:'不付學費',other:'其他'};
 export function content(d){
+  if(d.kind==='report'){   // 寄給管理者。檢舉人與詳細經過不放信裡，只在後台看
+    const p=d.direction==='p2t',who=p?`老師 ${d.teacher_name||''}`.trim():`家長（案件 ${d.case_no||'已刪除'}）`,rs=RP[d.reason]||'其他',n=Number(d.reporters)||1;
+    return {subject:`【快跑家教】收到檢舉：${rs}｜${who}`,hi:'管理者您好',title:p?'有家長檢舉老師':'有老師檢舉家長',
+      body:n>1?`${p?'這位老師':'這位家長'}已被 ${n} 位不同的${p?'家長':'老師'}檢舉，請優先處理。`:'請到後台看檢舉的詳細內容，並決定怎麼處理。',
+      rows:[['被檢舉',who],['原因',rs]],btn:'到後台處理',url:SITE+'#admin/reports',tip:'為了保護隱私，檢舉人和詳細經過只在後台看得到。',why:'您是快跑家教的管理者'};
+  }
   const s=subj(d),list=(d.teachers||[]).slice(0,3).map(t=>[t.name,t.school]),n=(d.teachers||[]).length;
   const rows=[['學生',s],['地區',`台北市${d.district}`],['鐘點費',`${d.budget} 元／小時`],['上課次數',d.frequency]].filter(r=>r[1]);
   if(d.kind==='teacher_selected')return d.reinvited?{
