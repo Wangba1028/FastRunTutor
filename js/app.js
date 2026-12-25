@@ -448,6 +448,7 @@ const Store={
   },
   async adminEmailOverview(){const {data,error}=await DB.rpc('admin_email_overview');if(error)throw error;return data||{};},
   async adminListEmails(){const {data,error}=await DB.rpc('admin_list_emails',{p_limit:100});if(error)throw error;return arr(data);},
+  async adminSetNotifyPending(on){const {error}=await DB.rpc('admin_set_notify_pending',{p_on:!!on});if(error)throw error;},
   async adminSetEmailMode(m){const {error}=await DB.rpc('admin_set_email_mode',{p_mode:m});if(error)throw error;},
   async adminRetryEmail(id){const {error}=await DB.rpc('admin_retry_email',{p_id:Number(id)});if(error)throw error;},
   async myRequestExpiry(){const {data,error}=await DB.rpc('my_request_expiry');if(error)throw error;return arr(data);},   // 開放中的需求何時會自動關閉
@@ -1761,12 +1762,17 @@ async function renderAdminEmails(seq){
     $$('[data-emf]',v).forEach(b=>b.setAttribute('aria-pressed',b.dataset.emf===flt));};
   v.innerHTML=`<div class="card"><h2>寄信開關</h2><div class="emchips">${Object.entries(EM_MODE).map(([k,m])=>`<button type="button" class="emc" data-emm="${k}" aria-pressed="${o.mode===k}">${m[0]}</button>`).join('')}</div>
       <p class="note" style="margin:8px 0 0">目前：<b>${EM_MODE[o.mode]?EM_MODE[o.mode].join('，'):''}</b>${o.mode==='test'?`（${esc(o.test_to)}）`:''}</p><div id="emMsg" role="status"></div></div>
+    <div class="card"><h2>選用的通知</h2><label class="agree"><input type="checkbox" id="emPending"${o.notify_pending?' checked':''}> <span>有老師等待審核時，寄信通知我（會用掉寄信額度）</span></label><div id="emPendingMsg" role="status"></div></div>
     <div class="card"><h2>用量</h2><div class="emkpi"><div><b>${Number(o.today)||0}<small>／${Number(o.cap)||100}</small></b><span>今天已寄</span></div><div><b>${Number(o.month)||0}<small>／3000</small></b><span>近 30 天</span></div><div><b>${Number(o.pending)||0}</b><span>等待寄出</span></div><div><b>${Number(o.failed)||0}</b><span>失敗</span></div></div><p class="note" style="margin:10px 0 0">寄送順序：1 檢舉（馬上寄，每天保留 10 封）→ 2 家長選擇老師 → 3 其他</p></div>
     <div class="card"><h2>效果（近 30 天）</h2>${Object.entries(EM_KIND).map(([k,n])=>{const d=(o.kinds||{})[k]||{sent:0,acted:0},p=d.sent?Math.round(d.acted/d.sent*100):0;
       return `<div class="emeff"><div><b>${n[0]}｜${n[1]}</b><span>${d.sent?`${p}%`:'—'}</span></div><i><u style="width:${p}%"></u></i><p class="note">寄出 ${d.sent} 封，${n[2]} ${d.acted} 封</p></div>`;}).join('')}</div>
     <div class="card"><h2>寄送紀錄</h2><div class="emchips">${[['all','全部'],['pending','等待寄出'],['sent','已寄出'],['skipped','不用寄'],['failed','失敗']].map(([k,n])=>`<button type="button" class="emc" data-emf="${k}">${n}</button>`).join('')}</div><div id="emList"></div></div>`;
   draw();
   $$('[data-emf]',v).forEach(b=>{b.onclick=()=>{flt=b.dataset.emf;draw();};});
+  $('#emPending').onchange=async e=>{const c=e.currentTarget,on=c.checked;c.disabled=true;
+    try{await Store.adminSetNotifyPending(on);$('#emPendingMsg').innerHTML=`<p class="ok">${on?'已開啟，有老師等待審核時會寄信通知您。':'已關閉。'}</p>`;}
+    catch(err){c.checked=!on;$('#emPendingMsg').innerHTML=`<p class="err">${esc(admError(err))}</p>`;}
+    c.disabled=false;};
   $$('[data-emm]',v).forEach(b=>{b.onclick=async()=>{const m=b.dataset.emm;if(m===o.mode)return;
     if(!await askConfirm(`確定切換成「${EM_MODE[m][0]}」嗎？\n\n${EM_MODE[m][1]}。還沒寄出的信會取消。`,{title:'切換寄信模式',ok:'切換'}))return;
     b.disabled=true;try{await Store.adminSetEmailMode(m);renderAdmin(navSeq,`寄信已切換成「${EM_MODE[m][0]}」。`);}catch(e){b.disabled=false;$('#emMsg').innerHTML=`<p class="err">${esc(admError(e))}</p>`;}};});
@@ -2598,7 +2604,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 01:01';
+const APP_VERSION='2026-12-26 01:06';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

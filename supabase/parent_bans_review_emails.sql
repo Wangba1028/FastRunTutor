@@ -13,6 +13,8 @@ alter table public.email_outbox drop constraint if exists email_outbox_kind_chec
 alter table public.email_outbox add constraint email_outbox_kind_check check (kind in ('report','teacher_selected','parent_interest','parent_reselect','teacher_pending','teacher_result')),
   add constraint email_outbox_target_check check (case when kind = 'report' then report_id is not null when kind in ('teacher_pending','teacher_result') then teacher_id is not null else request_id is not null end);
 
+alter table public.email_settings add column if not exists notify_pending boolean not null default false;
+
 -- 以下是套用後的完整函式（由資料庫匯出）
 CREATE OR REPLACE FUNCTION public.admin_ban_parent(p_request_id bigint, p_ban boolean, p_reason text DEFAULT ''::text)
  RETURNS integer
@@ -49,7 +51,7 @@ CREATE OR REPLACE FUNCTION public.admin_email_overview()
 AS $function$
 begin
   if not public.is_admin() then raise exception 'ERR_FORBIDDEN'; end if;
-  return (select jsonb_build_object('mode', s.mode, 'test_to', s.test_to, 'cap', s.daily_cap,
+  return (select jsonb_build_object('mode', s.mode, 'test_to', s.test_to, 'cap', s.daily_cap, 'notify_pending', s.notify_pending,
     'today', (select count(*) from public.email_outbox where status = 'sent' and sent_at >= date_trunc('day', now() at time zone 'UTC') at time zone 'UTC'),
     'month', (select count(*) from public.email_outbox where status = 'sent' and sent_at >= now() - interval '30 days'),
     'pending', (select count(*) from public.email_outbox where status in ('pending','sending')),
@@ -184,21 +186,27 @@ begin
   end loop;
 end $function$
 ;
-CREATE OR REPLACE FUNCTION public.email_on_teacher_review()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare k text;
+CREATE OR REPLACE FUNCTION public.email_on_teacher_review() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$
+-- 審核結果一律通知老師；「有老師等待審核」通知管理者要 notify_pending 打開才寄（預設關閉，省免費額度）
+declare k text; s public.email_settings%rowtype;
 begin
-  if coalesce((select mode from public.email_settings where id = 1), 'off') = 'off' then return new; end if;
-  if new.status = 'pending' and (tg_op = 'INSERT' or old.status is distinct from 'pending') then k := 'teacher_pending';
+  select * into s from public.email_settings where id = 1;
+  if coalesce(s.mode, 'off') = 'off' then return new; end if;
+  if new.status = 'pending' and (tg_op = 'INSERT' or old.status is distinct from 'pending') then
+    if not s.notify_pending then return new; end if;
+    k := 'teacher_pending';
   elsif tg_op = 'UPDATE' and old.status in ('pending','rejected') and new.status in ('approved','rejected') and new.status <> old.status then k := 'teacher_result'; end if;
   if k is null or exists (select 1 from public.email_outbox where kind = k and teacher_id = new.id and status = 'pending') then return new; end if;
   insert into public.email_outbox(kind, teacher_id, send_after) values (k, new.id, now() + interval '2 minutes');
   return new;
 exception when others then return new;
+end $function$
+;
+CREATE OR REPLACE FUNCTION public.admin_set_notify_pending(p_on boolean) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO '' AS $function$
+begin
+  if not public.is_admin() then raise exception 'ERR_FORBIDDEN'; end if;
+  update public.email_settings set notify_pending = coalesce(p_on, false), updated_at = now() where id = 1;
+  if p_on is not true then update public.email_outbox set status = 'skipped', note = '已關閉這種通知' where kind = 'teacher_pending' and status = 'pending'; end if;
 end $function$
 ;
 CREATE OR REPLACE FUNCTION public.email_skip_reason(o email_outbox)
@@ -247,3 +255,5 @@ grant execute on function public.my_parent_banned(), public.admin_ban_parent(big
 create or replace trigger a_block_banned before insert on public.tutoring_requests for each row execute function public.block_banned_parent();
 create or replace trigger a_block_banned before insert on public.tutoring_selections for each row execute function public.block_banned_parent();
 create or replace trigger teachers_email after insert or update of status on public.teachers for each row execute function public.email_on_teacher_review();
+revoke all on function public.admin_set_notify_pending(boolean) from public, anon, authenticated;
+grant execute on function public.admin_set_notify_pending(boolean) to authenticated;
