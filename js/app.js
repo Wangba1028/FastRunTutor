@@ -153,9 +153,11 @@ function diffTeacher(t,d){
   if(Number(d.rate)!==Number(t.rate))ch.rate=Number(d.rate);
   return ch;
 }
+const PARENT_BANNED_TEXT='您的帳號已被停權，目前無法發布需求或邀請老師。如有疑問請來信 service@kcghq.com。';
 function friendlyWriteError(e){
   const code=e&&e.code,m=(e&&e.message)||'';
   if(/ERR_AUTH/.test(m))return '請先使用 Google 登入。';
+  if(/ERR_PARENT_BANNED/.test(m))return PARENT_BANNED_TEXT;
   if(/ERR_TCONSENT_OLD/.test(m))return '確認事項已經更新，請重新整理頁面後再送出。';
   if(/ERR_TCONSENT_ITEMS/.test(m))return '請先勾選所有必勾的確認事項。';
   if(/ERR_REPORT_DETAIL/.test(m))return '請寫下發生了什麼事（5 到 1000 個字）。';
@@ -251,6 +253,8 @@ const Store={
   async setTeacherSocial(on){const {error}=await DB.rpc('set_teacher_social',{p_on:!!on});if(error)throw error;},
   async adminListTeacherConsents(){const {data,error}=await DB.rpc('admin_list_teacher_consents');if(error)throw error;return arr(data);},
   async submitReport(dir,id,reason,detail){const {error}=await DB.rpc('submit_report',{p_direction:dir,p_target:Number(id),p_reason:reason,p_detail:detail});if(error)throw error;},
+  async myParentBanned(){const {data,error}=await DB.rpc('my_parent_banned');if(error)throw error;return data===true;},
+  async adminBanParent(requestId,ban,reason){const {data,error}=await DB.rpc('admin_ban_parent',{p_request_id:Number(requestId),p_ban:!!ban,p_reason:reason||''});if(error)throw error;return Number(data)||0;},
   async adminListReports(){const {data,error}=await DB.rpc('admin_list_reports');if(error)throw error;return arr(data);},
   async adminSetReportStatus(id,st){const {error}=await DB.rpc('admin_set_report_status',{p_id:Number(id),p_status:st});if(error)throw error;},
   // 新註冊：不送 status，資料庫一律設為 pending；要先有同意紀錄，資料庫才會收
@@ -1347,6 +1351,7 @@ const ADM_FILTERS=[['all','全部'],['approved','已通過'],['pending','審核�
 let admFilter='all',admQuery='';
 const ADM_ACT={approve:'通過審核',reject:'退回',suspend:'停權',restore:'恢復',edit_approve:'通過介紹修改',edit_reject:'退回介紹修改'};
 function admError(e){const m=(e&&e.message)||'';
+  if(/ERR_BAN_ADMIN/.test(m))return '不能停權管理者的帳號。';
   if(/ERR_REASON_REQUIRED/.test(m))return '請填寫原因。';
   if(/ERR_REASON_LONG/.test(m))return '原因最多 200 字。';
   if(/ERR_BAD_TRANSITION/.test(m))return '這位老師的狀態剛剛已被變更，請重新整理後再試。';
@@ -1596,16 +1601,30 @@ function admReasonForm(){return `<form class="admreason" hidden novalidate><labe
   <p class="note admreason-hint" style="margin:2px 0 6px"></p>
   <div class="row"><button class="btn cta sm" type="submit">確認</button><button class="btn ghost sm" type="button" data-adm="cancel">取消</button></div></form>
   <div class="admlog" hidden></div><div class="rmsg" role="status"></div>`;}
+const banBadge=x=>x.parent_banned?'<span class="badge rejected">家長已停權</span>':'';
+const banBtn=x=>x.parent_banned?'<button class="btn ghost sm" type="button" data-ban="off">恢復家長</button>':'<button class="btn ghost sm" type="button" data-ban="on">停權家長</button>';
+const BAN_HINT='停權後家長不能發布需求或邀請老師，開放中的需求會一起下架。已經媒合成功的需求不受影響。';
+// 恢復家長：帳號恢復，之前一起下架的需求要另外到需求管理恢復
+async function liftBan(requestId,msg,btn){
+  if(!await askConfirm('確定恢復這位家長嗎？\n\n恢復後可以再發布需求和邀請老師。之前下架的需求不會自動恢復，需要的話請到「需求管理」逐筆恢復。'))return;
+  btn.disabled=true;
+  try{await Store.adminBanParent(requestId,false);renderAdmin(navSeq,'家長已恢復。');}
+  catch(e){btn.disabled=false;msg.innerHTML=`<p class="err">${esc(admError(e))}</p>`;}}
+async function doBan(requestId,why,msg,btn){
+  if(!await askConfirm(`確定停權這位家長嗎？\n\n${BAN_HINT}\n\n原因：${why}`))return;
+  btn.disabled=true;
+  try{const n=await Store.adminBanParent(requestId,true,why);renderAdmin(navSeq,`家長已停權${n?`，並下架 ${n} 筆需求`:''}。`);}
+  catch(e){btn.disabled=false;msg.innerHTML=`<p class="err">${esc(admError(e))}</p>`;}}
 function admReqRow(r){
   const [stN,stC]=REQ_ST[r.status]||[r.status,'suspended'];
   const when=r.start_asap?'盡快':(r.start_date?dateText(r.start_date)+' 開始':'');
-  return `<details class="unlrow admrow" data-cid="${Number(r.id)}"><summary><span class="unlmain">${caseNo(r)}<strong>${esc(r.subject||'')}</strong>｜${esc(r.district||'')} <span class="badge ${esc(stC)}">${esc(stN)}</span></span>
+  return `<details class="unlrow admrow" data-cid="${Number(r.id)}"><summary><span class="unlmain">${caseNo(r)}<strong>${esc(r.subject||'')}</strong>｜${esc(r.district||'')} <span class="badge ${esc(stC)}">${esc(stN)}</span>${banBadge(r)}</span>
       <span class="unlsub">發布於 ${esc(dateText(r.created_at))}｜接單 ${Number(r.apply_count)||0}${r.selected_teacher?'｜已選 '+esc(r.selected_teacher):''}${Number(r.unlock_count)?'｜已解鎖 '+Number(r.unlock_count):''}</span></summary>
     <p class="note" style="margin:6px 0 0">${[r.level,r.mode,Number(r.budget)?'預算 '+Number(r.budget)+' 元／時':'',r.frequency,when].filter(Boolean).map(esc).join('｜')}</p>
     <p class="note admtext"><strong>公開說明：</strong>${r.public_note?esc(r.public_note):'（無）'}</p>
-    <p class="note" style="margin:2px 0 0"><strong>發布者：</strong>${r.poster_email?esc(r.poster_email):'—'}</p>
+    <p class="note" style="margin:2px 0 0"><strong>發布者：</strong>${r.poster_email?esc(r.poster_email):'—'}</p>${r.parent_banned?`<p class="note" style="margin:2px 0 0"><strong>停權原因：</strong>${esc(r.parent_banned)}</p>`:''}
     <div class="row" style="margin-top:10px">${r.status==='hidden'?'<button class="btn cta sm" type="button" data-adm="restore">恢復</button>':'<button class="btn ghost sm" type="button" data-adm="hide">下架</button>'}
-      <button class="btn ghost sm" type="button" data-adm="log">操作紀錄</button></div>${admReasonForm()}</details>`;
+      ${banBtn(r)}<button class="btn ghost sm" type="button" data-adm="log">操作紀錄</button></div>${admReasonForm()}</details>`;
 }
 function admRevRow(v){
   const [stN,stC]=REV_ST[v.status]||[v.status,'suspended'];
@@ -1630,7 +1649,7 @@ async function renderAdminContent(seq,kind){
   const getF=()=>isReq?admReqFilter:admRevFilter,getQ=()=>isReq?admReqQuery:admRevQuery;
   const cnt=k=>k==='all'?list.length:list.filter(x=>x.status===k).length;
   body.innerHTML=`<h2>${isReq?'需求管理':'評價管理'}</h2>${isReq?'':admRevModeHTML()}<p class="note" style="margin:0 0 10px">${isReq
-      ?'查看所有家長需求。內容不當可以「下架」：下架後老師看不到、也不能接單，家長端會顯示「已被管理者下架」；已解鎖的老師仍保有聯絡資料。下架原因只記錄在後台。'
+      ?'查看所有家長需求。內容不當可以「下架」：下架後老師看不到、也不能接單，家長端會顯示「已被管理者下架」；已解鎖的老師也會看不到聯絡資料。下架原因只記錄在後台。'
       :'查看所有學生評價。惡意或不實的評價可以「隱藏」：隱藏後不會出現在老師介紹頁，也不算進平均分數。隨時可以恢復顯示。隱藏原因只記錄在後台。'}</p>
     <input id="admSearch" type="search" placeholder="${isReq?'搜尋科目、地區、說明、Email 或編號':'搜尋老師姓名、評價內容或 Email'}" value="${esc(getQ())}" style="width:100%;margin-bottom:10px" aria-label="搜尋">
     <div class="tabs subtabs" role="tablist">${filters.map(([k,n])=>`<button type="button" role="tab" data-afil="${k}" class="${k===getF()?'active':''}" aria-selected="${k===getF()}">${n}<span class="count" style="background:#94a3b8">${cnt(k)}</span></button>`).join('')}</div>
@@ -1657,8 +1676,13 @@ async function renderAdminContent(seq,kind){
     catch(e){btn.disabled=false;msg.innerHTML=`<p class="err">${esc(admError(e))}</p>`;}
   };
   body.onclick=async e=>{
+    const bn=e.target.closest('[data-ban]');
+    if(bn){const row=bn.closest('.admrow'),x=find(row),form=$('.admreason',row);if(!x)return;
+      if(bn.dataset.ban==='off')return liftBan(x.id,$('.rmsg',row),bn);
+      form.dataset.stop='1';form.hidden=false;$('.admreason-title',form).textContent='停權原因（必填，只記錄在後台）';$('.admreason-hint',form).textContent=BAN_HINT;$('textarea',form).value='';$('textarea',form).focus();return;}
     const b=e.target.closest('[data-adm]');if(!b)return;
     const row=b.closest('.admrow'),x=find(row);if(!x)return;
+    delete $('.admreason',row).dataset.stop;
     const act=b.dataset.adm,msg=$('.rmsg',row),form=$('.admreason',row);
     msg.innerHTML='';
     if(act==='cancel'){form.hidden=true;return;}
@@ -1688,6 +1712,7 @@ async function renderAdminContent(seq,kind){
     const row=form.closest('.admrow'),x=find(row),msg=$('.rmsg',row);
     const why=$('textarea',form).value.trim();
     if(!why){msg.innerHTML='<p class="err">請填寫原因。</p>';return;}
+    if(form.dataset.stop)return doBan(x.id,why,msg,$('button[type=submit]',form));
     if(!await askConfirm(`確定${isReq?'下架':'隱藏'}${label(x)}嗎？\n\n原因：${why}`))return;
     await apply($('button[type=submit]',form),msg,x,'hidden',why);
   };
@@ -1715,7 +1740,7 @@ async function renderAdminStudentReviews(seq){
 }
 const renderAdminReviews=seq=>admRevMode==='internal'?renderAdminStudentReviews(seq):renderAdminContent(seq,'review');
 /* 信件：寄信開關、用量、每封信的效果與寄送紀錄 */
-const EM_KIND={report:['管理者','收到檢舉，請處理','收到後有處理'],teacher_selected:['老師','家長選擇您，請解鎖','收到後有解鎖'],parent_interest:['家長','有老師表達意願，請選擇','收到後有選老師'],parent_reselect:['家長','沒談好，請重選老師','收到後有重選']};
+const EM_KIND={report:['管理者','收到檢舉，請處理','收到後有處理'],teacher_selected:['老師','家長選擇您，請解鎖','收到後有解鎖'],parent_interest:['家長','有老師表達意願，請選擇','收到後有選老師'],parent_reselect:['家長','沒談好，請重選老師','收到後有重選'],teacher_pending:['管理者','有老師等待審核','收到後有審核'],teacher_result:['老師','審核結果通知','收到後有接單']};
 const EM_ST={pending:['等待寄出','pending'],sending:['寄送中','pending'],sent:['已寄出','approved'],skipped:['不用寄','suspended'],failed:['寄送失敗','rejected']};
 const EM_MODE={off:['關閉','不會寄出任何信'],test:['測試','所有信都只寄到您的信箱'],live:['正式','寄給真正的老師和家長']};
 const emTime=v=>v?new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'';
@@ -1727,7 +1752,7 @@ async function renderAdminEmails(seq){
   let flt='all';
   const row=x=>{const k=EM_KIND[x.kind]||['','',''],st=EM_ST[x.status]||[x.status,'pending'];
     return `<div class="emrow"><div class="emtop"><b>${esc(k[0])}｜${esc(k[1])}</b><span class="badge ${st[1]}">${esc(st[0])}</span></div>
-      <p class="note">${x.kind==='report'?`${x.report_dir==='p2t'?`被檢舉：老師 ${esc(x.report_target||'')}`:`被檢舉：家長（需求 ${esc(x.case_no||'')}）`}｜${esc(((RP_REASON[x.report_dir]||[]).find(a=>a[0]===x.report_reason)||['',''])[1])}`:`${esc(x.case_no||'')}　${esc(x.level)}／${esc(subjLabel(x.req_subject))}｜${esc(x.district)}`}${x.teacher_name?`｜老師：${esc(x.teacher_name)}`:''}</p>
+      <p class="note">${x.kind==='report'?`${x.report_dir==='p2t'?`被檢舉：老師 ${esc(x.report_target||'')}`:`被檢舉：家長（需求 ${esc(x.case_no||'')}）`}｜${esc(((RP_REASON[x.report_dir]||[]).find(a=>a[0]===x.report_reason)||['',''])[1])}`:x.kind.startsWith('teacher_p')||x.kind==='teacher_result'?`老師：${esc(x.teacher_name||'')}`:`${esc(x.case_no||'')}　${esc(x.level)}／${esc(subjLabel(x.req_subject))}｜${esc(x.district)}`}${x.teacher_name&&!['teacher_pending','teacher_result'].includes(x.kind)?`｜老師：${esc(x.teacher_name)}`:''}</p>
       <p class="note">${x.status==='sent'?`${emTime(x.sent_at)} 寄到 ${esc(x.sent_to||'')}${x.is_test?'（測試）':''}`:x.status==='pending'?`預計 ${emTime(x.send_after)} 寄出`:emTime(x.created_at)}${x.note?`　${esc(x.note)}`:''}</p>
       ${x.status==='sent'?`<p class="${x.acted?'emok':'note'}">${x.acted?'✓ '+esc(k[2]):'還沒有動作'}</p>`:''}
       ${x.status==='failed'?`<button type="button" class="btn ghost sm" data-emretry="${Number(x.id)}">重新寄送</button>`:''}</div>`;};
@@ -1756,13 +1781,13 @@ function renderAdminReports(list){
   if(!list){v.innerHTML=errorHTML(new Error('load'));return;}
   const cnt=k=>k==='all'?list.length:list.filter(x=>x.status===k).length;
   const row=x=>{const p=x.direction==='p2t',st=RP_ST[x.status],rs=(RP_REASON[x.direction].find(a=>a[0]===x.reason)||['',x.reason])[1];
-    return `<div class="rprow" data-rp="${Number(x.id)}"><div class="emtop"><b>${p?'家長檢舉老師':'老師檢舉家長'}｜${esc(x.target_name||'（已刪除）')}</b><span class="badge ${st[1]}">${st[0]}</span></div>
+    return `<div class="rprow" data-rp="${Number(x.id)}"><div class="emtop"><b>${p?'家長檢舉老師':'老師檢舉家長'}｜${esc(x.target_name||'（已刪除）')}</b>${banBadge(x)}<span class="badge ${st[1]}">${st[0]}</span></div>
       <p class="note">原因：<b>${esc(rs)}</b>　${emTime(x.created_at)}${x.case_no?`　需求 ${esc(x.case_no)}`:''}</p><div class="rpq">${esc(x.detail)}</div>
       <p class="note">檢舉人：${esc([x.reporter_teacher,x.reporter_email].filter(Boolean).join('｜')||'（帳號已刪除）')}（只有您看得到）</p>
       ${Number(x.reporters)>1?`<p class="err">${p?'這位老師':'這位家長'}已被 ${Number(x.reporters)} 位不同的${p?'家長':'老師'}檢舉</p>`:''}
       ${p&&x.teacher_status==='suspended'?'<p class="note">這位老師目前已停權。</p>':''}${!p&&x.request_status==='hidden'?'<p class="note">這筆需求目前已下架。</p>':''}
       <div class="row" style="margin-top:8px">${p?`${x.teacher_status==='approved'?`<a class="btn ghost sm" href="#teacher/${Number(x.teacher_id)}">看老師介紹</a><button type="button" class="btn ghost sm" data-rpa="act">停權老師</button>`:''}`
-        :`${x.request_id?'<button type="button" class="btn ghost sm" data-rpa="see">看需求</button>':''}${['open','closed'].includes(x.request_status)?'<button type="button" class="btn ghost sm" data-rpa="act">下架需求</button>':''}`}
+        :`${x.request_id?'<button type="button" class="btn ghost sm" data-rpa="see">看需求</button>':''}${['open','closed'].includes(x.request_status)?'<button type="button" class="btn ghost sm" data-rpa="act">下架需求</button>':''}${x.request_id?banBtn(x):''}`}
         ${x.status==='pending'?'<button type="button" class="btn cta sm" data-rpa="done">標記已處理</button><button type="button" class="btn ghost sm" data-rpa="invalid">不成立</button>':'<button type="button" class="btn ghost sm" data-rpa="pending">改回待處理</button>'}</div>
       ${admReasonForm()}</div>`;};
   const draw=()=>{const l=list.filter(x=>repFilter==='all'||x.status===repFilter);
@@ -1772,11 +1797,14 @@ function renderAdminReports(list){
   v.onclick=async e=>{
     const f=e.target.closest('[data-rpf]');if(f){repFilter=f.dataset.rpf;draw();return;}
     if(e.target.closest('[data-adm="cancel"]')){e.target.closest('.admreason').hidden=true;return;}
+    const bn=e.target.closest('[data-ban]');
+    if(bn){const [box,x]=find(bn),fm=$('.admreason',box);if(bn.dataset.ban==='off')return liftBan(x.request_id,$('.rmsg',box),bn);
+      fm.dataset.stop='1';fm.hidden=false;$('.admreason-title',fm).textContent='停權原因（必填，只記錄在後台）';$('.admreason-hint',fm).textContent=BAN_HINT;$('textarea',fm).value='';$('textarea',fm).focus();return;}
     const b=e.target.closest('[data-rpa]');if(!b)return;const [box,x]=find(b),a=b.dataset.rpa,p=x.direction==='p2t';
     if(a==='see'){admReqFilter='all';admReqQuery=x.case_no||'';location.hash='#admin/requests';return;}
-    if(a==='act'){const fm=$('.admreason',box);fm.hidden=false;
+    if(a==='act'){const fm=$('.admreason',box);delete fm.dataset.stop;fm.hidden=false;
       $('.admreason-title',fm).textContent=p?'停權原因（必填，只記錄在後台）':'下架原因（必填，只記錄在後台）';
-      $('.admreason-hint',fm).textContent=p?'停權後老師不會出現在搜尋結果，也不能接單或修改介紹。':'下架後老師看不到這筆需求。';
+      $('.admreason-hint',fm).textContent=p?'停權後老師不會出現在搜尋結果，也不能接單或修改介紹。':'下架後老師看不到這筆需求，已解鎖的老師也會看不到聯絡資料。';
       $('textarea',fm).value='';$('textarea',fm).focus();return;}
     b.disabled=true;
     try{await Store.adminSetReportStatus(x.id,a);renderAdmin(navSeq,`檢舉已標記為「${RP_ST[a][0]}」。`);}
@@ -1784,6 +1812,7 @@ function renderAdminReports(list){
   v.onsubmit=async e=>{const fm=e.target.closest('.admreason');if(!fm)return;e.preventDefault();
     const [box,x]=find(fm),p=x.direction==='p2t',why=$('textarea',fm).value.trim(),msg=$('.rmsg',box);
     if(!why){msg.innerHTML='<p class="err">請填寫原因。</p>';return;}
+    if(fm.dataset.stop)return doBan(x.request_id,why,msg,$('button[type=submit]',fm));
     if(!await askConfirm(`確定將「${p?x.target_name:x.case_no}」${p?'停權':'下架'}嗎？\n\n原因：${why}`))return;
     const b=$('button[type=submit]',fm);b.disabled=true;
     try{if(p){await Store.adminSetTeacherStatus(x.teacher_id,'suspended',why);Store._cache.p=null;}else await Store.adminSetRequestStatus(x.request_id,'hidden',why);
@@ -2022,10 +2051,11 @@ async function renderRequest(seq,arg){
   v.innerHTML=loadingHTML;
   await Auth.whenReady;if(seq!==navSeq)return;
   if(!Auth.user){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div id="reqLogin"></div>';renderLoginPrompt($('#reqLogin'),'發布需求前，請先使用 Google 帳號登入。');return;}
+  let banned=false;try{banned=await Store.myParentBanned();}catch(e){}if(seq!==navSeq)return;   // 讀不到就照常顯示，資料庫仍會擋
   v.innerHTML=`${reqFlash?`<div class="ok" role="status">${esc(reqFlash)}</div>`:''}
-    ${parentTabsHTML(reqTab)}
+    ${parentTabsHTML(reqTab)}${banned?`<div class="notice" role="alert" style="margin-bottom:16px">${esc(PARENT_BANNED_TEXT)}</div>`:''}
     <div data-rpane="mine"${reqTab==='mine'||reqTab==='match'?'':' hidden'}>${reqTab==='match'?'<h2>媒合成功</h2><p class="note">已經找到老師的需求。可以查看老師介紹，上課一段時間後記得評價老師。</p>':`<h2>我的發布</h2>${flowHTML(1)}<p class="note">這裡列出您發布過、還在找老師的需求。通過審核的老師表達意願後，會顯示在該需求下方；您可以查看老師介紹，並選擇一位希望洽談的老師。只有被您選擇、而且同意的老師可以取得您的聯絡資料（家長不收費）。需要新的家教，請按「發布新需求」。</p>`}<div id="myRequests">${loadingHTML}</div></div>
-    <div data-rpane="new"${reqTab==='new'?'':' hidden'}>${pendingInvite?`<div class="ok invitebar" role="status">發布這筆需求後，會自動邀請「${esc(pendingInvite.name)}」老師。</div>`:''}${intro}<form class="card form" id="requestForm" novalidate></form></div>`;
+    <div data-rpane="new"${reqTab==='new'?'':' hidden'}>${pendingInvite?`<div class="ok invitebar" role="status">發布這筆需求後，會自動邀請「${esc(pendingInvite.name)}」老師。</div>`:''}${intro}<form class="card form" id="requestForm" novalidate${banned?' style="display:none"':''}></form></div>`;
   reqFlash='';
   setupForm($('#requestForm'),reqFields(),async d=>{
     const rid=await Store.submitRequest(d);
@@ -2568,7 +2598,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 00:46';
+const APP_VERSION='2026-12-26 01:01';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

@@ -11,6 +11,14 @@ export function content(d){
       body:n>1?`${p?'這位老師':'這位家長'}已被 ${n} 位不同的${p?'家長':'老師'}檢舉，請優先處理。`:'請到後台看檢舉的詳細內容，並決定怎麼處理。',
       rows:[['被檢舉',who],['原因',rs]],btn:'到後台處理',url:SITE+'#admin/reports',tip:'為了保護隱私，檢舉人和詳細經過只在後台看得到。',why:'您是快跑家教的管理者'};
   }
+  if(d.kind==='teacher_pending')return {subject:`【快跑家教】有老師等待審核：${d.teacher_name}`,hi:'管理者您好',title:'有老師等待審核',
+    body:'請到後台看老師填寫的介紹，決定通過或退回。',rows:[['老師',d.teacher_name],['學校',d.school]].filter(r=>r[1]),btn:'到後台審核',url:SITE+'#admin/review',tip:'',why:'您是快跑家教的管理者'};
+  if(d.kind==='teacher_result')return d.result==='approved'?{
+    subject:'【快跑家教】審核通過，可以開始找學生了',hi:`${d.teacher_name}老師您好`,title:'您的介紹審核通過了',
+    body:d.searchable===false?'您目前設定為不公開，家長搜尋不到您。您可以到「找學生」主動表達意願，也可以到「我的介紹」改成公開。':'家長現在可以找到您並送出邀請。您也可以到「找學生」，主動對需求表達意願。',
+    rows:[],btn:'去找學生',url:SITE+'#dashboard/requests',tip:'',why:'您在快跑家教登記成為老師'}:{
+    subject:'【快跑家教】審核未通過，請修改您的介紹',hi:`${d.teacher_name}老師您好`,title:'您的介紹審核未通過',
+    body:'請依照下面的原因修改，儲存後會自動重新送審。',rows:[['原因',d.reason||'請查看我的介紹']],btn:'修改我的介紹',url:SITE+'#dashboard/profile',tip:'',why:'您在快跑家教登記成為老師'};
   const s=subj(d),list=(d.teachers||[]).slice(0,3).map(t=>[t.name,t.school]),n=(d.teachers||[]).length;
   const rows=[['學生',s],['地區',`台北市${d.district}`],['預算',`${d.budget} 元／時`],['上課頻率',d.frequency]].filter(r=>r[1]);
   if(d.kind==='teacher_selected')return d.reinvited?{
@@ -37,7 +45,7 @@ const foot=c=>`<p style="${F}margin:18px 0 0;font-size:13px;line-height:1.7;colo
 const logo=(sz)=>`<img src="${SITE}img/apple-touch-icon.png" width="${sz}" height="${sz}" alt="快跑家教" style="border-radius:8px;vertical-align:middle;border:0">`;
 const wrap=(inner,test,bg='#EEF3FB')=>`<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:0;background:${bg}"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" bgcolor="${bg}"><tr><td align="center" style="padding:16px 12px"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:520px">${test?`<tr><td style="${F}padding:8px;font-size:13px;color:#B91C1C;text-align:center">【測試信】</td></tr>`:''}${inner}</table></td></tr></table></body></html>`;
 // 版型：A 簡潔版（2026-12-25 選定）
-const layout=c=>`<tr><td bgcolor="#ffffff" style="padding:24px 22px;border-radius:14px"><p style="${F}margin:0 0 20px;font-size:16px;font-weight:bold;color:#1F5FD6">${logo(28)}&nbsp; 快跑家教</p>${p(c.hi+'：')}<p style="${F}margin:0 0 10px;font-size:22px;font-weight:bold;color:#16233A">${esc(c.title)}</p>${p(c.body)}${p(c.rows.map(r=>r[1]).join('｜'),'font-weight:bold')}${c.fee?p(c.fee,'color:#C2410C;font-weight:bold'):''}${btn(c)}${foot(c)}</td></tr>`;
+const layout=c=>`<tr><td bgcolor="#ffffff" style="padding:24px 22px;border-radius:14px"><p style="${F}margin:0 0 20px;font-size:16px;font-weight:bold;color:#1F5FD6">${logo(28)}&nbsp; 快跑家教</p>${p(c.hi+'：')}<p style="${F}margin:0 0 10px;font-size:22px;font-weight:bold;color:#16233A">${esc(c.title)}</p>${p(c.body)}${c.rows.length?p(c.rows.map(r=>r[1]).join('｜'),'font-weight:bold'):''}${c.fee?p(c.fee,'color:#C2410C;font-weight:bold'):''}${btn(c)}${foot(c)}</td></tr>`;
 export function render(d){
   const c=content(d);
   const text=[c.hi+'：',c.title,c.body,(c.list||[]).map(x=>`・${x[0]}（${x[1]}）`).join('\n'),c.rows.map(r=>`${r[0]}：${r[1]}`).join('\n'),c.fee||'',`${c.btn}：${c.url}`,c.tip,'快跑家教 https://tutor.kcghq.com/'].filter(Boolean).join('\n\n');
