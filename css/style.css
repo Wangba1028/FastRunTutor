@@ -979,3 +979,5 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .tcone,.form .tcone{border:2px solid #1F5FD6;margin:0}.tcone.off,.form .tcone.off{border-color:#CBD5E1;background:#F1F5F9;cursor:not-allowed}.tcone.off input,.tcone.off b{opacity:.5}
 /* 關閉需求視窗的提醒 */
 .clswarn{background:#fff7ed;border:2px solid #f97316;border-radius:12px;padding:10px 14px;margin:0 0 12px;line-height:1.6}.clswarn b{display:block;color:#c2410c}
+/* 老師介紹頁：成功媒合次數，跟老師卡片同樣的綠色標籤（0 次不顯示） */
+.tpmatch{display:inline-block;padding:1px 10px;border-radius:999px;background:#16A34A;color:#fff;font-size:.82rem;font-weight:700;white-space:nowrap;vertical-align:1px}

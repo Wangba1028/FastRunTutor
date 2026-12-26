@@ -2479,7 +2479,7 @@ async function renderTeacher(id){
   <div class="detail"><div class="tpmain">
   <div class="card tphead">${avatarTag(t,'av lg')}<div><h1>${esc(t.name)}</h1>
     <p>${esc([t.university,t.dept].filter(Boolean).join(' '))}</p><p>${idTag(t.grade)}${isFull(t)?' <span class="badge info">完整介紹</span>':''}</p>
-    <p class="tprate">${t.rate} 元／時</p><p class="star">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則評價）`:'尚無評價'}</p></div>
+    <p class="tprate">${t.rate} 元／時</p><p class="star">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則評價）`:'尚無評價'}${t.match_count?` <span class="tpmatch">成功媒合 ${t.match_count} 次</span>`:''}</p></div>
     ${photosHTML(t)}</div>
   ${tpCard('學歷與成績',tpNote((hiList(t).length?`<div class="tphi">${[['高中',t.high_school],['會考',capOk(t)?t.cap_score:''],['學測',t.gsat]].filter(x=>x[1]).map(x=>`<div><small>${x[0]}</small><b>${esc(x[1])}</b></div>`).join('')}</div>`:'')
     +tpSub('其他成績與檢定',t.scores&&linesHTML(t.scores))+tpSub('獎項',t.awards&&linesHTML(t.awards)),'學經歷由老師自行填寫，平台沒有逐一驗證，上課前可以請老師出示證明。'))}
@@ -2713,7 +2713,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 21:20';
+const APP_VERSION='2026-12-26 21:24';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
