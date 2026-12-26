@@ -510,7 +510,6 @@ const Store={
     if(error)throw error;
   },
   async adminListPreReviews(){const {data,error}=await DB.rpc('admin_list_pre_reviews');if(error)throw error;return arr(data);},
-  async adminListClassReviews(){const {data,error}=await DB.rpc('admin_list_class_reviews');if(error)throw error;return arr(data);},
   async adminListCloseFeedback(){const {data,error}=await DB.rpc('admin_list_close_feedback');if(error)throw error;return arr(data);},
   async adminListStudentReviews(){const {data,error}=await DB.rpc('admin_list_student_reviews');if(error)throw error;return arr(data);}
 };
@@ -1429,8 +1428,8 @@ async function renderAdmin(seq,flashMsg){
 async function renderAdminFeedback(seq){
   const v=$('#admBody');if(!v)return;
   v.innerHTML=loadingHTML;
-  let pre,cls,tcr;
-  try{[pre,cls,tcr]=await Promise.all([Store.adminListPreReviews(),Store.adminListCloseFeedback(),Store.adminListClassReviews()]);}catch(e){if(seq===navSeq&&$('#admBody'))v.innerHTML=errorHTML(e);return;}
+  let pre,cls;
+  try{[pre,cls]=await Promise.all([Store.adminListPreReviews(),Store.adminListCloseFeedback()]);}catch(e){if(seq===navSeq&&$('#admBody'))v.innerHTML=errorHTML(e);return;}
   if(seq!==navSeq||!$('#admBody'))return;
   const t2p=pre.filter(x=>x.direction==='t2p');pre=pre.filter(x=>x.direction==='p2t');
   const avg=(a,k)=>a.length?(a.reduce((t,x)=>t+Number(x[k]||0),0)/a.length).toFixed(1):'—';
@@ -1439,7 +1438,7 @@ async function renderAdminFeedback(seq){
   const stars=n=>'★'.repeat(Number(n)||0)+'☆'.repeat(5-(Number(n)||0));
   const req=x=>`${esc(x.case_no||'#'+x.request_id)}｜${esc(x.level||'')}／${esc(x.subject?subjLabel(x.subject):'')}｜${esc(x.district||'')}`;
   const cnt=k=>cls.filter(x=>x.reason===k).length;
-  v.innerHTML=`<p class="note">只有管理者看得到。家長在「確認上課」或「沒談好，重選老師」時評價老師；老師在「結束這筆（有聯絡上）」、「媒合成功」或「不同意媒合」時評價家長，上課後再評價一次；家長在「關閉需求」時填原因並評價平台。</p>
+  v.innerHTML=`<p class="note">只有管理者看得到。家長在「確認上課」或「沒談好，重選老師」時評價老師；老師在「結束這筆（有聯絡上）」、「媒合成功」或「不同意媒合」時評價家長；家長在「關閉需求」時填原因並評價平台。</p>
     <div class="card"><h2>上課前評價老師（${pre.length} 則）</h2>
       ${pre.length?`<p class="note" style="margin:0 0 8px">平均：聯絡態度 ${avg(pre,'s1')}｜回覆速度 ${avg(pre,'s2')}｜說明清楚 ${avg(pre,'s3')}</p>`:''}
       ${pre.length?pre.map(x=>`<div class="rev"><b>${esc(x.teacher_name||'老師#'+x.teacher_id)}</b> <span class="badge ${x.outcome==='confirmed'?'approved':'info'}">${OUT[x.outcome]||esc(x.outcome)}</span>
@@ -1451,12 +1450,6 @@ async function renderAdminFeedback(seq){
       ${t2p.length?t2p.map(x=>`<div class="rev"><b>${esc(x.teacher_name||'老師#'+x.teacher_id)} → ${esc(x.parent_email||'家長')}</b> <span class="badge ${x.outcome==='teacher_matched'?'approved':'info'}">${OUT[x.outcome]||esc(x.outcome)}</span>
         <p class="note" style="margin:2px 0">${req(x)}｜${esc(dateText(x.updated_at||x.created_at))}</p>
         <div class="bars"><span>容易聯絡</span><span>${stars(x.s1)}</span><span>需求資料正確</span><span>${stars(x.s2)}</span><span>溝通態度</span><span>${stars(x.s3)}</span></div>
-        ${x.comment?`<p>${esc(x.comment)}</p>`:''}</div>`).join(''):'<p class="note">目前還沒有資料。</p>'}</div>
-    <div class="card"><h2>老師評家長・上課後（${tcr.length} 則）</h2>
-      ${tcr.length?`<p class="note" style="margin:0 0 8px">平均：學習態度 ${avg(tcr,'score_attitude')}｜配合程度 ${avg(tcr,'score_cooperation')}｜準時程度 ${avg(tcr,'score_punctual')}｜溝通情況 ${avg(tcr,'score_comm')}（其他老師只看得到這位家長四項合併的平均分數）</p>`:''}
-      ${tcr.length?tcr.map(x=>`<div class="rev"><b>${esc(x.teacher_name||'老師#'+x.teacher_id)} → ${esc(x.parent_email||'家長')}</b> <span class="badge approved">上課後</span>
-        <p class="note" style="margin:2px 0">${x.request_id?req(x)+'｜':''}${esc(dateText(x.created_at))}</p>
-        <div class="bars"><span>學習態度</span><span>${stars(x.score_attitude)}</span><span>配合程度</span><span>${stars(x.score_cooperation)}</span><span>準時程度</span><span>${stars(x.score_punctual)}</span><span>溝通情況</span><span>${stars(x.score_comm)}</span></div>
         ${x.comment?`<p>${esc(x.comment)}</p>`:''}</div>`).join(''):'<p class="note">目前還沒有資料。</p>'}</div>
     <div class="card"><h2>關閉需求回饋（${cls.length} 則）</h2>
       ${cls.length?`${admBars(Object.keys(RSN).map(k=>[RSN[k],cnt(k)]),'則')}<p class="note" style="margin:8px 0">平均：找老師容易嗎 ${avg(cls,'s_find')}｜操作好用嗎 ${avg(cls,'s_ease')}｜整體滿意度 ${avg(cls,'s_overall')}</p>`:''}
@@ -1761,7 +1754,7 @@ async function renderAdminContent(seq,kind){
 }
 const renderAdminRequests=seq=>renderAdminContent(seq,'request');
 let admRevMode='public';
-const admRevModeHTML=()=>`<div class="tabs subtabs" role="tablist" style="margin-bottom:8px">${[['public','家長評老師（公開）'],['internal','老師評學生（內部）']].map(([k,n])=>`<button type="button" role="tab" data-revmode="${k}" class="${admRevMode===k?'active':''}" aria-selected="${admRevMode===k}">${n}</button>`).join('')}</div>`;
+const admRevModeHTML=()=>`<div class="tabs subtabs" role="tablist" style="margin-bottom:8px">${[['public','家長評老師（公開）'],['internal','老師評家長（不公開）']].map(([k,n])=>`<button type="button" role="tab" data-revmode="${k}" class="${admRevMode===k?'active':''}" aria-selected="${admRevMode===k}">${n}</button>`).join('')}</div>`;
 function bindRevMode(seq){$$('#admBody [data-revmode]').forEach(b=>{b.onclick=e=>{e.stopPropagation();admRevMode=b.dataset.revmode;renderAdminReviews(seq);};});}
 const TSR_COLS=[['score_attitude','學習態度'],['score_cooperation','配合程度'],['score_punctual','準時程度'],['score_comm','溝通情況']];
 async function renderAdminStudentReviews(seq){
@@ -1771,13 +1764,13 @@ async function renderAdminStudentReviews(seq){
   let list;
   try{list=await Store.adminListStudentReviews();}catch(e){if(seq===navSeq&&$('#admBody'))body.innerHTML=errorHTML(e);return;}
   if(seq!==navSeq||!$('#admBody'))return;
-  body.innerHTML=`<h2>評價管理</h2>${admRevModeHTML()}<p class="note" style="margin:0 0 10px">老師對學生（家長）的評價。可用來了解哪些家長常不回應或配合度低。</p>
+  body.innerHTML=`<h2>評價管理</h2>${admRevModeHTML()}<p class="note" style="margin:0 0 10px">老師對家長的評價。可用來了解哪些家長常不回應或配合度低。</p>
     <p class="note" style="margin:6px 0">共 ${list.length} 則評價</p>
     ${list.length?list.map(v=>`<details class="unlrow admrow"><summary><span class="unlmain"><strong>${esc(v.teacher_name||'（老師已刪除）')}</strong> → ${esc(v.student_label||'')}　<span class="star">★ ${Number(v.overall)||0}</span></span>
       <span class="unlsub">${esc(dateText(v.created_at))}｜${esc(String(v.comment||'').slice(0,24))}${String(v.comment||'').length>24?'…':''}</span></summary>
       <p class="note" style="margin:6px 0 0">${TSR_COLS.map(([k,n])=>v[k]!=null?`${n} ${Number(v[k])}/5`:'').filter(Boolean).join('｜')}</p>
       <p class="note admtext"><strong>內容：</strong>${esc(v.comment||'')}</p>
-      <p class="note" style="margin:2px 0 0"><strong>需求：</strong>${v.request_id?'#'+Number(v.request_id)+' ':''}${esc([v.level,v.subject?subjLabel(v.subject):'',v.district].filter(Boolean).join('／'))}｜<strong>家長：</strong>${v.parent_email?esc(v.parent_email):'—'}</p></details>`).join(''):'<div class="card empty"><h3>還沒有老師評價學生</h3></div>'}`;
+      <p class="note" style="margin:2px 0 0"><strong>需求：</strong>${v.request_id?'#'+Number(v.request_id)+' ':''}${esc([v.level,v.subject?subjLabel(v.subject):'',v.district].filter(Boolean).join('／'))}｜<strong>家長：</strong>${v.parent_email?esc(v.parent_email):'—'}</p></details>`).join(''):'<div class="card empty"><h3>還沒有老師評價家長</h3></div>'}`;
   bindRevMode(seq);
 }
 const renderAdminReviews=seq=>admRevMode==='internal'?renderAdminStudentReviews(seq):renderAdminContent(seq,'review');
@@ -2693,7 +2686,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 15:39';
+const APP_VERSION='2026-12-26 16:04';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
