@@ -195,7 +195,7 @@ function friendlyWriteError(e){
   if(/ERR_NAME/.test(m))return '請填寫真實姓名或稱呼，例如：王媽媽、陳先生。';
   if(/ERR_EMAIL/.test(m))return '請填寫可以收信的 Email。';
   if(/ERR_CONFIRMED/.test(m))return '您已確認上課，無法重選老師。請重新整理頁面。';
-  if(/ERR_ENDED/.test(m))return '這筆需求已經結束（家長表示沒談好或您已結束聯絡），不能再接同一筆。';
+  if(/ERR_ENDED/.test(m))return '這筆需求已經結束（家長選擇了其他方向、沒談好，或您已結束聯絡），不能再接同一筆。';
   if(/ERR_NO_REOPEN/.test(m))return '已結束的需求不能再移回。';
   if(/ERR_FULL/.test(m))return '這筆需求的接單人數已滿。';
   if(/ERR_ALREADY_APPLIED/.test(m))return '您已經對這筆需求表達過接單意願了。';
@@ -253,6 +253,7 @@ const Store={
   async setTeacherSocial(on){const {error}=await DB.rpc('set_teacher_social',{p_on:!!on});if(error)throw error;},
   async adminListTeacherConsents(){const {data,error}=await DB.rpc('admin_list_teacher_consents');if(error)throw error;return arr(data);},
   async submitReport(dir,id,reason,detail){const {error}=await DB.rpc('submit_report',{p_direction:dir,p_target:Number(id),p_reason:reason,p_detail:detail});if(error)throw error;},
+  async declineApplicant(id,tid){const {error}=await DB.rpc('parent_decline_applicant',{p_request_id:Number(id),p_teacher_id:Number(tid)});if(error)throw error;},
   async myParentBanned(){const {data,error}=await DB.rpc('my_parent_banned');if(error)throw error;return data===true;},
   async adminBanParent(requestId,ban,reason){const {data,error}=await DB.rpc('admin_ban_parent',{p_request_id:Number(requestId),p_ban:!!ban,p_reason:reason||''});if(error)throw error;return Number(data)||0;},
   async adminListReports(){const {data,error}=await DB.rpc('admin_list_reports');if(error)throw error;return arr(data);},
@@ -1209,7 +1210,7 @@ async function renderMyApps(t,seq,opt={}){
       ${pendMap[a.request_id]?'<div class="tsrform"></div>':''}
       <div class="rmsg" role="status"></div></details>`;};
   // 等待家長／已結束：同樣用可展開的精簡列
-  const endWhy=a=>a.request_status==='matched'&&a.match_state!=='matched'?'家長已找到老師':a.application_status==='ended'?'家長表示沒談好':a.application_status!=='active'?(a.source==='parent_invite'?'您已婉拒邀請':'您已取消接單'):a.selection_state==='other_selected'?'家長已選擇其他老師':a.selection_state==='cancelled'?'家長已取消選擇':a.request_status==='hidden'?'需求已被下架':a.request_status==='closed'?'需求已關閉':'已結束';
+  const endWhy=a=>a.request_status==='matched'&&a.match_state!=='matched'?'家長已找到老師':a.end_reason==='parent_declined'?'家長選擇了其他方向':a.end_reason==='invite_cancelled'?'家長已取消邀請':a.application_status==='ended'?'家長表示沒談好':a.application_status!=='active'?(a.source==='parent_invite'?'您已婉拒邀請':'您已取消接單'):a.selection_state==='other_selected'?'家長已選擇其他老師':a.selection_state==='cancelled'?'家長已取消選擇':a.request_status==='hidden'?'需求已被下架':a.request_status==='closed'?'需求已關閉':'已結束';
   const fbCtl=a=>{const f=a.contact_feedback||'',b=(v,txt)=>`<button class="btn ghost sm fbbtn${f===v?' on':''}" type="button" data-fb="${v}" aria-pressed="${f===v}">${txt}</button>`;
     return `<div class="fbbox"><span class="fblabel">聯絡結果</span>${b('ok','👍 聯絡順利')}${b('unreachable','👎 聯絡不上')}</div>`;};
   // 解鎖超過 3 天還沒回報聯絡結果：上方提醒，點一下直接打開那筆
@@ -1219,7 +1220,7 @@ async function renderMyApps(t,seq,opt={}){
   // 已結束的標籤（跟「聯絡不上」同格式）：不同意媒合／有聯絡上而結束
   const endBadge=a=>!a.teacher_closed_at?'':a.match_state==='rejected'?'您不同意媒合':a.contact_feedback==='unreachable'?'聯絡不上家長，已主動取消媒合':a.contact_feedback==='ok'?'有聯絡上，已主動取消媒合':'';
   const endIcon=a=>!a.teacher_closed_at?'':a.match_state==='rejected'?IC_BAN:a.contact_feedback==='unreachable'?IC_PHONE_OFF:a.contact_feedback==='ok'?IC_HAND_OFF:'';   // 老師結束時回報「聯絡不上」
-  const unlEndWhy=a=>a.match_state==='rejected'&&a.teacher_closed_at?'您不同意媒合':a.teacher_closed_at?'您已結束':a.application_status==='ended'?'家長表示沒談好':a.request_status==='hidden'?'需求已被下架':a.request_status==='closed'?'需求已關閉':'您已結束';
+  const unlEndWhy=a=>a.end_reason==='parent_declined'?'家長選擇了其他方向':a.match_state==='rejected'&&a.teacher_closed_at?'您不同意媒合':a.teacher_closed_at?'您已結束':a.application_status==='ended'?'家長表示沒談好':a.request_status==='hidden'?'需求已被下架':a.request_status==='closed'?'需求已關閉':'您已結束';
   const closeCtl=a=>!a.unlocked_at||a.request_status!=='open'?''
     :a.teacher_closed_at?''
     :'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="close">結束這筆</button></div><p class="note" style="margin:4px 0 0">談完或確定不合作時按「結束這筆」，聯絡資料仍可在「已結束」查看。</p>';
@@ -2115,7 +2116,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
     head=`<div class="selbanner st-info bnrow" role="status"><span>等待老師確認：${esc(active.teacher_name)}</span>${r.status==='open'?'<button class="btn ghost sm" type="button" data-act="pwithdraw">撤回確認</button>':''}</div><p class="note selnote" style="margin:4px 0 0">老師確認後就媒合成功，這筆需求會移到上方「媒合成功」頁籤。老師一直沒有回覆時，可以撤回確認，再重選老師。</p>`;
   else if(active)head=activeUnl
     ?`<div class="selbanner st-todo bnrow" role="status"><span>老師已同意：${esc(active.teacher_name)}</span>${r.status==='open'?`<span class="bnbtns"><button class="btn cta sm" type="button" data-act="pconfirm" data-tname="${esc(active.teacher_name)}">已談好，確認上課</button><button class="btn ghost sm" type="button" data-act="restart" data-tname="${esc(active.teacher_name)}">沒談好，重選老師</button></span>`:''}</div><p class="note selnote" style="margin:4px 0 0">${m&&m.teacher_rejected_at?'老師表示尚未媒合，如有疑問請直接聯絡老師。':'談好要上課，請按下面按鈕確認；還沒談好可以先不用按。'}</p>`
-    :`<div class="selbanner st-info bnrow" role="status"><span>等待老師聯絡：${esc(active.teacher_name)}</span>${r.status==='open'?'<button class="btn ghost sm" type="button" data-act="cancelsel" data-unl="0">取消選擇，重選老師</button>':''}</div><p class="note selnote" style="margin:4px 0 0">老師同意後，才會取得您的聯絡資料並主動聯絡您。</p>`;
+    :`<div class="selbanner st-info bnrow" role="status"><span>等待老師聯絡：${esc(active.teacher_name)}</span>${r.status==='open'?'<button class="btn ghost sm" type="button" data-act="cancelsel" data-unl="0"'+(activeApp&&activeApp.source==='parent_invite'?' data-inv="1"':'')+'>取消選擇，重選老師</button>':''}</div><p class="note selnote" style="margin:4px 0 0">老師同意後，才會取得您的聯絡資料並主動聯絡您。</p>`;
   else if(sels[0]&&sels[0].cancel_reason==='parent_not_agreed'&&r.status==='open')
     head=`<div class="selbanner st-todo" role="status">請重選老師</div><p class="note selnote" style="margin:4px 0 0">您和${esc(sels[0].teacher_name)}沒談好，${list.length?'請從下方表達意願的老師中重選一位。':'等其他老師表達意願後，再從下方選擇。'}</p>`;
   else if(sels[0]&&['teacher_unreachable','teacher_ended','teacher_rejected'].includes(sels[0].cancel_reason)&&r.status==='open')   // 老師結束聯絡：跟「請選擇老師」同版型，多一行黃色提醒
@@ -2150,8 +2151,9 @@ function applicantsHTML(r,list,sels,failed,pend,m){
     if(open){
       if(!active)action=`<button class="btn cta sm" type="button" data-act="select" data-tid="${tid}" data-tname="${esc(a.name)}">選擇這位老師</button>`;
       else if(isSel)action='';   // 「取消選擇」移到上方狀態框（等待老師聯絡）右邊   // 老師已解鎖後，取消選擇也收不回資料，所以不顯示「取消」
-      else action=`<button class="btn ghost sm" type="button" data-act="change" data-tid="${tid}" data-tname="${esc(a.name)}" data-unl="${activeUnl?1:0}">重選這位老師</button>`;
+      else action=`<button class="btn ghost sm" type="button" data-act="change" data-tid="${tid}" data-tname="${esc(a.name)}" data-unl="${activeUnl?1:0}"${activeApp&&activeApp.source==='parent_invite'?' data-inv="1"':''}>重選這位老師</button>`;
     }
+    if(open&&!isSel)action+=`<button class="btn ghost sm" type="button" data-act="decline" data-tid="${tid}" data-tname="${esc(a.name)}">不適合</button>`;
     // 全版照片卡片（跟「找老師」一樣）：右上評價、右中學校、左下姓名與狀態、右下按鈕
     const n=Number(a.review_count)||0;
     const tags=[a.source==='parent_invite'?'您邀請的':'',SHOW_PARENT_REVIEW_DUE&&a.unlocked&&pend.has(tid)?'待評價':''].filter(Boolean).join('・');
@@ -2257,14 +2259,21 @@ async function loadMyRequests(seq){
       const act=b.dataset.act,tid=Number(b.dataset.tid||0),tname=b.dataset.tname||'';
       const text={
         select:`確定選擇「${tname}」嗎？\n\n• 選擇老師代表希望與該老師進一步洽談，尚未正式成立家教合作。\n• 被選擇的老師同意後，可以取得您留下的姓名、電話、Email 與 LINE ID（家長不收費）。\n• 老師同意前，您可以取消或重選；老師一旦同意，已取得的資料無法收回。`,
-        change:`確定要重選為「${tname}」嗎？\n\n目前選擇的老師會被取消，並看到「家長已選擇其他老師」。${b.dataset.unl==='1'?'\n\n※ 目前選擇的老師已經取得您的聯絡資料，重選也無法收回。':''}\n新選擇的老師同意後，可以取得您的聯絡資料。`,
-        cancelsel:b.dataset.unl==='1'?'確定要取消目前選擇的老師嗎？\n\n※ 這位老師已經取得您的聯絡資料，取消選擇也無法收回。':'確定要取消目前選擇的老師嗎？\n\n• 該老師會看到「家長已取消選擇」\n• 之後您仍可以重選這位老師或其他老師'}[act];
+        change:`確定要重選為「${tname}」嗎？\n\n目前選擇的老師會被取消，並看到「${b.dataset.inv==='1'&&b.dataset.unl!=='1'?'家長已取消邀請':'家長已選擇其他老師'}」。${b.dataset.unl==='1'?'\n\n※ 目前選擇的老師已經取得您的聯絡資料，重選也無法收回。':''}\n新選擇的老師同意後，可以取得您的聯絡資料。`,
+        cancelsel:b.dataset.unl==='1'?'確定要取消目前選擇的老師嗎？\n\n※ 這位老師已經取得您的聯絡資料，取消選擇也無法收回。':b.dataset.inv==='1'?'確定要取消這位老師的邀請嗎？\n\n• 該老師會看到「家長已取消邀請」\n• 老師會從名單移除，空出名額；之後想找他，可以到老師介紹頁再邀請':'確定要取消目前選擇的老師嗎？\n\n• 該老師會看到「家長已取消選擇」\n• 之後您仍可以重選這位老師或其他老師'}[act];
       if(!await askConfirm(text))return;
       b.disabled=true;
       try{
         await (act==='select'?Store.selectTeacher(id,tid):act==='change'?Store.changeSelection(id,tid):Store.cancelSelection(id));
         lastReqMsg={id,html:`<p class="ok">${act==='select'?'已選擇這位老師。':act==='change'?'已重選這位老師。':'已取消選擇。'}</p>`};
       }catch(e){lastReqMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
+      loadMyRequests(navSeq);return;
+    }
+    if(b.dataset.act==='decline'){
+      if(!await askConfirm('移除後會空出名額，讓其他老師表達意願。之後想找他，可以到老師介紹頁邀請。',{title:`移除「${b.dataset.tname||''}」老師？`,ok:'確定移除'}))return;
+      b.disabled=true;
+      try{await Store.declineApplicant(id,b.dataset.tid);lastReqMsg={id,html:'<p class="ok">已移除這位老師，空出的名額可以讓其他老師表達意願。</p>'};}
+      catch(e){lastReqMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
       loadMyRequests(navSeq);return;
     }
     if(b.dataset.act==='extend'){
@@ -2604,7 +2613,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 01:06';
+const APP_VERSION='2026-12-26 09:01';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
