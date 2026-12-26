@@ -1215,8 +1215,8 @@ async function renderMyApps(t,seq,opt={}){
   // 家長信用（聯絡不上、評分…）收在展開裡，卡片才不會太大；開始收費時，要考慮放進「解鎖」確認視窗，讓老師付費前看得到
   const todoCard=a=>{
     const btn=fee?`<button class="btn cta" type="button" data-act="unlock" data-fee="${Number(fee.fee)}" data-budget="${Number(a.budget)}">解鎖 ${esc(ntd(fee.fee))}</button>`:'<span class="note">費用載入失敗</span>';
-    return `<div class="unlrow todorow" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><span class="unlsub">${a.source==='parent_invite'?`<span class="badge pending">${tno(1,'家長邀請您，請解鎖')}</span>`:`<span class="badge pending">${tno(1,'家長已選擇您，請解鎖')}</span>`}</span></div><div class="todoright"><b class="feeinline">${Number(a.budget)} 元／時</b></div></div>
-      ${fee?actBox('想接這位學生，請先解鎖','付費解鎖後，就能看到家長的電話和 LINE。',btn,true):btn}
+    return `<div class="unlrow todorow unlcard" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><span class="unlsub">${a.source==='parent_invite'?`<span class="badge pending">${tno(1,'家長邀請您，請解鎖取得聯絡資料')}</span>`:`<span class="badge pending">${tno(1,'家長已選擇您，請解鎖取得聯絡資料')}</span>`}</span></div><div class="todoright"><b class="feeinline">${Number(a.budget)} 元／時</b></div></div>
+      ${fee?actBox('','付費解鎖後，就能看到家長的聯絡資料。',btn,true):btn}
       <details><summary class="todomore" aria-label="展開或收合詳細內容"></summary>
       ${credHTML(a)}
       <p class="note" style="margin:4px 0 0">${a.source==='parent_invite'?'家長主動邀請':'您接單的需求'}${a.selected_at?'｜'+(a.source==='parent_invite'?'家長邀請於 ':'家長選擇於 ')+esc(dateText(a.selected_at)):''}</p>
@@ -1376,7 +1376,7 @@ async function renderMyApps(t,seq,opt={}){
     if(b.dataset.act==='unlock'){
       const shown=Number(b.dataset.fee);
       const bud=Number(b.dataset.budget);
-      const text=`確定要解鎖這位家長的聯絡資料嗎？\n\n${bud?`• 家長的預算：${bud} 元／時，解鎖即表示您接受這個價格。\n`:''}• 本次解鎖費用：${ntd(shown)}\n• 解鎖後可取得家長提供的姓名、電話、Email 與 LINE ID。\n• 聯絡資料僅限這筆需求使用，禁止轉傳、公開或用於其他用途。\n• 解鎖後會留下解鎖紀錄與當時的費用。\n\n按「確定」＝確認解鎖；按「取消」＝不解鎖。`;
+      const text=`確定要解鎖這位家長的聯絡資料嗎？\n\n${bud?`• 家長的預算：${bud} 元／時，解鎖即表示您接受這個價格。\n`:''}• 本次解鎖費用：${ntd(shown)}\n• 解鎖後可取得家長提供的姓名、電話和 Email（家長有填才會有 LINE）。\n• 聯絡資料僅限這筆需求使用，禁止轉傳、公開或用於其他用途。\n• 解鎖後會留下解鎖紀錄與當時的費用。\n\n按「確定」＝確認解鎖；按「取消」＝不解鎖。`;
       if(!await askConfirm(text))return;
       b.disabled=true;
       try{
@@ -2714,7 +2714,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 21:01';
+const APP_VERSION='2026-12-26 21:09';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
