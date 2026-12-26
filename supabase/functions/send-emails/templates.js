@@ -24,7 +24,7 @@ export function content(d){
   if(d.kind==='teacher_selected')return d.reinvited?{
     subject:`【快跑家教】家長再次邀請您：${s}（${d.district}）`,hi:`${d.teacher_name}老師您好`,title:'家長再次邀請您',
     body:'家長希望再跟您談談這筆家教。您已經有家長的聯絡資料，請儘早聯絡。',rows,btn:'查看需求',url:SITE+'#dashboard/applications',
-    tip:'時間不合適？可以在同一頁結束這筆，家長就能改找其他老師。',why:'您在快跑家教有老師介紹'}:{
+    tip:'時間不合適？可以在同一頁取消，家長就能改找其他老師。',why:'您在快跑家教有老師介紹'}:{
     subject:`【快跑家教】有家長選擇您：${s}（${d.district}）`,hi:`${d.teacher_name}老師您好`,title:'有家長選擇您了',
     body:'家長看過您的介紹，選擇由您來教。解鎖後就能取得聯絡資料，請儘早聯絡家長。',rows,
     fee:Number(d.fee)>0?`解鎖費用 NT$${Number(d.fee)}`:'推廣期間，解鎖不收費',btn:'查看並解鎖',url:SITE+'#dashboard/applications',
