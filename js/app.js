@@ -728,7 +728,7 @@ const TCONSENT=[
  ['role','平台角色','平台只提供媒合，不是我的雇主，也不保證接到學生。上課時間、地點、學費和付款，由我和家長自行約定。'],
  ['privacy','家長個資','取得的家長聯絡資料，只用在該筆需求，不會轉傳、公開或做其他用途。'],
  ['conduct','行為規範','我會遵守法律，尊重學生和家長，不騷擾、不做不當接觸；取得聯絡資料之前，不會私下留聯絡資料。']];
-const SHOW_SOCIAL=false;   // 社群宣傳：2026-12-26 決定先拔掉（不會把老師的資料貼出去）；要恢復改成 true，並補回隱私權政策的說明
+const SHOW_SOCIAL=true;   // 社群宣傳：老師自己選要不要（在「我的介紹」補充完整介紹的下面）；改成 false 就整個不顯示
 const SOCIAL_TEXT='願意讓平台把我的姓名、學校、介紹和照片放到社群宣傳，之後可以隨時取消。';
 const tconsentHTML=no=>`<div class="tcw" data-tcw><h3>${no?`<span class="fsecno">${no}</span>送出前請確認`:'請確認'}</h3>
   <div class="tcscroll" tabindex="0" role="region" aria-label="老師確認事項">${TCONSENT.filter(x=>x[0]!=='terms').map(([,t,h])=>`<p><b>${t}：</b>${h}</p>`).join('')}</div>
@@ -825,7 +825,7 @@ function setupForm(form,allFields,submit,label,done,opts){
   const trap=opts.honeypot?'<div style="position:absolute;left:-9999px" aria-hidden="true"><label>請勿填寫<input name="website" tabindex="-1" autocomplete="off"></label></div>':'';
   form.innerHTML=allFields.map(field).join('')+(opts.consent?tconsentHTML(opts.consent):'')+trap+notice+`<button class="btn cta" type="submit">${label}</button><div id="${form.id}Msg" role="status" aria-live="polite"></div>`;
   // 分區標題之後的欄位包進同一個底色框（公開＝淡藍、私人＝淡灰）
-  $$('.fsec[data-kind]',form).forEach(h=>{const box=document.createElement('div');box.className='fbox '+h.dataset.kind;h.before(box);
+  $$('.fsec[data-kind]',form).forEach(h=>{const box=document.createElement('div');box.className='fbox '+h.dataset.kind;box.dataset.sec='';h.before(box);
     let n=h;while(n&&(n===h||(n.matches('[data-f]')))){const nx=n.nextElementSibling;box.appendChild(n);n=nx;if(n&&n.classList.contains('fsec'))break;}});
   if(opts.consent)bindTconsent(form);
   if(opts.values)fillForm(form,fields,opts.values);
@@ -1989,7 +1989,7 @@ async function renderDashboard(seq){
     ${t.status==='suspended'?'':`<div class="card fulltip"><b>${isFull(t)?'完整介紹':'目前是快速介紹'}</b>${isFull(t)?'家長會看到「完整介紹」標章。':'在第 2 區「基本資料」填上高中母校、會考成績、學測成績其中兩項（約 1 分鐘），會顯示「完整介紹」標章，在找老師裡排得更前面。'}
       <div class="fbar"><i style="width:${fullPct(t)}%"></i></div><small>介紹完整度 ${fullPct(t)}%</small></div>`}
     ${t.status==='suspended'?'':`<div class="card" id="searchCard"><h2>搜尋設定</h2><label class="agree"><input type="checkbox" id="searchToggle"${t.searchable?' checked':''}> <span>在「找老師」公開我的介紹，讓家長可以搜尋並邀請我</span></label>
-      <p class="note" style="margin:6px 0 0">關閉後：家長搜尋不到您，也無法主動邀請您；您仍然可以在「找學生」接單，被您接單的家長看得到您的介紹。切換不需要重新審核，立即生效。</p><div id="searchMsg" role="status"></div></div>${SHOW_SOCIAL?`<div class="card"><h2>社群宣傳</h2><label class="agree"><input type="checkbox" id="socialToggle"${tcon.social?' checked':''}> <span>${SOCIAL_TEXT}</span></label><div id="socialMsg" role="status"></div></div>`:''}`}
+      <p class="note" style="margin:6px 0 0">關閉後：家長搜尋不到您，也無法主動邀請您；您仍然可以在「找學生」接單，被您接單的家長看得到您的介紹。切換不需要重新審核，立即生效。</p><div id="searchMsg" role="status"></div></div>${SHOW_SOCIAL?`<div class="card" id="socialCard"><h2>社群宣傳</h2><label class="agree"><input type="checkbox" id="socialToggle"${tcon.social?' checked':''}> <span>${SOCIAL_TEXT}</span></label><div id="socialMsg" role="status"></div></div>`:''}`}
     <p class="note">${rej?'電話、Email 與 LINE 不會公開。</p>':`修改姓名、學校、科系、身分、教學經驗、自我介紹、教學理念，以及高中母校、會考與學測成績、其他成績與檢定、獎項、教學特色後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、學生階段、科目、上課地區、上課時段與試教會立即生效。電話、Email 與 LINE 不會公開。</p>`}
     <div class="card avcard" id="avatarCard"><h2>大頭照</h2>
       <div class="avrow"><div id="avPreview">${avatarTag(t,'av lg')}</div>
@@ -2037,6 +2037,7 @@ async function renderDashboard(seq){
       f.requestSubmit();};
   }
   setupHighlights($('#dashForm'),t);
+  placeDashCards($('#dashForm'));
   setupAvatarCard(t);setupPhotosCard(t);
   if($('#edGo'))$('#edGo').onclick=()=>{const f=$('#dashForm');f.scrollIntoView({behavior:'smooth',block:'start'});const x=f.querySelector('textarea,input');if(x)setTimeout(()=>x.focus(),400);};
   if($('#edDrop'))$('#edDrop').onclick=async e=>{
@@ -2057,10 +2058,16 @@ function rsDone(){
   const x=()=>{d.close();d.remove();};d.addEventListener('cancel',e=>{e.preventDefault();x();});$('button',d).onclick=x;
   document.body.appendChild(d);d.showModal();
 }
+// 管理頁：「更多照片」放進表單當第 3 區（後面的編號往後順延），「社群宣傳」放在「補充完整介紹」下面
+function placeDashCards(form){
+  const ph=$('#photosCard'),so=$('#socialCard'),b=$$('.fbox[data-sec]',form);
+  if(ph&&b[1]){ph.className='fbox tpub';b[1].after(ph);b.slice(2).forEach(x=>{const n=$('.fsecno',x);n.textContent=Number(n.textContent)+1;});}
+  if(so&&b.length){so.className='fbox tpub';const h=$('h2',so);h.outerHTML='<div class="fsec inline"><h3>社群宣傳</h3></div>';b[b.length-1].after(so);}
+}
 function setupPhotosCard(t){
   const box=$('#photosCard');if(!box)return;
   const draw=(m='')=>{
-    box.innerHTML=`<h2>更多照片（${t.photos.length}／${PHOTO_MAX}）</h2><p class="note" style="margin:0">最多 ${PHOTO_MAX} 張，家長點進您的介紹就能看到。可以放上課、生活或得獎的照片，${t.status==='approved'?'新增後會立即公開':'審核通過後會公開'}。</p>
+    box.innerHTML=`<div class="fsec inline"><h3><span class="fsecno">3</span>更多照片（${t.photos.length}／${PHOTO_MAX}）</h3><span class="fsechint">家長看得到</span></div><p class="note" style="margin:0">最多 ${PHOTO_MAX} 張，家長點進您的介紹就能看到。可以放上課、生活或得獎的照片，${t.status==='approved'?'新增後會立即公開':'審核通過後會公開'}。</p>
       <div class="tpphotos">${t.photos.map((x,i)=>`<div class="phbox"><img src="${esc(avatarSrc(x)||'')}" alt="照片 ${i+1}"><button type="button" class="phdel" data-ph="${i}" aria-label="刪除照片 ${i+1}">✕</button></div>`).join('')}${t.photos.length<PHOTO_MAX?'<label class="phadd" for="phFile"><b>＋</b>新增照片</label>':''}</div>
       <input type="file" id="phFile" accept="image/jpeg,image/png,image/webp" hidden>
       <p class="note" style="margin:8px 0 0">照片裡有其他人時，請先取得對方同意；未成年學生需家長同意。<br>上傳學生證、成績單或獎狀時，請先遮住學號、身分證字號、生日等個資。</p><div id="phMsg" role="status">${m}</div>`;
@@ -2714,7 +2721,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 22:39';
+const APP_VERSION='2026-12-26 22:46';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
