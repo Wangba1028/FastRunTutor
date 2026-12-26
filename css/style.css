@@ -1000,3 +1000,4 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 @media(max-width:700px){.sect:has(#hotSubjects){padding-top:14px;padding-bottom:0}.sect:has(#hotSubjects) h2{margin:0 0 8px}#hotSubjects{gap:8px 6px}#hotSubjects a{padding:5px 10px;min-height:36px;line-height:1.5;display:inline-flex;align-items:center}}
 /* 手機首頁「歡迎各校…」：縮小標籤和留白 */
 @media(max-width:700px){.sect:has(#uniList){padding-top:14px;padding-bottom:6px}.sect:has(#uniList) h2{margin:0 0 8px}#uniList{gap:6px}#uniList>*{padding:2px 9px;line-height:1.5}.sect:has(#uniList) .note{margin:8px 0;line-height:1.5}.sect:has(.howto) .note{margin:8px 0 0;line-height:1.5}.sect:has(.howto){padding-bottom:0}}
+#avBtns[hidden],#avConfirm[hidden]{display:none}   /* .row 的排版會蓋掉 hidden，大頭照按鈕要真的藏起來 */
