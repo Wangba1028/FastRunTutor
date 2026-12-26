@@ -717,9 +717,9 @@ const TUTOR_FIELDS=[   // 老師介紹：1～4 區為快速介紹（必填寫在
  {name:'trial',label:'試教',type:'select',inline:true,noMark:true,options:['免費試教','比照正式薪資','可討論','不提供']}];
 TUTOR_FIELDS.forEach(f=>{if(f.name&&f.type!=='checks')f.errInBox=true;});   // 老師介紹：沒填的提示一律放進格子裡
 const MODES=['到府面對面','外地點面對面（如圖書館、咖啡廳）','皆可'];
-const CONSENT_VERSION='v4-2026-12-26';   // 同意文字改版就要換版本號（資料庫會記錄家長同意的是哪一版；各版文字見 supabase/consent_versions.md）
+const CONSENT_VERSION='v5-2026-12-26';   // 同意文字改版就要換版本號（資料庫會記錄家長同意的是哪一版；各版文字見 supabase/consent_versions.md）
 const LEGAL_LINK=(h,t)=>`<a href="#${h}" target="_blank" rel="noopener">《${t}》</a>`;   // 新分頁打開，不會清掉填到一半的需求
-const CONSENT_HTML=`我已閱讀並同意${LEGAL_LINK('terms','服務條款')}與${LEGAL_LINK('privacy','隱私權政策')}，並了解：<br>①「本次學生需求」（年級、科目、地區、上課方式、預算、上課頻率與公開說明）會公開給通過審核的老師；<br>②「家長聯絡資料」（姓名、電話、Email、LINE ID 與私人說明）只有我選擇的老師同意後，才會提供給該位老師；<br>③ 我填寫的資料真實、正確；<br>④ 平台只提供媒合服務，上課時間、地點、費用與教學內容，由我和老師自行約定。`;
+const CONSENT_HTML=`我已閱讀並同意${LEGAL_LINK('terms','服務條款')}與${LEGAL_LINK('privacy','隱私權政策')}，並了解：<br>①「本次學生需求」（學生階段、科目、地區、上課方式、預算、上課頻率與公開說明）會公開給通過審核的老師；<br>②「家長聯絡資料」（姓名、電話、Email、LINE ID 與私人說明）只有我選擇的老師同意後，才會提供給該位老師；<br>③ 我填寫的資料真實、正確；<br>④ 平台只提供媒合服務，上課時間、地點、費用與教學內容，由我和老師自行約定。`;
 // 老師送出介紹前的確認（文字改版：這裡、資料庫 teacher_consent_version()、consent_versions.md 要一起換版本號）
 const TCONSENT_VERSION='t2-2026-12-26';
 const TCONSENT=[
@@ -755,7 +755,7 @@ const reqFields=()=>{
   const t0=new Date(),t1=new Date(t0.getTime()+180*86400000);
   return [
  {type:'section',no:'1',kind:'pub',label:'本次學生需求',tag:'所有老師都看得到',hint:'👀 所有老師都看得到，勿填聯絡資料'},
- {name:'level',label:'學生年級',type:'select',options:CONFIG.levels,required:true,half:true},
+ {name:'level',label:'學生階段',type:'select',options:CONFIG.levels,required:true,half:true},
  {name:'subject',label:'科目',type:'select',options:CONFIG.subjects,required:true,half:true},
  {name:'district',label:'上課地區',type:'select',options:DISTRICTS,required:true,half:true},
  {name:'mode',label:'上課方式',type:'select',options:MODES,required:true,half:true},
@@ -1029,7 +1029,7 @@ async function renderBoard(t,seq,opt={}){
     <p class="note" id="quotaLine" role="status" style="margin:8px 0 8px"></p>
     <form class="card mapfilter boardfilter" id="boardFilter" aria-label="篩選需求" novalidate>
       <fieldset class="distfs"><legend>想教哪一區？</legend><p class="mapsub">點一區，看那一區家長的需求</p><select name="district" class="${CONFIG.activeCity==='taipei'?'srhide':''}" aria-label="上課地區">${opts(DISTRICTS,'不限')}</select>${CONFIG.activeCity==='taipei'?distMapHTML('boardMap'):''}</fieldset>
-      <fieldset class="frow"><legend>年級</legend><input type="hidden" name="level" value=""><div class="segbtns" id="bLevelBtns">${['不限'].concat(CONFIG.levels).map(v=>`<button type="button" class="segbtn" data-val="${v==='不限'?'':esc(v)}" aria-pressed="false">${esc(v)}</button>`).join('')}</div></fieldset>
+      <fieldset class="frow"><legend>階段</legend><input type="hidden" name="level" value=""><div class="segbtns" id="bLevelBtns">${['不限'].concat(CONFIG.levels).map(v=>`<button type="button" class="segbtn" data-val="${v==='不限'?'':esc(v)}" aria-pressed="false">${esc(v)}</button>`).join('')}</div></fieldset>
       <fieldset class="frow"><legend>科目</legend><input type="hidden" name="core" value=""><div class="segbtns" id="bCoreBtns"></div><select name="subject" aria-label="其他科目">${otherOpts('','其他科目')}</select></fieldset>
       <label class="rememberchk"><input type="checkbox" name="remember"> 記住這次的選擇（下次進來自動套用）</label></form>
     <div id="boardNotice" role="alert"></div><p id="boardCount" role="status" aria-live="polite" style="margin:12px 0 4px"></p><div id="boardList"></div>`;
@@ -1074,7 +1074,7 @@ async function renderBoard(t,seq,opt={}){
         <details><summary class="todomore" aria-label="展開或收合詳細內容"></summary>
         <p class="note" style="margin:4px 0 0">上課方式：${esc(r.mode)}｜上課頻率：${esc(r.frequency)}｜期望開始：${esc(startText(r))}</p>
         ${r.public_note?`<p class="note" style="margin:2px 0 0">公開說明：${esc(r.public_note)}</p>`:''}${r.applied?'<p style="margin:8px 0 0"><button class="linkbtn" type="button" data-act="withdraw">取消接單</button><small class="note">（本週次數不退還）</small></p>':''}</details>
-        <div class="rmsg" role="status"></div></div>`;}).join(''):(all.length?'<div class="card empty"><h3>沒有其他可接的需求</h3><p>符合條件的需求您都接過了，可以到「我的接單」查看進度，或勾選「顯示已接單」。</p></div>':list.length?'<div class="card empty"><h3>找不到符合條件的需求</h3><p>請放寬年級、科目或地區條件。</p></div>':'<div class="card empty"><h3>目前沒有開放中的需求</h3><p>有新的需求時會顯示在這裡。</p></div>');
+        <div class="rmsg" role="status"></div></div>`;}).join(''):(all.length?'<div class="card empty"><h3>沒有其他可接的需求</h3><p>符合條件的需求您都接過了，可以到「我的接單」查看進度，或勾選「顯示已接單」。</p></div>':list.length?'<div class="card empty"><h3>找不到符合條件的需求</h3><p>請放寬階段、科目或地區條件。</p></div>':'<div class="card empty"><h3>目前沒有開放中的需求</h3><p>有新的需求時會顯示在這裡。</p></div>');
     $$('#boardList [data-act]').forEach(b=>{b.onclick=async()=>{
       const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card),apply=b.dataset.act==='apply';
       if(!apply&&!await askConfirm('確定要取消對這筆需求的接單意願嗎？\n\n取消後，本週已使用的表達意願次數不會退還。'))return;
@@ -2130,9 +2130,9 @@ async function renderRequest(seq,arg){
       catch(e){msg='需求已發布，但邀請老師失敗：'+friendlyWriteError(e);}}
     return {saved:true,message:msg,after:()=>{reqFlash=msg;if(location.hash==='#request')renderRequest(++navSeq);else location.hash='#request';}};
   },'發布需求','',{demo:false,values:{startMode:'盡快',maxT:'3',email:Auth.user.email||'',parent:Auth.displayName()}});
-  { // 科目跟著學生年級變動
+  { // 科目跟著學生階段變動
     const rf=$('#requestForm');
-    const syncReq=()=>{const lv=rf.elements.level.value;if(lv)syncSubject(lv,rf.elements.subject,'請選擇');else rf.elements.subject.innerHTML='<option value="">請先選擇學生年級</option>';};
+    const syncReq=()=>{const lv=rf.elements.level.value;if(lv)syncSubject(lv,rf.elements.subject,'請選擇');else rf.elements.subject.innerHTML='<option value="">請先選擇學生階段</option>';};
     syncReq();rf.elements.level.addEventListener('change',syncReq);
   }
   { // 「期望開始」選「指定時間」才顯示日期欄；改回「盡快」時清空並藏起來
@@ -2693,7 +2693,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 15:31';
+const APP_VERSION='2026-12-26 15:35';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
