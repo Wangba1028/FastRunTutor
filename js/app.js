@@ -143,7 +143,7 @@ const avatarError=e=>{const m=(e&&e.message)||'';
   if(/ERR_AVATAR_READ/.test(m))return '這張圖片無法讀取，請換一張試試。';
   if(/ERR_AVATAR_PATH|row-level|policy|403|Unauthorized/i.test(m))return '沒有權限修改這張照片，請重新登入後再試。';
   return friendlyError(e);};
-const normalizeOwn=r=>Object.assign(normalizeTeacher(r),{status:r.status||'pending',reject_reason:r.reject_reason||''});
+const normalizeOwn=r=>Object.assign(normalizeTeacher(r),{status:r.status||'pending',reject_reason:r.reject_reason||'',resubmitted_at:r.resubmitted_at||null});
 // 只送出有變更的欄位；審核狀態等管理欄位永遠不由前端送出
 function diffTeacher(t,d){
   const ch={};
@@ -172,6 +172,7 @@ function friendlyWriteError(e){
   if(/ERR_DATE/.test(m))return '開始日期不正確，需在今天起 180 天內。';
   if(/ERR_RATE/.test(m))return '請稍候一分鐘再發布下一筆需求。';
   if(/ERR_PUBLIC_NOTE/.test(m))return '公開說明不能包含電話、Email、LINE 等聯絡資料，且不能超過 200 字。';
+  if(/ERR_NOT_REJECTED/.test(m))return '目前的審核狀態不需要重新送審，請重新整理頁面。';
   if(/ERR_NOT_APPROVED/.test(m))return '只有通過審核的老師可以接單。';
   if(/ERR_CLOSED/.test(m))return '這筆需求已關閉或下架，無法執行這個操作。';
   if(/ERR_ALREADY_SELECTED/.test(m))return '這筆需求已經選擇了一位老師，請先取消選擇或重選。';
@@ -253,6 +254,7 @@ const Store={
   async setTeacherSocial(on){const {error}=await DB.rpc('set_teacher_social',{p_on:!!on});if(error)throw error;},
   async adminListTeacherConsents(){const {data,error}=await DB.rpc('admin_list_teacher_consents');if(error)throw error;return arr(data);},
   async submitReport(dir,id,reason,detail){const {error}=await DB.rpc('submit_report',{p_direction:dir,p_target:Number(id),p_reason:reason,p_detail:detail});if(error)throw error;},
+  async resubmitMyTeacher(){const {error}=await DB.rpc('resubmit_my_teacher');if(error)throw error;},
   async declineApplicant(id,tid){const {error}=await DB.rpc('parent_decline_applicant',{p_request_id:Number(id),p_teacher_id:Number(tid)});if(error)throw error;},
   async myParentBanned(){const {data,error}=await DB.rpc('my_parent_banned');if(error)throw error;return data===true;},
   async adminBanParent(requestId,ban,reason){const {data,error}=await DB.rpc('admin_ban_parent',{p_request_id:Number(requestId),p_ban:!!ban,p_reason:reason||''});if(error)throw error;return Number(data)||0;},
@@ -1910,25 +1912,27 @@ async function renderDashboard(seq){
   const ST={
     pending:['審核中','pending','您的介紹正在等待平台審核。審核通過後才會出現在家長的搜尋結果。'],
     approved:['已通過','approved',t.searchable?'您的介紹已公開，家長可以在搜尋中找到您。':'您的介紹已通過審核，目前設定為不公開，家長在「找老師」搜尋不到您。'],
-    rejected:['未通過','rejected','審核未通過。'+(t.reject_reason?'原因：'+t.reject_reason+'。':'')+'修改介紹內容後會自動重新送審。'],
+    rejected:['未通過','rejected','審核未通過。'+(t.reject_reason?'原因：'+t.reject_reason+'。':'')+'改好後請重新送審。'],
     suspended:['已停權','suspended','您的帳號已被停權，目前無法修改資料。如有疑問請聯絡平台管理者。']
   }[t.status]||[t.status,'pending',''];
-  const p=me.private,ed=me.edit;
+  const p=me.private,ed=me.edit,rej=t.status==='rejected';
   const edCard=!ed?'':`<div class="card edcard ${ed.status==='rejected'?'rej':'wait'}"><div class="edban"><b>${ed.status==='rejected'?'這次修改未通過':'修改審核中'}</b>${ed.status==='rejected'?`原因：${esc(ed.reject_reason||'')}。家長目前看到的仍是上次通過的內容，沒有受到影響。`:'黃框是這次修改的欄位。「家長目前看到」的內容在通過前都不會變。'}</div>
     ${editCompareHTML(t,ed,ed.status==='rejected'?'未通過':'審核中')}
     <div class="row" style="margin-top:8px">${ed.status==='rejected'?'<button type="button" class="btn cta sm" id="edGo">繼續修改再送審</button><button type="button" class="btn ghost sm" id="edDrop">放棄修改</button>':'<button type="button" class="btn ghost sm" id="edDrop">撤回這次修改</button>'}</div><div id="edMsg" role="status"></div></div>`;
   v.innerHTML=`${tabsHTML}<h2>我的介紹</h2>${flash?`<div class="ok" role="status">${esc(flash)}</div>`:''}
-    <div class="card"><h2>審核狀態　<span class="badge ${ST[1]}">${esc(ST[0])}</span></h2><p>${esc(ST[2])}</p>
+    ${rej?`<div class="card rscard rej"><p class="rsbig">審核未通過，請修改後重新送審</p>${t.reject_reason?`<div class="rswhy">原因：${esc(t.reject_reason)}</div>`:''}<ol><li>依照原因修改</li><li>按最下面的「改好了，重新送審」</li></ol>`
+      :t.status==='pending'&&t.resubmitted_at?`<div class="card rscard wait"><p class="rsbig">已重新送審，等待審核中</p><p style="margin:0">送出時間：${esc(emTime(t.resubmitted_at))}<br>不用再做其他動作。通過後，家長就能在「找老師」看到您。</p>`
+      :`<div class="card"><h2>審核狀態　<span class="badge ${ST[1]}">${esc(ST[0])}</span></h2><p>${esc(ST[2])}</p>`}
     ${t.status==='approved'&&t.searchable?`<a class="btn ghost" href="#teacher/${t.id}">查看我的介紹</a>`:''}</div>${edCard}
     ${t.status==='suspended'?'':`<div class="card fulltip"><b>${isFull(t)?'完整介紹':'目前是快速介紹'}</b>${isFull(t)?'家長會看到「完整介紹」標章。':'在第 2 區「基本資料」填上高中母校、會考成績、學測成績其中兩項（約 1 分鐘），會顯示「完整介紹」標章，在找老師裡排得更前面。'}
       <div class="fbar"><i style="width:${fullPct(t)}%"></i></div><small>介紹完整度 ${fullPct(t)}%</small></div>`}
     ${t.status==='suspended'?'':`<div class="card" id="searchCard"><h2>搜尋設定</h2><label class="agree"><input type="checkbox" id="searchToggle"${t.searchable?' checked':''}> <span>在「找老師」公開我的介紹，讓家長可以搜尋並邀請我</span></label>
       <p class="note" style="margin:6px 0 0">關閉後：家長搜尋不到您，也無法主動邀請您；您仍然可以在「找學生」接單，被您接單的家長看得到您的介紹。切換不需要重新審核，立即生效。</p><div id="searchMsg" role="status"></div></div>
     <div class="card"><h2>社群宣傳</h2><label class="agree"><input type="checkbox" id="socialToggle"${tcon.social?' checked':''}> <span>${SOCIAL_TEXT}</span></label><div id="socialMsg" role="status"></div></div>`}
-    <p class="note">修改姓名、學校、科系、身分、教學經驗、自我介紹、教學理念，以及高中母校、會考與學測成績、其他成績與檢定、獎項、教學特色後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、學生階段、科目、上課地區、上課時段與試教會立即生效。電話、Email 與 LINE 不會公開。</p>
+    <p class="note">${rej?'電話、Email 與 LINE 不會公開。</p>':`修改姓名、學校、科系、身分、教學經驗、自我介紹、教學理念，以及高中母校、會考與學測成績、其他成績與檢定、獎項、教學特色後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、學生階段、科目、上課地區、上課時段與試教會立即生效。電話、Email 與 LINE 不會公開。</p>`}
     <div class="card avcard" id="avatarCard"><h2>大頭照</h2>
       <div class="avrow"><div id="avPreview">${avatarTag(t,'av lg')}</div>
-        <div><p class="note" style="margin:0 0 8px">支援 JPG、PNG、WebP，單張最大 2MB。上傳前會自動裁成正方形並壓縮。更換照片不需要重新審核。</p>
+        <div><p class="note" style="margin:0 0 8px">支援 JPG、PNG、WebP，單張最大 2MB。上傳前會自動裁成正方形並壓縮。${rej?'換好後請按最下面的「改好了，重新送審」。':'更換照片不需要重新審核。'}</p>
         <div class="row" id="avBtns">${t.status==='suspended'?'':`<label class="btn cta" for="avFile">${t.avatar_url?'更換照片':'上傳照片'}</label>${t.avatar_url?'<button type="button" class="btn ghost" id="avDel">刪除照片</button>':''}`}</div>
         <div class="row" id="avConfirm" hidden><button type="button" class="btn cta" id="avSave">使用這張照片</button><button type="button" class="btn ghost" id="avCancel">取消</button></div>
         <input type="file" id="avFile" accept="image/jpeg,image/png,image/webp" hidden></div></div>
@@ -1936,7 +1940,8 @@ async function renderDashboard(seq){
     ${t.status==='suspended'?'':`<div class="card" id="photosCard"></div>`}
     ${p?'':'<div class="notice">尚未儲存聯絡資料（Email、電話），請填寫後按「儲存修改」。</div>'}
     <form class="card form" id="dashForm" novalidate></form>
-    <div class="row"><button class="btn ghost" type="button" id="dashLogout">登出</button></div><div id="dashLogoutMsg" role="status"></div>`;
+    <div class="row"><button class="btn ghost" type="button" id="dashLogout">登出</button></div><div id="dashLogoutMsg" role="status"></div>
+    ${rej?'<div class="rspad"></div><div class="rsbar"><p id="rsMsg" role="status">還沒送審，平台看不到您的修改</p><button class="btn cta" type="button" id="rsGo">改好了，重新送審</button></div>':''}`;
   flash='';
   if($('#socialToggle'))$('#socialToggle').onchange=async e=>{
     const cb=e.currentTarget,on=cb.checked;cb.disabled=true;
@@ -1951,18 +1956,25 @@ async function renderDashboard(seq){
   setupForm($('#dashForm'),TUTOR_FIELDS,async d=>{
     const ch=diffTeacher(t,d),pc=!p||d.email!==p.email||d.phone!==p.phone||(d.line||'')!==(p.line||'');
     const base=ed?Object.assign({},t,Object.fromEntries(REVIEW_FIELDS.map(k=>[k,ed[k]]))):t;   // 有修改申請時，以修改內容當作目前表單的起點
-    if(!Object.keys(diffTeacher(base,d)).length&&!pc&&!(ed&&ed.status==='rejected'))return {saved:true,message:'沒有任何變更。'};
+    if(!rej&&!Object.keys(diffTeacher(base,d)).length&&!pc&&!(ed&&ed.status==='rejected'))return {saved:true,message:'沒有任何變更。'};
     if(t.status==='approved'&&REVIEW_FIELDS.some(k=>k in ch)&&!await askConfirm('您修改了需要審核的介紹內容。審核期間，家長仍會看到上次通過的內容，您也不會被下架。確定要送出審核嗎？'))return {cancelled:true};
-    let status=t.status;
-    if(Object.keys(ch).length)status=(await Store.updateMyTeacher(t.id,ch)).status;
-    if(pc)await Store.savePrivate(t.id,{email:d.email,phone:d.phone,line:d.line||''});
-    flash=t.status==='approved'&&REVIEW_FIELDS.some(k=>k in ch)?'已儲存。修改的內容已送出審核，通過前家長仍會看到原本的內容。':(status==='pending'&&t.status!=='pending')?'已儲存。修改的介紹內容已送出重新審核，審核通過前不會出現在搜尋結果。':'已儲存。';
+    if(rej&&pc)await Store.savePrivate(t.id,{email:d.email,phone:d.phone,line:d.line||''});   // 未通過：聯絡資料先存，最後才送審
+    if(Object.keys(ch).length)await Store.updateMyTeacher(t.id,ch);
+    if(!rej&&pc)await Store.savePrivate(t.id,{email:d.email,phone:d.phone,line:d.line||''});
+    if(rej){await Store.resubmitMyTeacher();flash='';return {saved:true,message:'已重新送審。',after:async()=>{await renderDashboard(++navSeq);scrollTo(0,0);rsDone();}};}
+    flash=t.status==='approved'&&REVIEW_FIELDS.some(k=>k in ch)?'已儲存。修改的內容已送出審核，通過前家長仍會看到原本的內容。':'已儲存。';
     return {saved:true,message:flash,after:()=>renderDashboard(++navSeq)};
   },'儲存修改','',{demo:false,disabled:t.status==='suspended',values:{
     name:t.name,email:(p&&p.email)||Auth.user.email||'',phone:(p&&p.phone)||'',line:(p&&p.line)||'',university:[t.university,t.dept].filter(Boolean).join(' '),grade:t.grade,
     levels:t.levels,subjects:t.subjects,districts:t.districts,rate:t.rate,exp:t.exp,intro:t.intro,philosophy:t.philosophy,
     high_school:t.high_school,cap_score:t.cap_score,gsat:t.gsat,scores:t.scores,awards:t.awards,features:t.features,slots:t.slots,trial:t.trial,
     ...(ed?Object.fromEntries(REVIEW_FIELDS.map(k=>[k,ed[k]||''])):{})}});
+  if(rej){   // 未通過：整頁只有最下面一個按鈕，按下去先存檔再送審
+    const f=$('#dashForm'),go=$('#rsGo'),m=$('#rsMsg'),src=$('#dashFormMsg'),sb=$('button[type=submit]',f);sb.hidden=true;sb.style.display='none';src.hidden=true;
+    new MutationObserver(()=>{const x=src.textContent.trim(),er=$('.err',src);m.textContent=x||'還沒送審，平台看不到您的修改';go.disabled=!!x&&!er;}).observe(src,{childList:true,subtree:true});
+    go.onclick=()=>{if(!$('#avConfirm').hidden){m.textContent='大頭照還沒儲存，請先按「使用這張照片」或「取消」';$('#avatarCard').scrollIntoView({block:'center'});return;}
+      f.requestSubmit();};
+  }
   setupHighlights($('#dashForm'),t);
   setupAvatarCard(t);setupPhotosCard(t);
   if($('#edGo'))$('#edGo').onclick=()=>{const f=$('#dashForm');f.scrollIntoView({behavior:'smooth',block:'start'});const x=f.querySelector('textarea,input');if(x)setTimeout(()=>x.focus(),400);};
@@ -1977,10 +1989,17 @@ async function renderDashboard(seq){
     try{await Auth.signOut();}catch(err){e.currentTarget.disabled=false;$('#dashLogoutMsg').innerHTML='<p class="err">登出失敗，請稍後再試。</p>';}
   };
 }
+// 重新送審成功的大提示
+function rsDone(){
+  const d=document.createElement('dialog');d.className='cfm rsdone';
+  d.innerHTML='<div class="rstick" aria-hidden="true">✓</div><h2>已重新送審</h2><p class="cfm-text">平台會再次審核您的介紹，不用再做其他動作。</p><button type="button" class="btn cta">知道了</button>';
+  const x=()=>{d.close();d.remove();};d.addEventListener('cancel',e=>{e.preventDefault();x();});$('button',d).onclick=x;
+  document.body.appendChild(d);d.showModal();
+}
 function setupPhotosCard(t){
   const box=$('#photosCard');if(!box)return;
   const draw=(m='')=>{
-    box.innerHTML=`<h2>更多照片（${t.photos.length}／${PHOTO_MAX}）</h2><p class="note" style="margin:0">最多 ${PHOTO_MAX} 張，家長點進您的介紹就能看到。可以放上課、生活或得獎的照片，新增後會立即公開。</p>
+    box.innerHTML=`<h2>更多照片（${t.photos.length}／${PHOTO_MAX}）</h2><p class="note" style="margin:0">最多 ${PHOTO_MAX} 張，家長點進您的介紹就能看到。可以放上課、生活或得獎的照片，${t.status==='approved'?'新增後會立即公開':'審核通過後會公開'}。</p>
       <div class="tpphotos">${t.photos.map((x,i)=>`<div class="phbox"><img src="${esc(avatarSrc(x)||'')}" alt="照片 ${i+1}"><button type="button" class="phdel" data-ph="${i}" aria-label="刪除照片 ${i+1}">✕</button></div>`).join('')}${t.photos.length<PHOTO_MAX?'<label class="phadd" for="phFile"><b>＋</b>新增照片</label>':''}</div>
       <input type="file" id="phFile" accept="image/jpeg,image/png,image/webp" hidden>
       <p class="note" style="margin:8px 0 0">照片裡有其他人時，請先取得對方同意；未成年學生需家長同意。<br>上傳學生證、成績單或獎狀時，請先遮住學號、身分證字號、生日等個資。</p><div id="phMsg" role="status">${m}</div>`;
@@ -1988,7 +2007,7 @@ function setupPhotosCard(t){
     const say=(c,x)=>{$('#phMsg').innerHTML=`<p class="${c}">${esc(x)}</p>`;};
     $('#phFile').onchange=async e=>{
       const f=e.target.files&&e.target.files[0];if(!f)return;lock(true);say('note','上傳中…');
-      try{t.photos=await Store.addPhoto(t,await preparePhoto(f));draw('<p class="ok">照片已新增，家長現在就看得到。</p>');}
+      try{t.photos=await Store.addPhoto(t,await preparePhoto(f));draw(`<p class="ok">照片已新增${t.status==='approved'?'，家長現在就看得到':t.status==='rejected'?'，但還沒送審':''}。</p>`);}
       catch(err){lock(false);e.target.value='';say('err',avatarError(err));}
     };
     $$('.phdel',box).forEach(b=>{b.onclick=async()=>{
@@ -2019,7 +2038,7 @@ function setupAvatarCard(t){
     if(!blob)return;busy(true);msg.innerHTML='<p class="note">上傳中…</p>';
     try{const nt=await Store.uploadAvatar(t,blob);t.avatar_url=nt.avatar_url;reset();busy(false);
       $('#avBtns').innerHTML='<label class="btn cta" for="avFile">更換照片</label><button type="button" class="btn ghost" id="avDel">刪除照片</button>';bindDel();
-      msg.innerHTML='<p class="ok">大頭照已更新。</p>';const df=$('#dashForm');if(df&&df._hiDraw)df._hiDraw();}
+      msg.innerHTML=`<p class="ok">大頭照已更新${t.status==='rejected'?'，但還沒送審':''}。</p>`;const df=$('#dashForm');if(df&&df._hiDraw)df._hiDraw();}
     catch(e){busy(false);msg.innerHTML=`<p class="err">${esc(avatarError(e))}</p>`;}
   };
   const bindDel=()=>{const d=$('#avDel');if(!d)return;d.onclick=async()=>{
@@ -2613,7 +2632,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 09:01';
+const APP_VERSION='2026-12-26 09:22';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
