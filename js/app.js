@@ -883,11 +883,36 @@ async function renderHome(){
     box.innerHTML=list.length?list.map(t=>cardHTML(t)).join(''):'<div class="card empty"><h3>目前還沒有老師</h3><p>老師審核通過後會顯示在這裡。</p></div>';
   }catch(e){box.innerHTML=errorHTML(e);}
 }
+/* 從 LINE／Facebook／Instagram 裡面打開：Google 不准在 App 內建視窗登入，改帶使用者用手機瀏覽器打開。
+   LINE 網址加 openExternalBrowser=1 會自動跳出去；如果沒跳成功（網址已有這個參數、仍在 LINE 裡），改顯示手動步驟 */
+const IAB=(()=>{const u=navigator.userAgent||'',tried=new URLSearchParams(location.search).get('openExternalBrowser')==='1';
+  const app=/\bLine\/\d/i.test(u)?'LINE':/FBAN|FBAV|FB_IAB/.test(u)?'Facebook':/Instagram/.test(u)?'Instagram':'';
+  return app?{app,auto:app==='LINE'&&!tried,where:app==='LINE'?'LINE':'Facebook、Instagram'}:null;})();
+const iabUrl=ext=>{const u=new URL(location.href);if(ext)u.searchParams.set('openExternalBrowser','1');else u.searchParams.delete('openExternalBrowser');return u.href;};
+const iabHTML=()=>IAB.auto?'Google 不能在 LINE 裡面登入。按下面按鈕，會用手機瀏覽器打開這一頁，再登入就可以了。'
+  :`Google 不能在 ${IAB.where} 裡面登入，請這樣做：<br><b>1.</b> 按畫面右上角的「<b>⋯</b>」<br><b>2.</b> 選「<b>在瀏覽器中開啟</b>」，再登入就可以了<br>找不到的話，按下面複製網址，貼到 Chrome 或 Safari。`;
+async function iabGo(btn,msg){
+  if(IAB.auto){location.href=iabUrl(true);return;}
+  const url=iabUrl(false);let ok=false;
+  try{await navigator.clipboard.writeText(url);ok=true;}
+  catch(e){const t=document.createElement('textarea');t.value=url;t.style.cssText='position:fixed;opacity:0';(btn.closest('dialog')||document.body).appendChild(t);t.select();try{ok=document.execCommand('copy');}catch(e2){}t.remove();}
+  msg.innerHTML=ok?'<p class="ok">已複製網址，請打開 Chrome 或 Safari 貼上。</p>':`<p class="note">請長按複製這個網址：<br><b style="user-select:all;word-break:break-all">${esc(url)}</b></p>`;
+}
+const iabCard=()=>`<h2>請用手機瀏覽器登入</h2><p>${iabHTML()}</p><button class="btn cta" type="button" data-iab>${IAB.auto?'用手機瀏覽器打開':'複製網址'}</button><div data-iabmsg role="status"></div>`;
+function iabBind(box){$('[data-iab]',box).onclick=e=>iabGo(e.currentTarget,$('[data-iabmsg]',box));}
+function iabDialog(){   // 評價、檢舉等直接要求登入的地方
+  const d=document.createElement('dialog');d.className='cfm';
+  d.innerHTML=iabCard()+'<div class="cfm-btns cfm-col" style="margin-top:10px"><button type="button" class="btn ghost" data-iabx>返回</button></div>';
+  const x=()=>{d.close();d.remove();};d.addEventListener('cancel',e=>{e.preventDefault();x();});
+  document.body.appendChild(d);$('[data-iab]',d).style.width='100%';iabBind(d);$('[data-iabx]',d).onclick=x;d.showModal();
+}
+if(!IAB&&new URLSearchParams(location.search).has('openExternalBrowser')){try{history.replaceState(null,'',iabUrl(false));}catch(e){}}   // 已在瀏覽器：把參數從網址拿掉
 function renderLogin(){
   const v=$('#loginView');if(!v)return;
   const msg=Auth.error?`<p class="err" role="alert">${esc(Auth.error)}</p>`:'';
   if(!DB){v.innerHTML='<div class="notice" role="alert">登入功能暫時無法使用（尚未連線到資料庫）。您仍可瀏覽老師。</div>';return;}
   if(!Auth.ready){v.innerHTML=loadingHTML;return;}
+  if(!Auth.user&&IAB){v.innerHTML=`<div class="card form">${iabCard()}</div>`;iabBind(v);return;}
   if(!Auth.user){
     v.innerHTML=`<div class="card form"><h2>使用 Google 帳號登入</h2>
       <p>家長、學生與老師都使用 Google 帳號登入或註冊，不需要另外設定快跑家教密碼。</p>
@@ -912,6 +937,7 @@ function renderLogin(){
   };
 }
 function renderLoginPrompt(box,msg){
+  if(IAB){box.innerHTML=`<div class="card form">${iabCard()}<p class="note">Google 登入只代表帳號登入成功，不代表已驗證身分，老師所刊登之介紹、學歷、經歷、教學專長、證照及其他相關資訊，均由老師自行填寫及提供。</p></div>`;iabBind(box);return;}
   box.innerHTML=`<div class="card form"><h2>請先使用 Google 登入</h2><p>${esc(msg)}</p>
     <button class="btn cta" type="button" id="promptLogin">使用 Google 登入</button><div id="promptMsg" role="alert"></div>
     <p class="note">Google 登入只代表帳號登入成功，不代表已驗證身分，老師所刊登之介紹、學歷、經歷、教學專長、證照及其他相關資訊，均由老師自行填寫及提供。</p></div>`;
@@ -2360,7 +2386,7 @@ async function renderReviewBox(t){
   await Auth.whenReady;if(!here())return;
   if(!Auth.user){
     here().innerHTML='<p class="note">只有邀請或選擇過這位老師、而且老師已同意（取得聯絡資料）的家長，才能評價。請先使用 Google 登入。評價會公開顯示，但不會顯示您的姓名或 Email。</p><button class="btn ghost" type="button" id="reviewLogin">使用 Google 登入</button><div id="reviewLoginMsg" role="alert"></div>';
-    $('#reviewLogin').onclick=async e=>{const b=e.currentTarget;b.disabled=true;
+    $('#reviewLogin').onclick=async e=>{if(IAB){iabDialog();return;}const b=e.currentTarget;b.disabled=true;
       try{await Auth.signIn();}catch(err){b.disabled=false;$('#reviewLoginMsg').innerHTML='<p class="err">無法啟動 Google 登入，請稍後再試。</p>';}};
     return;
   }
@@ -2586,6 +2612,7 @@ function askPreReview(tname,opt={}){
 const RP_REASON={p2t:[['false_info','資料不實（學歷、成績、經歷）'],['harass','騷擾或不當言行'],['impersonate','冒用他人身分或照片'],['other','其他']],
   t2p:[['fake_contact','假資料或電話不通'],['harass','騷擾或不當言行'],['mismatch','實際情況跟需求不符'],['unpaid','不付學費'],['other','其他']]};
 async function openReport(dir,id,who){
+  if(!Auth.user&&IAB){iabDialog();return;}
   if(!Auth.user){if(await askConfirm('檢舉前請先登入，我們才能查證並防止惡意檢舉。',{title:'請先登入',ok:'使用 Google 登入'})){try{await Auth.signIn();}catch(e){}}return;}
   const d=document.createElement('dialog');d.className='cfm prerev';
   d.innerHTML=`<h2>${dir==='p2t'?'檢舉這位老師':'檢舉這位家長'}</h2><p class="cfm-text" style="margin:0 0 6px">${esc(who)}</p>
@@ -2686,7 +2713,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 16:32';
+const APP_VERSION='2026-12-26 16:40';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
