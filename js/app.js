@@ -978,13 +978,15 @@ function credHTML(r){
   const ok=Number(r.parent_fb_ok)||0,bad=Number(r.parent_fb_bad)||0;
   const tags=['<span class="cred good">Google 驗證</span>',
     `<span class="cred">${mon>=1?`加入 ${mon} 個月`:'本月新加入'}</span>`];
+  const mn=Number(r.parent_matched_n)||0;   // 這位家長媒合成功的次數
+  if(mn)tags.push(`<span class="cred good">媒合成功 ${mn}</span>`);
   if(ok)tags.push(`<span class="cred good">聯絡順利 ${ok}</span>`);
   if(bad)tags.push(`<span class="cred bad">聯絡不上 ${bad}</span>`);
   const rn=Number(r.parent_rev_n)||0;   // 老師給這位家長的評分（容易聯絡／需求資料正確／溝通態度的平均，匿名）
   if(rn)tags.push(`<span class="cred star">聯絡評分 ${Number(r.parent_rev_avg).toFixed(1)}（${rn} 位）</span>`);
   const cn=Number(r.parent_class_n)||0;   // 老師上課後給這位家長的評分（四項平均，匿名）
   if(cn)tags.push(`<span class="cred star">上課評分 ${Number(r.parent_class_avg).toFixed(1)}（${cn} 位）</span>`);
-  if(!ok&&!bad&&!rn&&!cn)tags.push('<span class="cred">尚無老師回饋</span>');
+  if(!mn&&!ok&&!bad&&!rn&&!cn)tags.push('<span class="cred">尚無老師回饋</span>');
   return `<span class="credtags" aria-label="家長信用">${tags.join('')}</span>`;
 }
 let boardCache=null;   // 「找學生」清單快取：流程按鈕切換時不用重新讀取
@@ -2640,7 +2642,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 09:40';
+const APP_VERSION='2026-12-26 09:47';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

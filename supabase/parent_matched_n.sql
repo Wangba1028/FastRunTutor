@@ -1,0 +1,3 @@
+-- 2026-12-26 改善名單 流程5：open_requests、my_applications 最後多一欄 parent_matched_n（家長媒合成功次數）。已套用到正式資料庫。
+--   (select count(*)::integer from request_matches pm join tutoring_requests pr on pr.id = pm.request_id
+--     where pr.user_id = r.user_id and pm.matched_at is not null and pr.status = 'matched') as parent_matched_n
