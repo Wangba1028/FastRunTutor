@@ -2714,7 +2714,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 22:17';
+const APP_VERSION='2026-12-26 22:31';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
@@ -2750,10 +2750,13 @@ async function route(){
 }
 /* ---------- 重點提醒橫條：每一頁最上面；不處理就一直在，處理完自動消失（內容由資料庫 my_todos 決定） ---------- */
 const TODO_KIND={   // 種類：[文字, 要去的頁面]
-  p_pick:[()=>'有老師表達意願，請選擇','#request'],p_talk:[x=>`和${x.name||''}老師談好了嗎？`,'#request'],
-  p_repick_ended:[()=>'沒談好，請重選老師','#request'],p_repick:[()=>'請重選老師','#request'],
-  t_unlock:[()=>'家長選擇您了，請解鎖','#dashboard/applications'],t_confirm:[()=>'請確認是否媒合成功','#dashboard/applications'],
-  t_rejected:[()=>'審核未通過，請修改','#dashboard/profile']};
+  p_pick:[x=>`有${Number(x.cnt)>0?` ${Number(x.cnt)} 位`:''}老師表達意願，請選擇`,'#request'],p_talk:[x=>`和${x.name||''}老師談好了嗎？`,'#request'],
+  p_repick_ended:[x=>`${x.name?x.name+'老師':''}沒談好，請重選老師`,'#request'],p_repick:[()=>'請重選老師','#request'],
+  t_unlock:[()=>'家長已選擇您，請解鎖','#dashboard/applications'],t_confirm:[()=>'請確認是否媒合成功','#dashboard/applications'],
+  t_rejected:[()=>'審核未通過，請修改我的介紹','#dashboard/profile']};
+const TODO_MAX=10;   // 橫條最多列出幾件
+// 一件事一排：科目｜時薪｜（家長姓名，只有老師解鎖後才有）｜要做什麼；每一段不從中間斷開
+const todoLine=x=>[x.subject?(x.level||'')+subjLabel(x.subject):'',Number(x.budget)>0?`${Number(x.budget)} 元／時`:'',x.parent_name||'',TODO_KIND[x.kind][0](x)].filter(Boolean).map((p,i,a)=>`<span class="tdp">${esc(p)}${i<a.length-1?'<span class="tds">｜</span>':''}</span>`).join('');
 let todoSeq=0,todoCache=null;
 async function updateReviewBar(){
   const my=++todoSeq,page=currentPage(),here=location.hash.split('?')[0];
@@ -2768,10 +2771,10 @@ async function updateReviewBar(){
   l=l.filter(x=>TODO_KIND[x.kind][1]!==at);   // 已經在處理的那一頁就不重複提醒
   let bar=$('#todoBar');
   if(!l.length){if(bar)bar.remove();return;}
-  const f=l[0],text=l.length>1?`您有 ${l.length} 件事要處理`:TODO_KIND[f.kind][0](f);
+  const f=l[0],many=l.length>1;
   if(!bar){bar=document.createElement('a');bar.id='todoBar';bar.className='todobar';$('#main').prepend(bar);}
   bar.href=TODO_KIND[f.kind][1];
-  bar.innerHTML=`<span class="wrap"><span class="tbn" aria-hidden="true">${l.length}</span><span class="tbt">${esc(text)}</span><span class="tbg">去處理 ›</span></span>`;
+  bar.innerHTML=`<span class="wrap"><span class="tbn" aria-hidden="true">${l.length}</span><span class="tbt">${many?`您有 ${l.length} 件事要處理`:todoLine(f)}</span><span class="tbg">去處理 ›</span></span>${many?`<span class="wrap tdl">${l.slice(0,TODO_MAX).map(x=>`<span class="tdi">${todoLine(x)}</span>`).join('')}${l.length>TODO_MAX?`<span class="tdi">還有 ${l.length-TODO_MAX} 件</span>`:''}</span>`:''}`;
   bar.onclick=()=>{focusTodo=f.request_id?Number(f.request_id):null;};
 }
 /* ---------- 網站版本：頁尾顯示目前版本；有新版時提示重新整理 ---------- */
