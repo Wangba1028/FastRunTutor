@@ -951,12 +951,19 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .todobar .tbn{background:#fff;color:var(--orange-d);border-radius:99px;min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .todobar .tbt{flex:1;min-width:0}.todobar .tbg{white-space:nowrap}
 /* 提示框裡的按鈕（家長、老師同一種樣式）：小顆、白底藍框、不加粗；字在左、按鈕在右，手機放不下時換到下一行靠右 */
-.selbanner.actbox,#main #myRequests .selbanner.bnrow:has(.bnbtns){display:grid;grid-template-columns:1fr auto;gap:0 16px;align-items:center;margin-top:8px}
-.selbanner.bnrow:has(.bnbtns)>*{grid-column:1}
+.selbanner.actbox,#main #myRequests .selbanner.bnrow:has(.bnbtns,>.btn){display:grid;grid-template-columns:1fr auto;gap:0 16px;align-items:center;margin-top:8px}
+.selbanner.bnrow:has(.bnbtns)>*,#myRequests .selbanner.bnrow:has(>.btn)>*{grid-column:1}
 #main .selbanner.bnrow>.bnbtns{grid-column:2;grid-row:1/span 4;display:flex;gap:8px;margin:0;justify-content:flex-end;flex-wrap:wrap}
 #main .selbanner.bnrow>.bnbtns .btn,#main .selbanner.bnrow>.bnbtns .btn.cta,#main .selbanner.bnrow>.bnbtns .btn.ghost{flex:none;justify-content:center;padding:7px 14px;font-size:.9rem;line-height:1.4;white-space:nowrap;font-weight:500;background:#fff;color:var(--blue);border:1px solid var(--blue);box-shadow:none}
 #main .selbanner.bnrow>.bnbtns .btn:hover{background:var(--blue-l)}
 #main .appbar .appbtns .btn{font-weight:500}
+/* 框裡只有一顆按鈕（取消選擇、撤回確認、給幾顆星）：同樣小顆靠右 */
+#main #myRequests .selbanner.bnrow>.btn{grid-column:2;grid-row:1/span 4;display:inline-flex;width:auto;margin:0;justify-self:end;padding:7px 14px;font-size:.9rem;line-height:1.4;white-space:nowrap;font-weight:500}
+@media(max-width:700px){#main #myRequests .selbanner.bnrow>.btn{grid-column:1/-1;grid-row:auto;margin-top:10px}}
+/* 電腦：老師卡片下面與「關閉需求」的按鈕也改小顆靠右 */
+@media(min-width:701px){#main #myRequests .appbar .appbtns{justify-content:flex-end}
+#main #myRequests .appbar .appbtns .btn,#main #myRequests .appbar .appbtns .btn.cta{flex:none;padding:7px 14px;font-size:.9rem;line-height:1.4}
+#main #myRequests .row button[data-act=close]{padding:7px 14px;font-size:.9rem;line-height:1.4;margin-left:auto}}
 @media(max-width:700px){#main .selbanner.bnrow>.bnbtns{grid-column:1/-1;grid-row:auto;margin-top:10px;gap:6px}#main .selbanner.bnrow>.bnbtns .btn,#main .selbanner.bnrow>.bnbtns .btn.cta,#main .selbanner.bnrow>.bnbtns .btn.ghost{padding:7px 9px}}
 .bncall{display:block;color:#334155}
 /* 老師確認：條文滑到底才能勾 */

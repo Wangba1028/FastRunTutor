@@ -436,7 +436,7 @@ const Store={
     const {data,error}=await DB.from('request_matches').select('*');if(error)throw error;return data||[];},
   async myMatchReviews(){   // 家長自己的上課後評價（每筆需求一則）
     if(!DB||!Auth.user)return [];
-    const {data,error}=await DB.from('teacher_reviews').select('request_id,score_attitude,score_ability,score_punctual,score_comm,comment,created_at').eq('reviewer_id',Auth.user.id).not('request_id','is',null);
+    const {data,error}=await DB.from('teacher_reviews').select('request_id,score_attitude,score_ability,score_punctual,score_comm,created_at').eq('reviewer_id',Auth.user.id).not('request_id','is',null);
     if(error)throw error;return data||[];},
   async parentReviewMatch(id,r){const {error}=await DB.rpc('parent_review_match',{p_request_id:Number(id),p_a:r.s1,p_b:r.s2,p_c:r.s3,p_d:r.s4,p_comment:r.comment||''});if(error)throw error;},
   async parentConfirmMatch(id,r){const {error}=await DB.rpc('parent_confirm_match',{p_request_id:Number(id),p_s1:r.s1,p_s2:r.s2,p_s3:r.s3,p_comment:r.comment||''});if(error)throw error;},
@@ -2187,7 +2187,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
     const tn=active?active.teacher_name:(list.find(a=>m&&Number(a.teacher_id)===Number(m.teacher_id))||{}).name||'';
     const md=m&&m.matched_at?'媒合於 '+esc(dateText(m.matched_at))+'。':'';
     head=m&&m.rev
-      ?`<div class="selbanner st-done" role="status">已和${esc(tn)}媒合成功・感謝您的評價</div><p class="note selnote" style="margin:4px 0 0">${md}</p><div class="myrev"><span class="muted">您的評價（${esc(dateText(m.rev.created_at))}）：</span>教學態度 ★${Number(m.rev.score_attitude)}｜教學能力 ★${Number(m.rev.score_ability)}｜準時程度 ★${Number(m.rev.score_punctual)}｜溝通能力 ★${Number(m.rev.score_comm)}${m.rev.comment?`<br>${esc(m.rev.comment)}`:''}</div>`
+      ?`<div class="selbanner st-done" role="status">已和${esc(tn)}媒合成功・感謝您的評價</div><p class="note selnote" style="margin:4px 0 0">${md}</p><div class="myrev"><span class="muted">您的評價（${esc(dateText(m.rev.created_at))}）：</span>教學態度 ★${Number(m.rev.score_attitude)}｜教學能力 ★${Number(m.rev.score_ability)}｜準時程度 ★${Number(m.rev.score_punctual)}｜溝通能力 ★${Number(m.rev.score_comm)}</div>`
       :`<div class="selbanner st-todo bnrow" role="status"><span>恭喜找到老師了！上課感覺如何？</span>${m?`<button class="btn sm okbtn" type="button" data-act="prate" data-tname="${esc(tn)}">${IC_STAR}給幾顆星</button>`:''}</div><p class="note selnote" style="margin:4px 0 0">花 30 秒評價，幫下一位家長找到好老師。</p>`;
   }
   else if(active&&activeUnl&&m&&m.parent_confirmed_at&&!m.matched_at)
@@ -2321,7 +2321,7 @@ async function loadMyRequests(seq){
     }
     if(b.dataset.act==='prate'){   // 媒合成功後：上課後評價老師（四項必填，送出後無法修改）
       const tn=b.dataset.tname||'這位';
-      const rv=await askPreReview(tn,{title:'評價老師',ok:'送出評價',q:`孩子上${tn}老師的課，感受如何？可以先問問孩子。`,bullets:['評價會公開在老師介紹頁，送出後無法修改'],hd:'請評價這位老師',keys:['教學態度','教學能力','準時程度','溝通能力'],ph:'想補充的話（選填，會公開）'});if(!rv)return;
+      const rv=await askPreReview(tn,{title:'評價老師',ok:'送出評價',q:`孩子上${tn}老師的課，感受如何？可以先問問孩子。`,bullets:['分數會公開在老師介紹頁，送出後無法修改'],hd:'請評價這位老師',keys:['教學態度','教學能力','準時程度','溝通能力'],ph:'想補充的話（選填，只有平台看得到）'});if(!rv)return;
       b.disabled=true;
       try{await Store.parentReviewMatch(id,rv);lastReqMsg={id,html:'<p class="ok">已送出評價，謝謝您！</p>'};}
       catch(e){lastReqMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
@@ -2471,10 +2471,9 @@ async function renderTeacher(id){
   try{t=await Store.getTeacher(id);}
   catch(e){v.innerHTML='<a href="#search">← 回到搜尋結果</a>'+errorHTML(e);return;}
   if(!t){v.innerHTML='<h1>找不到這位老師</h1><p class="notice">這位老師不存在或已下架。</p><a class="btn cta" href="#search">回到找老師</a>';return;}
-  const n=t.reviews.length;   // 評價：先給平均分數，展開才逐筆列出家長說明（新到舊）；還沒有評價的留在最下面
+  const n=t.reviews.length;   // 評價：只顯示平均分數，家長的留言只有後台看得到；還沒有評價的留在最下面
   const revCard=tpCard('家長評價',n?`<div class="ravg"><div class="ravgn"><b>${avg(t).toFixed(1)}</b><span>★</span><small>${n} 則平均</small></div>
-    <div class="ravgd">${SCORE_DIMS.map(([k,l])=>{const x=dimAvg(t,k);return x?`<span>${l}</span><i><u style="width:${x*20}%"></u></i><b>${x.toFixed(1)}</b>`:'';}).join('')}</div></div>
-    <details class="revmore"><summary><span class="op">看家長的說明（${n} 則）▼</span><span class="cl">收合 ▲</span></summary>${t.reviews.map(r=>`<div class="rev"><b>★ ${r.overall}　${esc(r.from)}</b><p class="pre">${r.text?esc(r.text):'沒有留下說明'}</p></div>`).join('')}</details>`:'<p class="note">目前還沒有評價。</p>');
+    <div class="ravgd">${SCORE_DIMS.map(([k,l])=>{const x=dimAvg(t,k);return x?`<span>${l}</span><i><u style="width:${x*20}%"></u></i><b>${x.toFixed(1)}</b>`:'';}).join('')}</div></div>`:'<p class="note">目前還沒有評價。</p>');
   v.innerHTML=`<a href="#search">← 回到搜尋結果</a>
   <div class="detail"><div class="tpmain">
   <div class="card tphead">${avatarTag(t,'av lg')}<div><h1>${esc(t.name)}</h1>
@@ -2713,7 +2712,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 17:01';
+const APP_VERSION='2026-12-26 17:12';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
