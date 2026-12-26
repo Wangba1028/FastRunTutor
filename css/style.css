@@ -773,7 +773,7 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .appbar .appbtns .btn.cta{flex:2;font-weight:600}
 /* 家長「我的發布」表頭：科目地區、老師人數、老師名字不粗體（橘色狀態標籤維持） */
 #myRequests .reqrow>summary{font-weight:400}
-#myRequests .reqrow>summary .reqst.or{font-weight:700}
+#myRequests .reqrow>summary .reqst.or{font-weight:700;background:#FFF1E0;color:#9A4A00}   /* 家長要處理的標籤：淡橘底，跟老師端一樣 */
 .todorow .todotop{cursor:pointer}
 /* 老師已同意：確認上課（4）＋沒談好重選（1）並排 */
 #myRequests .selbanner .bnbtns{display:flex;gap:8px;margin-top:10px}
