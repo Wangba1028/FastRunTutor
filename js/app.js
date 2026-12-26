@@ -442,7 +442,7 @@ const Store={
   async parentConfirmMatch(id,r){const {error}=await DB.rpc('parent_confirm_match',{p_request_id:Number(id),p_s1:r.s1,p_s2:r.s2,p_s3:r.s3,p_comment:r.comment||''});if(error)throw error;},
   async parentWithdrawMatch(id){const {error}=await DB.rpc('parent_withdraw_match',{p_request_id:Number(id)});if(error)throw error;},
   async teacherRespondMatch(id,ok,r){const {error}=await DB.rpc('teacher_respond_match',{p_request_id:Number(id),p_accept:!!ok,p_s1:r.s1,p_s2:r.s2,p_s3:r.s3,p_comment:r.comment||''});if(error)throw error;},
-  async myClassReviews(){const {data,error}=await DB.from('teacher_student_reviews').select('request_id,score_attitude,score_cooperation,score_punctual,score_comm,comment,created_at').not('request_id','is',null);if(error)throw error;return data||[];},
+  async myClassReviews(){const {data,error}=await DB.from('teacher_student_reviews').select('request_id,score_attitude,score_cooperation,score_punctual,score_comm,created_at').not('request_id','is',null);if(error)throw error;return data||[];},
   async teacherReviewClass(id,r){const {error}=await DB.rpc('teacher_review_parent_class',{p_request_id:Number(id),p_a:r.s1,p_b:r.s2,p_c:r.s3,p_d:r.s4,p_comment:r.comment||''});if(error)throw error;},
   async teacherEndContact(id,result,r){const {error}=await DB.rpc('teacher_end_contact',{p_request_id:Number(id),p_result:result,p_s1:r?r.s1:null,p_s2:r?r.s2:null,p_s3:r?r.s3:null,p_comment:r?r.comment||'':''});if(error)throw error;},
   async listMyRequests(){
@@ -1256,7 +1256,7 @@ async function renderMyApps(t,seq,opt={}){
       :a.match_state==='parent_confirmed'?`<span class="badge urgent">${tno(3,'★ 家長已確認，請您確認')}</span>`
       :a.request_status==='open'&&!a.teacher_closed_at?`<span class="badge pending">${tno(2,reinv(a)?'家長再次邀請您':'請聯絡家長')}</span>`:''}${fbNeed(a)?' <span class="badge pending fbtag">還沒有結果</span>':''}${u&&u.contact_updated_at&&Date.now()-new Date(u.contact_updated_at)<7*864e5?' <span class="badge urgent">聯絡資料已更新</span>':''}${gone?' <span class="badge info">家長已取消選擇或重選</span>':''}<span class="pname">｜<strong>${who}</strong></span></span></summary>
       <p class="note" style="margin:6px 0 0">解鎖於 ${esc(dateText(a.unlocked_at))}${a.matched_at&&a.match_state==='matched'?'｜媒合於 '+esc(dateText(a.matched_at)):''}</p>
-      ${a.match_state==='matched'?(cv?`<div class="selbanner st-done" style="margin-top:6px">已評價這位家長・謝謝您</div><div class="myrev"><span class="muted">您的評價（${esc(dateText(cv.created_at))}）：</span>學習態度 ★${Number(cv.score_attitude)}｜配合程度 ★${Number(cv.score_cooperation)}｜準時程度 ★${Number(cv.score_punctual)}｜溝通情況 ★${Number(cv.score_comm)}${cv.comment?`<br>${esc(cv.comment)}`:''}</div>`:`<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>上課還順利嗎？給家長幾顆星？</span><button class="btn sm okbtn" type="button" data-act="trate">${IC_STAR}給幾顆星</button></div>`):''}
+      ${a.match_state==='matched'?(cv?`<div class="selbanner st-done" style="margin-top:6px">已評價這位家長・謝謝您</div><div class="myrev"><span class="muted">您的評價（${esc(dateText(cv.created_at))}）：</span>學習態度 ★${Number(cv.score_attitude)}｜配合程度 ★${Number(cv.score_cooperation)}｜準時程度 ★${Number(cv.score_punctual)}｜溝通情況 ★${Number(cv.score_comm)}</div>`:`<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>上課還順利嗎？給家長幾顆星？</span><button class="btn sm okbtn" type="button" data-act="trate">${IC_STAR}給幾顆星</button></div>`):''}
       ${a.match_state==='parent_confirmed'?`<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>家長已確認請您上課</span><span class="row" style="gap:6px;margin:0;width:100%">${guideHTML('家長說已談好，確定要上課請按這裡',`<button class="btn cta" type="button" data-act="maccept"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:4px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>媒合成功</button>`)}<button class="btn ghost sm" type="button" data-act="mreject">不同意媒合</button></span></div>`:''}
       ${(!a.match_state||a.match_state==='rejected')&&a.request_status==='open'&&!a.teacher_closed_at&&a.application_status!=='ended'?'<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>請聯絡家長，並請家長按「已談好，確認上課」</span><button class="btn ghost sm" type="button" data-act="close">沒談好或聯絡不上，取消媒合</button></div>':''}
       <div class="ctwrap">${body}${actOther(a)?`<div class="actcol">${actOther(a)}</div>`:''}</div>
@@ -2713,7 +2713,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 16:45';
+const APP_VERSION='2026-12-26 16:54';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
