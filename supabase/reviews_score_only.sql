@@ -4,7 +4,7 @@ declare d text; n text;
 begin
   d:=pg_get_viewdef('public.teachers_public'::regclass);
   n:=replace(d,'''text'', x.comment','''text'', ''''::text');
-  execute 'create or replace view public.teachers_public as '||n;
+  execute 'create or replace view public.teachers_public with (security_invoker=false) as '||n;
   d:=pg_get_viewdef('public.teacher_reviews_public'::regclass);
   n:=replace(d,'r.comment AS text','''''::text AS text');
   execute 'create or replace view public.teacher_reviews_public as '||n;
