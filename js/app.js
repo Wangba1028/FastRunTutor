@@ -195,6 +195,8 @@ function friendlyWriteError(e){
   if(/ERR_UNLOCKED/.test(m))return '您已經解鎖這筆需求，不能取消接單。';
   if(/ERR_PHONE/.test(m))return '請填寫可以聯絡到您的電話（09 開頭共 10 碼）。';
   if(/ERR_NAME/.test(m))return '請填寫真實姓名或稱呼，例如：王媽媽、陳先生。';
+  if(/ERR_LINE/.test(m))return 'LINE ID 只能包含英文字母、數字、. _ -';
+  if(/ERR_CONTACT_LIMIT/.test(m))return '24 小時內最多修改 10 次，請稍後再試。';
   if(/ERR_EMAIL/.test(m))return '請填寫可以收信的 Email。';
   if(/ERR_CONFIRMED/.test(m))return '您已確認上課，無法重選老師。請重新整理頁面。';
   if(/ERR_ENDED/.test(m))return '這筆需求已經結束（家長選擇了其他方向、沒談好，或您已結束聯絡），不能再接同一筆。';
@@ -461,6 +463,8 @@ const Store={
     const [a,b]=await Promise.all([DB.from('tutoring_requests').select('public_note').eq('id',id).maybeSingle(),DB.from('tutoring_request_private').select('parent_name,phone,email,line_id,note').eq('request_id',id).maybeSingle()]);
     if(a.error)throw a.error;if(b.error)throw b.error;return {pub:a.data||{},pv:b.data||{}};
   },
+  async updateContact(id,d){const {error}=await DB.rpc('parent_update_contact',{p_request_id:Number(id),p_parent_name:d.parent,p_phone:d.phone,p_email:d.email,p_line_id:d.line||null});if(error)throw error;},
+  async adminContactHistory(id){const {data,error}=await DB.rpc('admin_contact_history',{p_request_id:Number(id)});if(error)throw error;return arr(data);},
   async closeRequest(id,f){   // 關閉需求必須附上回饋（原因＋三項評分）
     const {error}=await DB.rpc('parent_close_request',{p_request_id:Number(id),p_reason:f.reason,p_s_find:f.s1,p_s_ease:f.s2,p_s_overall:f.s3,p_comment:f.comment||''});
     if(error)throw error;
@@ -1193,6 +1197,7 @@ async function renderMyApps(t,seq,opt={}){
     const who=u&&u.parent_name?esc(u.parent_name):'家長';
     const body=u?`<div class="contactbox" style="margin-top:6px">
         <div class="boxhd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>付費取得的聯絡資料</span><small>解鎖費用 ${esc(ntd(a.unlock_fee))}</small></div>
+        ${u.contact_updated_at?`<div class="ctupd"><b>家長已更新聯絡資料（${esc(emTime(u.contact_updated_at))}）</b>請用下面新的資料聯絡</div>`:''}
         <div class="ctrow"><span>電話</span><a href="${esc(telUrl(u.phone))}">${esc(u.phone)}</a></div>
         ${u.line_id?`<div class="ctrow"><span>LINE</span><a href="${esc(lineUrl(u.line_id))}" target="_blank" rel="noopener">${esc(u.line_id)}</a></div>`:''}
         <div class="ctrow"><span>Email</span><a href="mailto:${esc(u.email)}">${esc(u.email)}</a></div>
@@ -1201,7 +1206,7 @@ async function renderMyApps(t,seq,opt={}){
     return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><b class="feeinline">${Number(a.budget)} 元／時</b><span class="unlsub">${appTab==='done'?`${!endBadge(a)?`<span class="endtag unl">曾解鎖</span>${esc(unlEndWhy(a))}`:''}${endBadge(a)?`<span class="badge unreach">${endIcon(a)}${esc(endBadge(a))}</span>`:''}${pendMap[a.request_id]&&!endBadge(a)?'｜<span class="badge pending">待評價</span>':''}`
       :a.match_state==='matched'?`${cv?`<span class="badge approved">${IC_CHECK}媒合成功｜已評價 ★${cavg}</span>`:`<span class="badge urgent">${tno(4,'★ 媒合成功，請評價家長')}</span>`}`
       :a.match_state==='parent_confirmed'?`<span class="badge urgent">${tno(3,'★ 家長已確認，請您確認')}</span>`
-      :a.request_status==='open'&&!a.teacher_closed_at?`<span class="badge pending">${tno(2,reinv(a)?'家長再次邀請您':'請聯絡家長')}</span>`:''}${fbNeed(a)?' <span class="badge pending fbtag">還沒有結果</span>':''}${gone?' <span class="badge info">家長已取消選擇或重選</span>':''}<span class="pname">｜<strong>${who}</strong></span></span></summary>
+      :a.request_status==='open'&&!a.teacher_closed_at?`<span class="badge pending">${tno(2,reinv(a)?'家長再次邀請您':'請聯絡家長')}</span>`:''}${fbNeed(a)?' <span class="badge pending fbtag">還沒有結果</span>':''}${u&&u.contact_updated_at&&Date.now()-new Date(u.contact_updated_at)<7*864e5?' <span class="badge urgent">聯絡資料已更新</span>':''}${gone?' <span class="badge info">家長已取消選擇或重選</span>':''}<span class="pname">｜<strong>${who}</strong></span></span></summary>
       <p class="note" style="margin:6px 0 0">解鎖於 ${esc(dateText(a.unlocked_at))}${a.matched_at&&a.match_state==='matched'?'｜媒合於 '+esc(dateText(a.matched_at)):''}</p>
       ${a.match_state==='matched'?(cv?`<div class="selbanner st-done" style="margin-top:6px">已評價這位家長・謝謝您</div><div class="myrev"><span class="muted">您的評價（${esc(dateText(cv.created_at))}）：</span>學習態度 ★${Number(cv.score_attitude)}｜配合程度 ★${Number(cv.score_cooperation)}｜準時程度 ★${Number(cv.score_punctual)}｜溝通情況 ★${Number(cv.score_comm)}${cv.comment?`<br>${esc(cv.comment)}`:''}</div>`:`<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>上課還順利嗎？給家長幾顆星？</span><button class="btn sm okbtn" type="button" data-act="trate">${IC_STAR}給幾顆星</button></div>`):''}
       ${a.match_state==='parent_confirmed'?`<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>家長已確認請您上課</span><span class="row" style="gap:6px;margin:0"><button class="btn sm okbtn" type="button" data-act="maccept"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:4px"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>媒合成功</button><button class="btn ghost sm" type="button" data-act="mreject">不同意媒合</button></span></div>`:''}
@@ -1697,8 +1702,8 @@ async function renderAdminContent(seq,kind){
       const box=$('.admlog',row);
       if(!box.hidden){box.hidden=true;return;}
       box.hidden=false;box.innerHTML='<p class="note">載入中…</p>';
-      try{const log=await Store.adminContentLog(kind,Number(x.id));
-        box.innerHTML=log.length?`<ul class="hist">${log.map(l=>`<li>${esc(timeText(l.created_at))}　${esc(ADM_CACT[l.action]||l.action)}${l.reason?'：'+esc(l.reason):''}</li>`).join('')}</ul>`:'<p class="note">還沒有管理操作紀錄。</p>';}
+      try{const log=await Store.adminContentLog(kind,Number(x.id)),old=isReq?await Store.adminContactHistory(x.id):[];
+        box.innerHTML=(old.length?`<p class="note" style="margin:6px 0 0"><strong>家長改過聯絡資料 ${old.length} 次（下面是修改前的）</strong></p><ul class="hist">${old.map(h=>`<li>${esc(timeText(h.changed_at))}　${[h.parent_name,h.phone,h.email,h.line_id?'LINE '+h.line_id:''].filter(Boolean).map(esc).join('｜')}</li>`).join('')}</ul>`:'')+(log.length?`<ul class="hist">${log.map(l=>`<li>${esc(timeText(l.created_at))}　${esc(ADM_CACT[l.action]||l.action)}${l.reason?'：'+esc(l.reason):''}</li>`).join('')}</ul>`:'<p class="note">還沒有管理操作紀錄。</p>');}
       catch(err){box.innerHTML=`<p class="err">${esc(friendlyError(err))}</p>`;}
       return;
     }
@@ -2612,11 +2617,11 @@ function askCloseFeedback(){
     document.body.appendChild(d);d.showModal();const h=$('h2',d);h.tabIndex=-1;h.focus();
   });
 }
-// 家長「查看我填的內容」：只能看，不能改
-async function showMyRequestDetail(r){
+// 家長「查看我填的內容」：公開的需求只能看；聯絡資料可以改
+async function showMyRequestDetail(r,saved){
   const d=document.createElement('dialog');d.className='cfm prerev mydetail';
   const start=r.start_asap?'盡快':(r.start_date||'');
-  d.innerHTML=`<h2>我填的內容</h2><p class="note" style="margin:0 0 6px">${esc(r.case_no||'')}｜${esc(r.level)}／${esc(subjLabel(r.subject))}｜${esc(r.district)}（發布後無法修改）</p><div class="mdbody">${loadingHTML}</div><div class="cfm-btns"><button type="button" class="btn ghost" data-a="close">關閉</button></div>`;
+  d.innerHTML=`<h2>我填的內容</h2><p class="note" style="margin:0 0 6px">${esc(r.case_no||'')}｜${esc(r.level)}／${esc(subjLabel(r.subject))}｜${esc(r.district)}</p><div class="mdbody">${loadingHTML}</div><div class="cfm-btns"><button type="button" class="btn ghost" data-a="close">關閉</button></div>`;
   const done=()=>{d.close();d.remove();};
   d.addEventListener('cancel',e=>{e.preventDefault();done();});
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-a="close"]'))done();});
@@ -2624,12 +2629,24 @@ async function showMyRequestDetail(r){
   let x;try{x=await Store.myRequestDetail(r.id);}catch(e){$('.mdbody',d).innerHTML=errorHTML(e);return;}
   const v=t=>String(t||'').trim()?esc(t):'<span class="muted">未填寫</span>';
   const kv=rows=>`<div class="mdkv">${rows.map(([k,t])=>`<span>${k}</span><span>${t}</span>`).join('')}</div>`;
-  $('.mdbody',d).innerHTML=`<div class="mdbox pub"><div class="mdhd">${IC_CLIP}公開的需求<small>所有老師都看得到</small></div>
+  $('.mdbody',d).innerHTML=`<div class="mdbox pub"><div class="mdhd">${IC_CLIP}公開的需求<small>所有老師都看得到，發布後無法修改</small></div>
       ${kv([['上課方式',esc(r.mode)],['預算／上課頻率',`${Number(r.budget)} 元／時｜${esc(r.frequency)}`],['期望開始',esc(start)],['最多可聯絡',`${Number(r.max_teachers)||3} 位老師`]])}
       <div class="mdnote"><span class="muted">公開說明：</span>${v(x.pub.public_note)}</div></div>
     <div class="mdbox pv"><div class="mdhd">${IC_LOCK}您的聯絡資料<small>只有您選擇且同意的老師看得到</small></div>
       ${kv([['姓名',v(x.pv.parent_name)],['電話',v(x.pv.phone)],['Email',v(x.pv.email)],['LINE ID',v(x.pv.line_id)]])}
-      <div class="mdnote"><span class="muted">私人說明：</span>${v(x.pv.note)}</div></div>`;
+      <div class="mdnote"><span class="muted">私人說明：</span>${v(x.pv.note)}</div>
+      ${['open','matched'].includes(r.status)?'<button type="button" class="btn cta sm mdedit">修改聯絡資料</button>':''}</div>`;
+  if($('.mdedit',d))$('.mdedit',d).onclick=()=>{   // 只能改聯絡資料四項；已經不談的老師看不到新的（資料庫控制）
+    $('h2',d).textContent='修改聯絡資料';
+    $('.mdbody',d).innerHTML='<form id="mdForm" class="form" novalidate></form>';
+    setupForm($('#mdForm'),reqFields().filter(f=>['parent','phone','email','line'].includes(f.name)),async f=>{
+      await Store.updateContact(r.id,f);
+      return {saved:true,message:'已更新聯絡資料。',after:()=>{done();showMyRequestDetail(r,true);}};
+    },'儲存','',{demo:false,values:{parent:x.pv.parent_name,phone:x.pv.phone,email:x.pv.email,line:x.pv.line_id||''}});
+    $('#mdForm button[type=submit]').insertAdjacentHTML('beforebegin','<p class="note" style="margin:0 0 10px">儲存後，正在談或媒合成功的老師會看到新的資料。</p>');
+    $('[data-a="close"]',d).textContent='取消';d.scrollTop=0;
+  };
+  if(saved)$('.mdbody',d).insertAdjacentHTML('afterbegin','<p class="ok" role="status">已更新聯絡資料。</p>');
 }
 function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
   return new Promise(res=>{
@@ -2642,7 +2659,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 09:47';
+const APP_VERSION='2026-12-26 10:02';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

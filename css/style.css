@@ -942,3 +942,6 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .rsdone{text-align:center}.rsdone .btn{width:100%}.rstick{width:72px;height:72px;border-radius:50%;background:#16a34a;color:#fff;font-size:44px;line-height:72px;margin:0 auto 12px;font-weight:900}
 /* 邀請老師：正在談的需求 */
 .invpick.off{color:#64748b;background:#f1f5f9;border-radius:8px;padding:8px;cursor:not-allowed}.invpick.off b{display:block;color:#b42318;margin-top:2px}
+/* 修改聯絡資料 */
+.mydetail .mdedit{width:100%;margin:10px 0 0}.mydetail .cfm-btns{margin-top:12px}.mydetail #mdForm{padding:0;border:0;box-shadow:none;background:none}.mydetail #mdForm button[type=submit]{width:100%}
+.ctupd{background:#fff7ed;border:2px solid #f97316;border-radius:10px;padding:8px 12px;margin:8px 0;color:#475569}.ctupd b{display:block;color:#c2410c}
