@@ -543,7 +543,7 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .todomore::after{content:'展開 ▾'}details[open]>.todomore::after{content:'收合 ▴'}
 .todorow:has(>details[open]){background:#EEF4FF;border:2px solid var(--blue)}
 /* 已解鎖列：家長姓名放第二行狀態前；媒合日期單獨一行；修正「展開」字樣被舊規則蓋掉 */
-.unlsub .pname{color:var(--ink,#0F172A);font-weight:600}.unlsub .mdate{display:block;margin-top:2px}
+.unlsub .pname{color:var(--ink,#0F172A);font-weight:600;display:inline-block;white-space:nowrap}.unlsub .mdate{display:block;margin-top:2px}
 .todorow details>summary.todomore::after{content:'展開 ▾'}.todorow details[open]>summary.todomore::after{content:'收合 ▴'}
 .lockname{color:#64748B;white-space:nowrap}.lockname svg{vertical-align:-2px;margin-right:3px}
 .contactbox .boxhd,.pubbox .boxhd{color:#475569}.boxhd svg{vertical-align:-2px;margin-right:4px;color:#64748B}
@@ -790,7 +790,7 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .appbar .appbtns .btn.cta{background:#fff;color:var(--blue);border:1px solid var(--blue);box-shadow:none}
 .appbar .appbtns .btn.cta:hover{background:var(--blue-l)}
 .unlrow:not(.admrow):not(.reqrow)[open]{background:#EEF4FF}   /* 老師展開卡片底色統一淡藍 */
-.unlrow .contactbox,.unlrow .pubbox{background:#E3ECFD;border-color:#BFD3FB}   /* 老師卡片內的聯絡資料、公開需求小框改淡藍 */
+.unlrow .contactbox,.unlrow .pubbox{background:transparent;border-color:#BFD3FB}   /* 老師卡片內的聯絡資料、公開需求小框：底色跟外面卡片一樣，只留框線 */
 #myRequests .unlmain,#myRequests .unlmain strong,#tabBody .unlmain,#tabBody .unlmain strong,#boardList .unlmain,#boardList .unlmain strong{color:var(--mute)}   /* 卡片標題（科目｜地區）改灰色 */
 #myRequests .selbanner.bnrow>.btn{align-items:center;gap:4px}#myRequests .selbanner.bnrow>.btn svg{vertical-align:0}
 /* 未回報聯絡結果：電腦一行；手機在地區後換行 */
@@ -957,6 +957,7 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 #main .selbanner.bnrow>.bnbtns .btn,#main .selbanner.bnrow>.bnbtns .btn.cta,#main .selbanner.bnrow>.bnbtns .btn.ghost{flex:none;justify-content:center;padding:7px 14px;font-size:.9rem;line-height:1.4;white-space:nowrap;font-weight:500;background:#fff;color:var(--blue);border:1px solid var(--blue);box-shadow:none}
 #main .selbanner.bnrow>.bnbtns .btn:hover{background:var(--blue-l)}
 #main .appbar .appbtns .btn{font-weight:500}
+@media(min-width:701px){#main .selbanner.actbox:not(:has(.bnsub))>.bnbtns{grid-row:1}}   /* 沒有說明行時，標題和按鈕上下置中 */
 /* 只有一顆短按鈕（老師解鎖）：手機也是字左、按鈕右，不另外換行 */
 @media(max-width:700px){#main .selbanner.actbox.one{padding:12px;column-gap:8px}#main .selbanner.actbox.one .acttx{font-size:.94rem;letter-spacing:-.01em}#main .selbanner.actbox.one .bnsub{font-size:.8rem}#main .selbanner.actbox.one>.bnbtns{grid-column:2;grid-row:1/span 4;margin:0}#main .selbanner.actbox.one>.bnbtns .btn,#main .selbanner.actbox.one>.bnbtns .btn.cta{padding:7px 10px;font-size:.86rem}}
 /* 框裡只有一顆按鈕（取消選擇、撤回確認、給幾顆星）：同樣小顆靠右 */
