@@ -1315,7 +1315,7 @@ async function renderMyApps(t,seq,opt={}){
     const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card);
     if(b.dataset.act==='trate'){   // 媒合成功後：上課後評價家長（四項必填，送出後無法修改）
       const pname=(b.closest('[data-rid]').querySelector('.pname strong')||{}).textContent||'';
-      const rv=await askPreReview(pname,{title:'評價家長',q:`和${pname}家長上課的感受如何？`,bullets:['送出後無法修改'],hd:'請評價這位家長',keys:['學習態度','配合程度','準時程度','溝通情況'],ph:'想補充的話（選填）',ok:'送出評價'});
+      const rv=await askPreReview(pname,{title:'評價家長',q:`和${pname}家長上課的感受如何？`,bullets:['送出後無法修改'],hd:'請評價這位家長',keys:['學習態度','配合程度','準時程度','溝通情況'],ph:'想補充的話（選填，只有平台看得到）',ok:'送出評價'});
       if(!rv)return;
       b.disabled=true;
       try{await Store.teacherReviewClass(id,rv);lastAppMsg={id,html:'<p class="ok">已送出評價，謝謝您！</p>'};renderMyApps(t,navSeq);}
@@ -1325,7 +1325,7 @@ async function renderMyApps(t,seq,opt={}){
     if(b.dataset.act==='maccept'||b.dataset.act==='mreject'){   // 媒合成功／不同意媒合：都要先評價家長
       const yes=b.dataset.act==='maccept';
       const pname=(b.closest('[data-rid]').querySelector('.pname strong')||{}).textContent||'';
-      const rv=await askPreReview(pname,{title:yes?'確認媒合成功':'不同意媒合',q:`和${pname}家長聯絡的感受如何？`,bullets:yes?['確認後這筆需求會自動關閉，移到「媒合成功」']:['結束後會移到「已結束」，家長會被通知重選老師，您之後不能再接這筆'],hd:'請評價這位家長',keys:T2P_KEYS,ph:'想補充的話（選填）',ok:yes?'送出評價並確認':'送出評價並結束'});
+      const rv=await askPreReview(pname,{title:yes?'確認媒合成功':'不同意媒合',q:`和${pname}家長聯絡的感受如何？`,bullets:yes?['確認後這筆需求會自動關閉，移到「媒合成功」']:['結束後會移到「已結束」，家長會被通知重選老師，您之後不能再接這筆'],hd:'請評價這位家長',keys:T2P_KEYS,ph:'想補充的話（選填，只有平台看得到）',ok:yes?'送出評價並確認':'送出評價並結束'});
       if(!rv)return;
       b.disabled=true;
       try{await Store.teacherRespondMatch(id,yes,rv);
@@ -1355,7 +1355,7 @@ async function renderMyApps(t,seq,opt={}){
         v=await askChoice(`${info}\n\n結束後會移到「已結束」，聯絡資料仍可查看；家長會被通知重選老師。\n您的回饋會匿名統計，幫其他老師避開聯絡不上的家長。`,{title:'結束這筆？有聯絡上家長嗎？',choices:[{value:'ok',label:'有聯絡上',icon:IC_PHONE_CHECK,cls:'cta'},{value:'unreachable',label:'聯絡不上',icon:IC_PHONE_OFF}]});
         if(!v)return;
         if(v==='unreachable')break;
-        rv=await askPreReview(pname,{title:'評價這位家長',q:`和${pname}家長聯絡的感受如何？`,bullets:[],hd:'請評價這位家長',keys:T2P_KEYS,ph:'想補充的話（選填）',ok:'送出評價並結束'});
+        rv=await askPreReview(pname,{title:'評價這位家長',q:`和${pname}家長聯絡的感受如何？`,bullets:[],hd:'請評價這位家長',keys:T2P_KEYS,ph:'想補充的話（選填，只有平台看得到）',ok:'送出評價並結束'});
         if(!rv)return;break;   // 按「取消」就不結束
       }
       b.disabled=true;
@@ -2290,7 +2290,7 @@ async function loadMyRequests(seq){
     }
     if(b.dataset.act==='prate'){   // 媒合成功後：上課後評價老師（四項必填，送出後無法修改）
       const tn=b.dataset.tname||'這位老師';
-      const rv=await askPreReview(tn,{title:'評價老師',ok:'送出評價',q:`${tn}老師上課的感受如何？`,bullets:['評價會公開在老師介紹頁，送出後無法修改'],hd:'請評價這位老師',keys:['教學態度','教學能力','準時程度','溝通能力']});if(!rv)return;
+      const rv=await askPreReview(tn,{title:'評價老師',ok:'送出評價',q:`${tn}老師上課的感受如何？`,bullets:['評價會公開在老師介紹頁，送出後無法修改'],hd:'請評價這位老師',keys:['教學態度','教學能力','準時程度','溝通能力'],ph:'想補充的話（選填，會公開）'});if(!rv)return;
       b.disabled=true;
       try{await Store.parentReviewMatch(id,rv);lastReqMsg={id,html:'<p class="ok">已送出評價，謝謝您！</p>'};}
       catch(e){lastReqMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
@@ -2556,7 +2556,7 @@ function askPreReview(tname,opt={}){
     d.innerHTML=`<h2>${esc(opt.title||'已談好，確認上課')}</h2>${dlgHead(opt.q||`已和「${tname}」談好，確認要上課嗎？`,opt.bullets||['老師按「媒合成功」後，這筆需求會自動關閉'])}
       <p class="prerev-hd">${esc(opt.hd||'請評價這次聯絡的感受')} <span class="req">*每項必填</span></p>
       ${KEYS.map((k,i)=>`<div class="prerev-row" data-i="${i}"><span>${k}</span><span class="stars" role="radiogroup" aria-label="${k}">${[1,2,3,4,5].map(n=>`<button type="button" class="star" data-n="${n}" role="radio" aria-checked="false" aria-label="${n} 星">★</button>`).join('')}</span></div><p class="prerev-err" hidden>請點選${k}的星等</p>`).join('')}
-      <textarea class="prerev-note" maxlength="500" rows="2" placeholder="${esc(opt.ph||'想對老師說的話（選填）')}"></textarea>
+      <textarea class="prerev-note" maxlength="500" rows="2" placeholder="${esc(opt.ph||'想補充的話（選填，只有平台看得到）')}"></textarea>
       
       <div class="cfm-btns"><button type="button" class="btn ghost" data-a="cancel">${esc(opt.cancel||'取消')}</button><button type="button" class="btn cta" data-a="ok">${esc(opt.ok||'送出評價並確認')}</button></div>`;
     const sc=KEYS.map(()=>0);
@@ -2680,7 +2680,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 11:07';
+const APP_VERSION='2026-12-26 11:22';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
