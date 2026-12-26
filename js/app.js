@@ -728,6 +728,7 @@ const TCONSENT=[
  ['role','平台角色','平台只提供媒合，不是我的雇主，也不保證接到學生。上課時間、地點、學費和付款，由我和家長自行約定。'],
  ['privacy','家長個資','取得的家長聯絡資料，只用在該筆需求，不會轉傳、公開或做其他用途。'],
  ['conduct','行為規範','我會遵守法律，尊重學生和家長，不騷擾、不做不當接觸；取得聯絡資料之前，不會私下留聯絡資料。']];
+const SHOW_SOCIAL=false;   // 社群宣傳：2026-12-26 決定先拔掉（不會把老師的資料貼出去）；要恢復改成 true，並補回隱私權政策的說明
 const SOCIAL_TEXT='願意讓平台把我的姓名、學校、介紹和照片放到社群宣傳，之後可以隨時取消。';
 const tconsentHTML=no=>`<div class="tcw" data-tcw><h3>${no?`<span class="fsecno">${no}</span>送出前請確認`:'請確認'}</h3>
   <div class="tcscroll" tabindex="0" role="region" aria-label="老師確認事項">${TCONSENT.filter(x=>x[0]!=='terms').map(([,t,h])=>`<p><b>${t}：</b>${h}</p>`).join('')}</div>
@@ -1551,7 +1552,7 @@ function admTeacherRow(t){
       ${t.line?`<div class="ctrow"><span>LINE</span><span>${esc(t.line)}</span></div>`:''}
       ${t.email?`<div class="ctrow"><span>Email</span><a href="mailto:${esc(t.email)}">${esc(t.email)}</a></div>`:''}
       ${!t.phone&&!t.email?'<p class="note" style="margin:0">沒有私人聯絡資料。</p>':''}</div>
-    ${t.consent?`<p class="note" style="margin:8px 0 0"><strong>同意紀錄：</strong>${t.consent.agreed_at?`${esc(timeText(t.consent.agreed_at))}（版本 ${esc(t.consent.version)}${t.consent.current?'':'，舊版'}）`:'還沒有，下次進入老師管理頁時要補勾'}｜<strong>社群宣傳：</strong>${t.consent.social?'同意':'未同意'}</p>`:''}
+    ${t.consent?`<p class="note" style="margin:8px 0 0"><strong>同意紀錄：</strong>${t.consent.agreed_at?`${esc(timeText(t.consent.agreed_at))}（版本 ${esc(t.consent.version)}${t.consent.current?'':'，舊版'}）`:'還沒有，下次進入老師管理頁時要補勾'}${SHOW_SOCIAL?`｜<strong>社群宣傳：</strong>${t.consent.social?'同意':'未同意'}`:''}</p>`:''}
     <p class="note" style="margin:8px 0 0"><strong>科目：</strong>${esc(subj)}</p>
     <p class="note" style="margin:2px 0 0"><strong>地區：</strong>${esc(dist)}</p>
     ${t.exp?`<p class="note admtext"><strong>教學經驗：</strong>${esc(t.exp)}</p>`:''}
@@ -1988,8 +1989,7 @@ async function renderDashboard(seq){
     ${t.status==='suspended'?'':`<div class="card fulltip"><b>${isFull(t)?'完整介紹':'目前是快速介紹'}</b>${isFull(t)?'家長會看到「完整介紹」標章。':'在第 2 區「基本資料」填上高中母校、會考成績、學測成績其中兩項（約 1 分鐘），會顯示「完整介紹」標章，在找老師裡排得更前面。'}
       <div class="fbar"><i style="width:${fullPct(t)}%"></i></div><small>介紹完整度 ${fullPct(t)}%</small></div>`}
     ${t.status==='suspended'?'':`<div class="card" id="searchCard"><h2>搜尋設定</h2><label class="agree"><input type="checkbox" id="searchToggle"${t.searchable?' checked':''}> <span>在「找老師」公開我的介紹，讓家長可以搜尋並邀請我</span></label>
-      <p class="note" style="margin:6px 0 0">關閉後：家長搜尋不到您，也無法主動邀請您；您仍然可以在「找學生」接單，被您接單的家長看得到您的介紹。切換不需要重新審核，立即生效。</p><div id="searchMsg" role="status"></div></div>
-    <div class="card"><h2>社群宣傳</h2><label class="agree"><input type="checkbox" id="socialToggle"${tcon.social?' checked':''}> <span>${SOCIAL_TEXT}</span></label><div id="socialMsg" role="status"></div></div>`}
+      <p class="note" style="margin:6px 0 0">關閉後：家長搜尋不到您，也無法主動邀請您；您仍然可以在「找學生」接單，被您接單的家長看得到您的介紹。切換不需要重新審核，立即生效。</p><div id="searchMsg" role="status"></div></div>${SHOW_SOCIAL?`<div class="card"><h2>社群宣傳</h2><label class="agree"><input type="checkbox" id="socialToggle"${tcon.social?' checked':''}> <span>${SOCIAL_TEXT}</span></label><div id="socialMsg" role="status"></div></div>`:''}`}
     <p class="note">${rej?'電話、Email 與 LINE 不會公開。</p>':`修改姓名、學校、科系、身分、教學經驗、自我介紹、教學理念，以及高中母校、會考與學測成績、其他成績與檢定、獎項、教學特色後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、學生階段、科目、上課地區、上課時段與試教會立即生效。電話、Email 與 LINE 不會公開。</p>`}
     <div class="card avcard" id="avatarCard"><h2>大頭照</h2>
       <div class="avrow"><div id="avPreview">${avatarTag(t,'av lg')}</div>
@@ -2714,7 +2714,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 22:31';
+const APP_VERSION='2026-12-26 22:36';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
