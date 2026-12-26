@@ -957,6 +957,8 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 #main .selbanner.bnrow>.bnbtns .btn,#main .selbanner.bnrow>.bnbtns .btn.cta,#main .selbanner.bnrow>.bnbtns .btn.ghost{flex:none;justify-content:center;padding:7px 14px;font-size:.9rem;line-height:1.4;white-space:nowrap;font-weight:500;background:#fff;color:var(--blue);border:1px solid var(--blue);box-shadow:none}
 #main .selbanner.bnrow>.bnbtns .btn:hover{background:var(--blue-l)}
 #main .appbar .appbtns .btn{font-weight:500}
+/* 只有一顆短按鈕（老師解鎖）：手機也是字左、按鈕右，不另外換行 */
+@media(max-width:700px){#main .selbanner.actbox.one{padding:12px;column-gap:8px}#main .selbanner.actbox.one .acttx{font-size:.94rem;letter-spacing:-.01em}#main .selbanner.actbox.one .bnsub{font-size:.8rem}#main .selbanner.actbox.one>.bnbtns{grid-column:2;grid-row:1/span 4;margin:0}#main .selbanner.actbox.one>.bnbtns .btn,#main .selbanner.actbox.one>.bnbtns .btn.cta{padding:7px 10px;font-size:.86rem}}
 /* 框裡只有一顆按鈕（取消選擇、撤回確認、給幾顆星）：同樣小顆靠右 */
 #main #myRequests .selbanner.bnrow>.btn{grid-column:2;grid-row:1/span 4;display:inline-flex;width:auto;margin:0;justify-self:end;padding:7px 14px;font-size:.9rem;line-height:1.4;white-space:nowrap;font-weight:500}
 @media(max-width:700px){#main #myRequests .selbanner.bnrow>.btn{grid-column:1/-1;grid-row:auto;margin-top:10px}}

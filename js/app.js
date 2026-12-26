@@ -1011,7 +1011,7 @@ const startText=r=>r.start_asap?'盡快':(r.start_date||'');
 const dateText=v=>String(v||'').slice(0,10);
 // 指引框：藍框一句話＋箭頭，下面是橘色大按鈕（只放現在該按的那一顆）
 // 要按的地方：框裡一個標題＋灰色說明，按鈕白底藍框（家長、老師同一種樣式）
-const actBox=(title,note,btns)=>`<div class="selbanner st-todo bnrow actbox"><span class="acttx">${esc(title)}<small class="bnsub">${esc(note)}</small></span><span class="bnbtns">${btns}</span></div>`;
+const actBox=(title,note,btns,one)=>`<div class="selbanner st-todo bnrow actbox${one?' one':''}"><span class="acttx">${esc(title)}<small class="bnsub">${esc(note)}</small></span><span class="bnbtns">${btns}</span></div>`;
 let focusTodo=null;   // 從最上面的提醒橫條點進來時，要打開並捲到的需求編號
 function focusCard(root){
   if(!focusTodo)return;
@@ -1215,7 +1215,7 @@ async function renderMyApps(t,seq,opt={}){
   const todoCard=a=>{
     const btn=fee?`<button class="btn cta" type="button" data-act="unlock" data-fee="${Number(fee.fee)}" data-budget="${Number(a.budget)}">解鎖 ${esc(ntd(fee.fee))}</button>`:'<span class="note">費用載入失敗</span>';
     return `<div class="unlrow todorow" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><span class="unlsub">${a.source==='parent_invite'?`<span class="badge pending">${tno(1,'家長邀請您，請解鎖')}</span>`:`<span class="badge pending">${tno(1,'家長已選擇您，請解鎖')}</span>`}</span>${credHTML(a)}</div><div class="todoright"><b class="feeinline">${Number(a.budget)} 元／時</b></div></div>
-      ${fee?actBox('想接這位學生，請先解鎖','付費解鎖後，就能看到家長的電話和 LINE。',btn):btn}
+      ${fee?actBox('想接這位學生，請先解鎖','付費解鎖後，就能看到家長的電話和 LINE。',btn,true):btn}
       <details><summary class="todomore" aria-label="展開或收合詳細內容"></summary>
       <p class="note" style="margin:4px 0 0">${a.source==='parent_invite'?'家長主動邀請':'您接單的需求'}${a.selected_at?'｜'+(a.source==='parent_invite'?'家長邀請於 ':'家長選擇於 ')+esc(dateText(a.selected_at)):''}</p>
       <p class="note" style="margin:2px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜期望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
@@ -2712,7 +2712,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 18:11';
+const APP_VERSION='2026-12-26 19:35';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
