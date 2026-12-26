@@ -752,7 +752,7 @@ const reqFields=()=>{
  {name:'freq',label:'上課頻率',type:'select',options:FREQ,required:true,half:true},
  {name:'startMode',label:'期望開始',type:'select',options:['盡快','指定時間'],required:true,half:true},
  {name:'start_date',label:'期望開始日期',type:'date',half:true,attrs:`min="${ymd(t0)}" max="${ymd(t1)}"`,requiredIf:{name:'startMode',value:'指定時間'}},
- {name:'maxT',label:'最多幾位老師可聯絡',type:'select',options:['1','2','3'],required:true,hint:'額滿後，這筆需求就不會再顯示給其他老師。您選擇其中 1 位、而且老師同意後，他才能取得您的聯絡資料。'},
+ {name:'maxT',label:'最多收到幾位老師的意願',type:'select',options:['1','2','3'],required:true,hint:'例如選 3：最多 3 位老師表達意願，您再從中選 1 位。只有您選的那位同意後，才會看到您的電話。覺得老師不適合，可以移除，空出名額給其他老師。'},
  {name:'public_note',label:'公開說明',type:'textarea',max:200,forbid:'(@|line|賴|\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d[ -]?\\d)',forbidMsg:'公開說明不能包含電話、Email、LINE 等聯絡資料',
    tips:['⚠ 不要寫電話、Email、LINE 或孩子全名（會被擋下）'],
    placeholder:'・孩子目前的程度或成績，想加強哪個部分\n・希望的上課時段，例如平日晚上 7 點後、週六上午\n・對老師的期待，例如有耐心、有會考經驗、擅長引導\n・孩子的個性，例如比較害羞、需要多鼓勵'},
@@ -2644,7 +2644,7 @@ async function showMyRequestDetail(r,saved){
   const v=t=>String(t||'').trim()?esc(t):'<span class="muted">未填寫</span>';
   const kv=rows=>`<div class="mdkv">${rows.map(([k,t])=>`<span>${k}</span><span>${t}</span>`).join('')}</div>`;
   $('.mdbody',d).innerHTML=`<div class="mdbox pub"><div class="mdhd">${IC_CLIP}公開的需求<small>所有老師都看得到，發布後無法修改</small></div>
-      ${kv([['上課方式',esc(r.mode)],['預算／上課頻率',`${Number(r.budget)} 元／時｜${esc(r.frequency)}`],['期望開始',esc(start)],['最多可聯絡',`${Number(r.max_teachers)||3} 位老師`]])}
+      ${kv([['上課方式',esc(r.mode)],['預算／上課頻率',`${Number(r.budget)} 元／時｜${esc(r.frequency)}`],['期望開始',esc(start)],['最多收到',`${Number(r.max_teachers)||3} 位老師的意願`]])}
       <div class="mdnote"><span class="muted">公開說明：</span>${v(x.pub.public_note)}</div></div>
     <div class="mdbox pv"><div class="mdhd">${IC_LOCK}您的聯絡資料<small>只有您選擇且同意的老師看得到</small></div>
       ${kv([['姓名',v(x.pv.parent_name)],['電話',v(x.pv.phone)],['Email',v(x.pv.email)],['LINE ID',v(x.pv.line_id)]])}
@@ -2673,7 +2673,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 10:18';
+const APP_VERSION='2026-12-26 10:23';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
