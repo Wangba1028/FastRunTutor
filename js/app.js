@@ -1211,6 +1211,9 @@ async function renderMyApps(t,seq,opt={}){
   if(!appTab||!by[appTab])appTab=(G.find(([k])=>by[k].length)||G[0])[0];
   const lineUrl=id=>'https://line.me/ti/p/~'+encodeURIComponent(String(id).trim());
   const telUrl=p=>'tel:'+String(p).replace(/[^\d+]/g,'');
+  // 「公開的需求」框：待解鎖、已解鎖的卡片共用（待解鎖多一行期望開始）
+  const pubBox=(a,start)=>`<div class="pubbox"><div class="boxhd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg>公開的需求</span><small>所有老師都看得到</small></div>
+        <div class="kvtbl"><span>上課方式</span><b>${esc(a.mode)}</b><span>預算／上課頻率</span><b>${Number(a.budget)} 元／時｜${esc(a.frequency)}</b>${start?`<span>期望開始</span><b>${esc(startText(a))}</b>`:''}${a.public_note?`<span>公開說明</span><b class="pubtxt">${esc(a.public_note)}</b>`:''}</div></div>`;
   // 待解鎖：科目地區 → 來源 → 解鎖 → 需求細節
   // 家長信用（聯絡不上、評分…）收在展開裡，卡片才不會太大；開始收費時，要考慮放進「解鎖」確認視窗，讓老師付費前看得到
   const todoCard=a=>{
@@ -1218,10 +1221,9 @@ async function renderMyApps(t,seq,opt={}){
     return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><b class="feeinline">${Number(a.budget)} 元／時</b><span class="unlsub"><span class="badge pending lblong">${tno(1,a.source==='parent_invite'?'家長邀請您，請解鎖取得聯絡資料':'家長已選擇您，請解鎖取得聯絡資料')}</span></span></summary>
       ${fee?actBox('','付費解鎖後，就能看到家長的聯絡資料。',btn,true):btn}
       ${credHTML(a)}
-      <p class="note" style="margin:4px 0 0">${a.source==='parent_invite'?'家長主動邀請':'您接單的需求'}${a.selected_at?'｜'+(a.source==='parent_invite'?'家長邀請於 ':'家長選擇於 ')+esc(dateText(a.selected_at)):''}</p>
-      <p class="note" style="margin:2px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜期望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
-      ${a.public_note?`<p class="note" style="margin:2px 0 0">公開說明：${esc(a.public_note)}</p>`:''}
-      <p class="note" style="margin:2px 0 0">尚未正式成立家教合作，解鎖後才能取得家長的聯絡資料。</p>
+      <p class="note" style="margin:4px 0 0">${a.source==='parent_invite'?'家長主動邀請':'接單於 '+esc(dateText(a.applied_at))}${a.selected_at?'｜'+(a.source==='parent_invite'?'家長邀請於 ':'家長選擇於 ')+esc(dateText(a.selected_at)):''}</p>
+      ${pubBox(a,true)}
+      <p class="note" style="margin:8px 0 0">尚未正式成立家教合作，解鎖後才能取得家長的聯絡資料。</p>
       ${a.application_status==='active'?`<div class="row" style="margin-top:6px"><button class="btn ghost sm" type="button" data-act="withdraw">${a.source==='parent_invite'?'婉拒邀請':'取消接單'}</button></div>`:''}
       <div class="rmsg" role="status"></div></details>`;};
   // 已解鎖：精簡一列，點開才看到聯絡資料
@@ -1262,8 +1264,7 @@ async function renderMyApps(t,seq,opt={}){
       ${a.match_state==='parent_confirmed'?actBox('準備開課囉！請完成最後確認！','家長已同意上課，請按下「媒合成功」，完成本次媒合！',`<button class="btn cta" type="button" data-act="maccept">媒合成功</button><button class="btn ghost sm" type="button" data-act="mreject">不同意媒合</button>`):''}
       ${(!a.match_state||a.match_state==='rejected')&&a.request_status==='open'&&!a.teacher_closed_at&&a.application_status!=='ended'?'<div class="selbanner st-todo bnrow actbox"><span class="acttx">請聯絡家長，並請家長按「已談好，確認上課」<small class="bnsub">家長按下後，換您按「媒合成功」，就完成媒合。成功媒合的次數會顯示在您的介紹，給其他家長參考。</small></span><span class="bnbtns"><button class="btn ghost sm" type="button" data-act="close">沒談好或聯絡不上，取消媒合</button></span></div>':''}
       <div class="ctwrap">${body}${actOther(a)?`<div class="actcol">${actOther(a)}</div>`:''}</div>
-      <div class="pubbox"><div class="boxhd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg>公開的需求</span><small>所有老師都看得到</small></div>
-        <div class="kvtbl"><span>上課方式</span><b>${esc(a.mode)}</b><span>預算／上課頻率</span><b>${Number(a.budget)} 元／時｜${esc(a.frequency)}</b>${a.public_note?`<span>公開說明</span><b class="pubtxt">${esc(a.public_note)}</b>`:''}</div></div>
+      ${pubBox(a)}
       ${gone?'<p class="note" style="margin:6px 0 0">您解鎖時取得的聯絡資料授權仍保留，但請先確認家長仍有意願再聯絡。</p>':''}
       <p class="note" style="margin:8px 0 0">聯絡資料僅限這筆需求使用，禁止轉傳、公開或用於其他用途。您的評價會匿名統計給其他老師參考。</p>
       <p class="rplink"><button type="button" data-report="t2p" data-id="${Number(a.request_id)}" data-who="${esc(`需求：${a.case_no||''} ${a.level}／${subjLabel(a.subject)}｜${a.district}`)}">檢舉這位家長</button></p>
@@ -1375,7 +1376,7 @@ async function renderMyApps(t,seq,opt={}){
     if(b.dataset.act==='unlock'){
       const shown=Number(b.dataset.fee);
       const bud=Number(b.dataset.budget);
-      const text=`確定要解鎖這位家長的聯絡資料嗎？\n\n${bud?`• 家長的預算：${bud} 元／時，解鎖即表示您接受這個價格。\n`:''}• 本次解鎖費用：${ntd(shown)}\n• 解鎖後可取得家長提供的姓名、電話和 Email（家長有填才會有 LINE）。\n• 聯絡資料僅限這筆需求使用，禁止轉傳、公開或用於其他用途。\n• 解鎖後會留下解鎖紀錄與當時的費用。\n\n按「確定」＝確認解鎖；按「取消」＝不解鎖。`;
+      const text=`確定要解鎖這位家長的聯絡資料嗎？\n\n${bud?`• 家長的預算：${bud} 元／時，解鎖即表示您接受這個價格。\n`:''}• 本次解鎖費用：${ntd(shown)}\n• 解鎖後可取得家長提供的姓名、電話和 Email（家長有填才會有 LINE）。\n• 解鎖後不保證媒合成功，能不能談成由您和家長決定。\n• 聯絡資料僅限這筆需求使用，禁止轉傳、公開或用於其他用途。\n• 解鎖後會留下解鎖紀錄與當時的費用。\n\n按「確定」＝確認解鎖；按「取消」＝不解鎖。`;
       if(!await askConfirm(text))return;
       b.disabled=true;
       try{
@@ -2713,7 +2714,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 22:04';
+const APP_VERSION='2026-12-26 22:14';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
