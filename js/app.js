@@ -1011,7 +1011,7 @@ function credHTML(r){
   if(rn)tags.push(`<span class="cred star">聯絡評分 ${Number(r.parent_rev_avg).toFixed(1)}（${rn} 位）</span>`);
   const cn=Number(r.parent_class_n)||0;   // 老師上課後給這位家長的評分（四項平均，匿名）
   if(cn)tags.push(`<span class="cred star">上課評分 ${Number(r.parent_class_avg).toFixed(1)}（${cn} 位）</span>`);
-  if(!mn&&!ok&&!bad&&!rn&&!cn)tags.push('<span class="cred">尚無老師回饋</span>');
+  if(!mn&&!ok&&!bad&&!rn&&!cn)tags.push('<span class="cred">尚無老師評價</span>');
   return `<span class="credtags" aria-label="家長信用">${tags.join('')}</span>`;
 }
 let boardCache=null;   // 「找學生」清單快取：流程按鈕切換時不用重新讀取
@@ -1237,7 +1237,7 @@ async function renderMyApps(t,seq,opt={}){
       <div class="pubbox"><div class="boxhd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg>公開的需求</span><small>所有老師都看得到</small></div>
         <div class="kvtbl"><span>上課方式</span><b>${esc(a.mode)}</b><span>預算／上課頻率</span><b>${Number(a.budget)} 元／時｜${esc(a.frequency)}</b>${a.public_note?`<span>公開說明</span><b class="pubtxt">${esc(a.public_note)}</b>`:''}</div></div>
       ${gone?'<p class="note" style="margin:6px 0 0">您解鎖時取得的聯絡資料授權仍保留，但請先確認家長仍有意願再聯絡。</p>':''}
-      <p class="note" style="margin:8px 0 0">聯絡資料僅限這筆需求使用，禁止轉傳、公開或用於其他用途。聯絡結果會匿名統計給其他老師參考。</p>
+      <p class="note" style="margin:8px 0 0">聯絡資料僅限這筆需求使用，禁止轉傳、公開或用於其他用途。您的評價會匿名統計給其他老師參考。</p>
       <p class="rplink"><button type="button" data-report="t2p" data-id="${Number(a.request_id)}" data-who="${esc(`需求：${a.case_no||''} ${a.level}／${subjLabel(a.subject)}｜${a.district}`)}">檢舉這位家長</button></p>
       ${pendMap[a.request_id]?'<div class="tsrform"></div>':''}
       <div class="rmsg" role="status"></div></details>`;};
@@ -1362,7 +1362,7 @@ async function renderMyApps(t,seq,opt={}){
       const pname=(b.closest('[data-rid]').querySelector('.pname strong')||{}).textContent||'';
       let v,rv=null;
       for(;;){
-        v=await askChoice(`${info}\n\n取消後會移到「已結束」，聯絡資料仍可查看；家長會被通知重選老師。\n您的回饋會匿名統計，幫其他老師避開聯絡不上的家長。`,{title:'取消媒合？有聯絡上家長嗎？',cancel:'返回',choices:[{value:'ok',label:'有聯絡上',icon:IC_PHONE_CHECK,cls:'cta'},{value:'unreachable',label:'聯絡不上',icon:IC_PHONE_OFF}]});
+        v=await askChoice(`${info}\n\n取消後會移到「已結束」，聯絡資料仍可查看；家長會被通知重選老師。\n您的評價會匿名統計，幫其他老師避開聯絡不上的家長。`,{title:'取消媒合？有聯絡上家長嗎？',cancel:'返回',choices:[{value:'ok',label:'有聯絡上',icon:IC_PHONE_CHECK,cls:'cta'},{value:'unreachable',label:'聯絡不上',icon:IC_PHONE_OFF}]});
         if(!v)return;
         if(v==='unreachable')break;
         rv=await askPreReview(pname,{title:'評價這位家長',q:`和${pname}家長聯絡的感受如何？`,bullets:[],hd:'請評價這位家長',keys:T2P_KEYS,ph:'想補充的話（選填，只有平台看得到）',ok:'送出評價並結束'});
@@ -2686,7 +2686,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 16:16';
+const APP_VERSION='2026-12-26 16:23';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
