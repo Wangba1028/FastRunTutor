@@ -179,7 +179,7 @@ function friendlyWriteError(e){
   if(/ERR_ALREADY_SELECTED/.test(m))return '這筆需求已經選擇了一位老師，請先取消選擇或重選。';
   if(/ERR_NO_SELECTION/.test(m))return '目前沒有選擇中的老師，請重新整理頁面。';
   if(/ERR_SAME_TEACHER/.test(m))return '您已經選擇這位老師了。';
-  if(/ERR_NOT_APPLIED/.test(m))return '這位老師已撤回意願，清單已更新。';
+  if(/ERR_NOT_APPLIED/.test(m))return '這位老師這次無法接您的家教，清單已更新。';
   if(/ERR_TEACHER_UNAVAILABLE/.test(m))return '這位老師目前無法被選擇。';
   if(/ERR_ALREADY_UNLOCKED/.test(m))return '您已經解鎖過這筆需求了，沒有重複扣款或重複建立紀錄。';
   if(/ERR_NOT_SELECTED/.test(m))return '家長目前沒有選擇您（可能已取消或重選其他老師），無法解鎖聯絡資料。';
@@ -2173,7 +2173,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
   else if(sels[0]&&['teacher_unreachable','teacher_ended','teacher_rejected'].includes(sels[0].cancel_reason)&&r.status==='open')   // 老師結束聯絡：跟「請選擇老師」同版型，多一行黃色提醒
     head=`<div class="selbanner st-todo" role="status">請重選老師<span class="reqwarn">${IC_ALERT}${esc(sels[0].teacher_name)}${{teacher_unreachable:'聯絡不上您',teacher_ended:'已取消媒合',teacher_rejected:'不同意媒合'}[sels[0].cancel_reason]}</span></div>${sels[0].cancel_reason==='teacher_unreachable'?'<p class="note selnote" style="margin:4px 0 0">請確認您留的電話、LINE 是否正確，以免下一位老師也聯絡不上。</p>':''}${list.length?'':'<p class="note selnote" style="margin:4px 0 0">目前還沒有老師表達意願；老師表達意願後會顯示在下方，您可以查看介紹再選擇。</p>'}`;
   else if(sels[0]&&['teacher_withdrew','teacher_unavailable'].includes(sels[0].cancel_reason))
-    head=`<div class="selbanner st-warn" role="status">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'已撤回意願或婉拒邀請':'目前無法被選擇'}</div><p class="note selnote" style="margin:4px 0 0">${list.length?'請從下方老師中重選一位。':'目前還沒有老師表達意願；老師表達意願後會顯示在下方，您可以查看介紹再選擇。'}</p>`;
+    head=`<div class="selbanner st-warn" role="status">原本選擇的老師（${esc(sels[0].teacher_name)}）${sels[0].cancel_reason==='teacher_withdrew'?'這次無法接您的家教':'目前無法被選擇'}</div><p class="note selnote" style="margin:4px 0 0">${list.length?'請從下方老師中重選一位。':'目前還沒有老師表達意願；老師表達意願後會顯示在下方，您可以查看介紹再選擇。'}</p>`;
   else if(r.status==='open'&&list.length)
     head=`<div class="selbanner st-todo" role="status">請選擇老師</div><p class="note selnote" style="margin:4px 0 0">請從下方表達意願的老師中，選一位洽談。</p>`;
   else if(r.status==='open')
@@ -2686,7 +2686,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 16:23';
+const APP_VERSION='2026-12-26 16:27';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
