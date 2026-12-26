@@ -2721,7 +2721,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 22:46';
+const APP_VERSION='2026-12-26 23:58';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
@@ -2783,7 +2783,19 @@ async function updateReviewBar(){
   bar.href=TODO_KIND[f.kind][1];
   bar.innerHTML=`<span class="wrap"><span class="tbn" aria-hidden="true">${l.length}</span><span class="tbt">${many?`您有 ${l.length} 件事要處理`:todoLine(f)}</span><span class="tbg">去處理 ›</span></span>${many?`<span class="wrap tdl">${l.slice(0,TODO_MAX).map(x=>`<span class="tdi">${todoLine(x)}</span>`).join('')}${l.length>TODO_MAX?`<span class="tdi">還有 ${l.length-TODO_MAX} 件</span>`:''}</span>`:''}`;
   bar.onclick=()=>{focusTodo=f.request_id?Number(f.request_id):null;};
+  fitTodo();
 }
+// 一件事一排：放不下時整份清單的字一起縮小（最小 12px），還是放不下才換行
+function fitTodo(){
+  const d=$('#todoBar .tdl');if(!d)return;
+  d.style.fontSize='';d.classList.add('fit');
+  const it=$$('.tdi',d),over=()=>it.some(e=>e.scrollWidth>e.clientWidth);
+  let n=parseFloat(getComputedStyle(d).fontSize);
+  while(over()&&n>12){n=Math.max(12,n-.25);d.style.fontSize=n+'px';}
+  d.classList.remove('fit');
+}
+window.addEventListener('resize',fitTodo);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTodo);
 /* ---------- 網站版本：頁尾顯示目前版本；有新版時提示重新整理 ---------- */
 function setupVersion(){
   const el=$('#siteVer');if(el)el.textContent=`網站版本：${APP_VERSION}`;
