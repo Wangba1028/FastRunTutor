@@ -2192,7 +2192,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
       :`<div class="selbanner st-todo bnrow" role="status"><span>恭喜找到老師了！上課感覺如何？</span>${m?`<button class="btn sm okbtn" type="button" data-act="prate" data-tname="${esc(tn)}">${IC_STAR}給幾顆星</button>`:''}</div><p class="note selnote" style="margin:4px 0 0">花 30 秒評價，幫下一位家長找到好老師。</p>`;
   }
   else if(active&&activeUnl&&m&&m.parent_confirmed_at&&!m.matched_at)
-    head=`<div class="selbanner st-info bnrow" role="status"><span>等待老師確認：${esc(active.teacher_name)}</span>${r.status==='open'?'<button class="btn ghost sm" type="button" data-act="pwithdraw">撤回確認</button>':''}</div><p class="note selnote" style="margin:4px 0 0">老師確認後就媒合成功，這筆需求會移到上方「媒合成功」頁籤。老師一直沒有回覆時，可以撤回確認，再重選老師。</p>`;
+    head=`<div class="selbanner st-info bnrow" role="status"><span>您已確認上課，等待老師確認：<bdi class="nowrap">${esc(active.teacher_name)}</bdi></span>${r.status==='open'?'<button class="btn ghost sm" type="button" data-act="pwithdraw">撤回確認</button>':''}</div><p class="note selnote" style="margin:4px 0 0">老師確認後就媒合成功，這筆需求會移到上方「媒合成功」頁籤。老師一直沒有回覆時，可以撤回確認，再重選老師。</p>`;
   else if(active)head=activeUnl
     ?`<div class="selbanner st-todo bnrow" role="status"><span>${m&&m.teacher_rejected_at?`老師已同意：${esc(active.teacher_name)}`:`${esc(active.teacher_name)}老師應該已經聯絡您`}</span>${r.status==='open'?`<span class="bnbtns"><button class="btn cta" type="button" data-act="pconfirm" data-tname="${esc(active.teacher_name)}">已談好，確認上課</button><button class="btn ghost sm" type="button" data-act="restart" data-tname="${esc(active.teacher_name)}">沒談好，重選老師</button></span>`:''}</div><p class="note selnote" style="margin:4px 0 0">${m&&m.teacher_rejected_at?'老師表示尚未媒合，如有疑問請直接聯絡老師。':'<b class="bncall">請和老師談好上課時間、地點與學費。</b>談好了，請按「已談好，確認上課」；沒談好，請按「沒談好，重選老師」。<br>還沒接到聯絡的話，請留意電話和 LINE。'}</p>`
     :`<div class="selbanner st-info bnrow" role="status"><span>等待老師聯絡：${esc(active.teacher_name)}</span>${r.status==='open'?'<button class="btn ghost sm" type="button" data-act="cancelsel" data-unl="0"'+(activeApp&&activeApp.source==='parent_invite'?' data-inv="1"':'')+'>取消選擇，重選老師</button>':''}</div><p class="note selnote" style="margin:4px 0 0">老師同意後，才會取得您的聯絡資料並主動聯絡您。</p>`;
@@ -2271,7 +2271,7 @@ async function loadMyRequests(seq){
       return ['or','上課滿意嗎？給老師幾顆星？',tn,5];}
     if(r.status==='hidden')return ['gy','已下架','',9];
     if(r.status==='closed')return ['gy',r.auto_closed_at?'已自動關閉':'已關閉','',9];   // 已結束的需求不顯示老師人數
-    if(sel&&unl&&m&&m.parent_confirmed_at&&!m.matched_at)return ['bl','等待老師確認',sel.teacher_name,4];
+    if(sel&&unl&&m&&m.parent_confirmed_at&&!m.matched_at)return ['bl','媒合已完成，等待老師結案',sel.teacher_name,4];
     if(sel&&unl)return ['or','談好了嗎？請確認',sel.teacher_name,3];
     if(sel)return ['bl','等待老師聯絡',sel.teacher_name,2];
     const last=(selReq[r.id]||[])[0];
@@ -2292,7 +2292,7 @@ async function loadMyRequests(seq){
     const avs=r._st[3]>=9?'':(selApp?[selApp]:selA?[]:apps.slice(0,4)).map(a=>avatarTag(a,'miniav')).join('');   // 已選老師後只顯示被選的那位
     return `<details class="unlrow reqrow${cls==='or'&&r._st[3]<9?' act':''}" data-rid="${r.id}"${open?' open':''}>
       <summary><span class="unlmain">${caseNo(r)}<strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}</span><b class="feeinline">${Number(r.budget)} 元／時</b>
-        <span class="unlsub"><span class="reqst ${cls}">${SHOW_STEP_NO&&r._st[3]<9?r._st[3]+'．':''}${r._st[3]>=9?(txt==='已下架'?IC_EYE_OFF:IC_LOCK):''}${esc(txt)}</span>${avs?`<span class="miniavs">${avs}</span>`:''}${sub?`<span style="color:var(--mute)">${esc(sub)}</span>`:''}${soon?`<span class="badge pending">${IC_CLOCK}${leftText(left)}</span>`:''}</span></summary>
+        <span class="unlsub"><span class="reqst ${cls}">${SHOW_STEP_NO&&r._st[3]<9?r._st[3]+'．':''}${r._st[3]>=9?(txt==='已下架'?IC_EYE_OFF:IC_LOCK):''}${esc(txt)}</span>${avs&&sub?'<span class="whogrp">':''}${avs?`<span class="miniavs">${avs}</span>`:''}${sub?`<span style="color:var(--mute)">${esc(sub)}</span>`:''}${avs&&sub?'</span>':''}${soon?`<span class="badge pending">${IC_CLOCK}${leftText(left)}</span>`:''}</span></summary>
       <p class="note selnote" style="margin:6px 0 0">${esc(r.mode)}｜${esc(r.frequency)}｜期望開始：${esc(start)}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}｜<a href="#" class="viewmine" data-view="${r.id}">查看我填的內容</a></p>
       ${soon?`<div class="notice expbox"><span>${IC_CLOCK}這筆需求最近沒有動靜，${left<=1?'即將':`${left} 天後會`}自動關閉。</span><button class="btn ghost sm" type="button" data-act="extend">繼續開放 14 天</button></div>`:''}${r.auto_closed_at&&r.status==='closed'?'<p class="note">這筆需求 14 天沒有動靜，已自動關閉。如果還需要老師，請重新發布。</p>':''}
       ${r._st[3]>=9?'':applicantsHTML(r,apps,selReq[r.id]||[],appsErr,pendSet,mByReq[r.id])}
@@ -2713,7 +2713,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 21:24';
+const APP_VERSION='2026-12-26 21:31';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

@@ -981,3 +981,5 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .clswarn{background:#fff7ed;border:2px solid #f97316;border-radius:12px;padding:10px 14px;margin:0 0 12px;line-height:1.6}.clswarn b{display:block;color:#c2410c}
 /* 老師介紹頁：成功媒合次數，跟老師卡片同樣的綠色標籤（0 次不顯示） */
 .tpmatch{display:inline-block;padding:1px 10px;border-radius:999px;background:#16A34A;color:#fff;font-size:.82rem;font-weight:700;white-space:nowrap;vertical-align:1px}
+.nowrap{white-space:nowrap}
+.whogrp{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}   /* 照片和名字不拆成兩行 */
