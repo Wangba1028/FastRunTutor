@@ -1215,16 +1215,15 @@ async function renderMyApps(t,seq,opt={}){
   // 家長信用（聯絡不上、評分…）收在展開裡，卡片才不會太大；開始收費時，要考慮放進「解鎖」確認視窗，讓老師付費前看得到
   const todoCard=a=>{
     const btn=fee?`<button class="btn cta" type="button" data-act="unlock" data-fee="${Number(fee.fee)}" data-budget="${Number(a.budget)}">解鎖 ${esc(ntd(fee.fee))}</button>`:'<span class="note">費用載入失敗</span>';
-    return `<div class="unlrow todorow unlcard" data-rid="${Number(a.request_id)}"><div class="todotop"><div class="todoinfo"><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><span class="unlsub">${a.source==='parent_invite'?`<span class="badge pending">${tno(1,'家長邀請您，請解鎖取得聯絡資料')}</span>`:`<span class="badge pending">${tno(1,'家長已選擇您，請解鎖取得聯絡資料')}</span>`}</span></div><div class="todoright"><b class="feeinline">${Number(a.budget)} 元／時</b></div></div>
+    return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><b class="feeinline">${Number(a.budget)} 元／時</b><span class="unlsub"><span class="badge pending lblong">${tno(1,a.source==='parent_invite'?'家長邀請您，請解鎖取得聯絡資料':'家長已選擇您，請解鎖取得聯絡資料')}</span></span></summary>
       ${fee?actBox('','付費解鎖後，就能看到家長的聯絡資料。',btn,true):btn}
-      <details><summary class="todomore" aria-label="展開或收合詳細內容"></summary>
       ${credHTML(a)}
       <p class="note" style="margin:4px 0 0">${a.source==='parent_invite'?'家長主動邀請':'您接單的需求'}${a.selected_at?'｜'+(a.source==='parent_invite'?'家長邀請於 ':'家長選擇於 ')+esc(dateText(a.selected_at)):''}</p>
       <p class="note" style="margin:2px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜期望開始：${esc(startText(a))}｜接單於 ${esc(dateText(a.applied_at))}</p>
       ${a.public_note?`<p class="note" style="margin:2px 0 0">公開說明：${esc(a.public_note)}</p>`:''}
       <p class="note" style="margin:2px 0 0">尚未正式成立家教合作，解鎖後才能取得家長的聯絡資料。</p>
-      ${a.application_status==='active'?`<div class="row" style="margin-top:6px"><button class="btn ghost sm" type="button" data-act="withdraw">${a.source==='parent_invite'?'婉拒邀請':'取消接單'}</button></div>`:''}</details>
-      <div class="rmsg" role="status"></div></div>`;};
+      ${a.application_status==='active'?`<div class="row" style="margin-top:6px"><button class="btn ghost sm" type="button" data-act="withdraw">${a.source==='parent_invite'?'婉拒邀請':'取消接單'}</button></div>`:''}
+      <div class="rmsg" role="status"></div></details>`;};
   // 已解鎖：精簡一列，點開才看到聯絡資料
   // 評價學生只在「媒合成功」或「已結束」後才出現；還在「聯絡家長」階段不顯示待評價
   const revOK=x=>{const a=list.find(y=>Number(y.request_id)===Number(x.request_id));return a&&['match','done'].includes(grp(a));};
@@ -2714,7 +2713,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 21:14';
+const APP_VERSION='2026-12-26 21:19';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

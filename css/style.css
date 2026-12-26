@@ -960,8 +960,8 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 @media(min-width:701px){#main .selbanner.actbox:not(:has(.bnsub))>.bnbtns{grid-row:1}}   /* 沒有說明行時，標題和按鈕上下置中 */
 /* 只有一顆短按鈕（老師解鎖）：手機也是字左、按鈕右，不另外換行 */
 @media(max-width:700px){#main .selbanner.actbox.one{padding:12px;column-gap:8px}#main .selbanner.actbox.one .acttx{font-size:.94rem;letter-spacing:-.01em}#main .selbanner.actbox.one .bnsub{font-size:.8rem}#main .selbanner.actbox.one>.bnbtns{grid-column:2;grid-row:1/span 4;margin:0}#main .selbanner.actbox.one>.bnbtns .btn,#main .selbanner.actbox.one>.bnbtns .btn.cta{padding:7px 10px;font-size:.86rem}}
-/* 老師待解鎖卡片：價錢對齊第一行，下面的長標籤可以用整排寬度（手機不斷行）；框裡只有一句說明時上下置中 */
-.unlcard .todotop{position:relative}.unlcard .todoright{position:absolute;top:0;right:0}.unlcard .unlmain{padding-right:6em}.unlcard .unlsub .badge{white-space:nowrap}
+@media(max-width:480px){#tabBody .unlsub .badge.lblong{white-space:nowrap;font-size:.7rem;padding-left:8px;padding-right:8px}}   /* 長標籤在手機上維持一行 */
+/* 解鎖框裡只有一句說明時，跟按鈕上下置中 */
 #main .selbanner.actbox.one .acttx .bnsub:only-child{margin-top:0}#main .selbanner.actbox.one>.bnbtns{grid-row:1}
 /* 框裡只有一顆按鈕（取消選擇、撤回確認、給幾顆星）：同樣小顆靠右 */
 #main #myRequests .selbanner.bnrow>.btn{grid-column:2;grid-row:1/span 4;display:inline-flex;width:auto;margin:0;justify-self:end;padding:7px 14px;font-size:.9rem;line-height:1.4;white-space:nowrap;font-weight:500}
