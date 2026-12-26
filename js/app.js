@@ -721,7 +721,7 @@ const CONSENT_VERSION='v4-2026-12-26';   // 同意文字改版就要換版本號
 const LEGAL_LINK=(h,t)=>`<a href="#${h}" target="_blank" rel="noopener">《${t}》</a>`;   // 新分頁打開，不會清掉填到一半的需求
 const CONSENT_HTML=`我已閱讀並同意${LEGAL_LINK('terms','服務條款')}與${LEGAL_LINK('privacy','隱私權政策')}，並了解：<br>①「本次學生需求」（年級、科目、地區、上課方式、預算、上課頻率與公開說明）會公開給通過審核的老師；<br>②「家長聯絡資料」（姓名、電話、Email、LINE ID 與私人說明）只有我選擇的老師同意後，才會提供給該位老師；<br>③ 我填寫的資料真實、正確；<br>④ 平台只提供媒合服務，上課時間、地點、費用與教學內容，由我和老師自行約定。`;
 // 老師送出介紹前的確認（文字改版：這裡、資料庫 teacher_consent_version()、consent_versions.md 要一起換版本號）
-const TCONSENT_VERSION='t1-2026-12-25';
+const TCONSENT_VERSION='t2-2026-12-26';
 const TCONSENT=[
  ['terms','條款與隱私',`我已閱讀並同意${LEGAL_LINK('terms','服務條款')}與${LEGAL_LINK('privacy','隱私權政策')}。`],
  ['public','公開範圍','我知道姓名、學校科系、成績、經歷、自我介紹、時薪和照片會公開；電話、Email、LINE ID 不會公開，只供平台聯絡使用。'],
@@ -730,15 +730,25 @@ const TCONSENT=[
  ['privacy','家長個資','取得的家長聯絡資料，只用在該筆需求，不會轉傳、公開或做其他用途。'],
  ['conduct','行為規範','我會遵守法律，尊重學生和家長，不騷擾、不做不當接觸；取得聯絡資料之前，不會私下留聯絡資料。']];
 const SOCIAL_TEXT='願意讓平台把我的姓名、學校、介紹和照片放到社群宣傳，之後可以隨時取消。';
-const tconsentHTML=no=>`<div class="tcw"><h3>${no?`<span class="fsecno">${no}</span>`:''}${no?'送出前請逐項確認':'請逐項確認'}（必勾）</h3><p class="note">每一項都要勾選才能送出，平台會記錄同意的時間與版本。</p>
-  ${TCONSENT.map(([k,t,h])=>`<label class="tci"><input type="checkbox" data-tc="${k}"><span><b>${t}</b><br>${h}</span></label>`).join('')}
-  <p class="tcopt">選填</p><label class="tci"><input type="checkbox" data-tcsocial><span><b>社群宣傳</b><br>${SOCIAL_TEXT}不勾也能送出。</span></label></div>`;
-// 檢查必勾項目：漏勾的標紅框，回傳漏勾數
+const tconsentHTML=no=>`<div class="tcw" data-tcw><h3>${no?`<span class="fsecno">${no}</span>送出前請確認`:'請確認'}</h3>
+  <div class="tcscroll" tabindex="0" role="region" aria-label="老師確認事項">${TCONSENT.filter(x=>x[0]!=='terms').map(([,t,h])=>`<p><b>${t}：</b>${h}</p>`).join('')}</div>
+  <div class="tchint" role="status">↓ 請往下滑，看完才能勾選</div>
+  <label class="tci tcone off"><input type="checkbox" data-tc disabled><span><b>以上內容我都了解並同意</b><br>也已閱讀並同意${LEGAL_LINK('terms','服務條款')}與${LEGAL_LINK('privacy','隱私權政策')}。</span></label></div>`;
+// 條文滑到底才能勾（條文不用捲動就看得完時直接打開）
+function bindTconsent(root){
+  const w=$('[data-tcw]',root);if(!w)return;
+  const b=$('.tcscroll',w),c=$('[data-tc]',w),l=c.closest('.tci');
+  const chk=()=>{if(!c.disabled||!b.clientHeight||b.scrollTop+b.clientHeight<b.scrollHeight-12)return;
+    c.disabled=false;l.classList.remove('off','bad');const h=$('.tchint',w);h.textContent='✓ 已看完，請勾選下面';h.classList.add('ok');};
+  b.addEventListener('scroll',chk);new ResizeObserver(chk).observe(b);
+  c.onchange=()=>{if(c.checked)l.classList.remove('bad');};
+}
+// 檢查：0＝已勾；1＝還沒勾；2＝條文還沒滑到底
 function checkTconsent(box){
-  let n=0;$$('[data-tc]',box).forEach(c=>{const l=c.closest('.tci');l.classList.toggle('bad',!c.checked);c.setAttribute('aria-invalid',String(!c.checked));if(!c.checked)n++;c.onchange=()=>{if(c.checked){l.classList.remove('bad');c.setAttribute('aria-invalid','false');}};});
-  return n;}
-const readTconsent=box=>({items:$$('[data-tc]:checked',box).map(c=>c.dataset.tc),social:$('[data-tcsocial]',box).checked});
-const tcMissing=n=>`還有 ${n} 項沒有勾選，請看紅框的地方。`;
+  const c=$('[data-tc]',box),l=c.closest('.tci'),n=c.checked?0:c.disabled?2:1;
+  l.classList.toggle('bad',!!n);c.setAttribute('aria-invalid',String(!!n));return n;}
+const readTconsent=(box,social=false)=>({items:$('[data-tc]',box).checked?TCONSENT.map(x=>x[0]):[],social:!!social});
+const tcMissing=n=>n===2?'請先把條文滑到最下面，再勾選同意。':'請勾選同意，看紅框的地方。';
 const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
 // 欄位在每次顯示頁面時產生，日期範圍才會是「今天起 180 天」
 const reqFields=()=>{
@@ -817,6 +827,7 @@ function setupForm(form,allFields,submit,label,done,opts){
   // 分區標題之後的欄位包進同一個底色框（公開＝淡藍、私人＝淡灰）
   $$('.fsec[data-kind]',form).forEach(h=>{const box=document.createElement('div');box.className='fbox '+h.dataset.kind;h.before(box);
     let n=h;while(n&&(n===h||(n.matches('[data-f]')))){const nx=n.nextElementSibling;box.appendChild(n);n=nx;if(n&&n.classList.contains('fsec'))break;}});
+  if(opts.consent)bindTconsent(form);
   if(opts.values)fillForm(form,fields,opts.values);
   $$('.fbox.tfull',form).forEach(box=>{   // 第 5 區「補充完整介紹」預設收合；已有內容時展開
     const h=$('.fsec',box),filled=$$('[data-f] input:not([type=checkbox]),[data-f] textarea,[data-f] select',box).some(el=>el.value)||$$('[data-f] input[type=checkbox]:checked',box).length;
@@ -1921,9 +1932,10 @@ async function renderDashboard(seq){
   if(t.status!=='suspended'){try{tcon=await Store.myTeacherConsent();}catch(e){}if(seq!==navSeq)return;}   // 讀取失敗就先不擋
   if(!tcon.agreed){   // 之前登記、還沒有同意紀錄的老師：先補勾
     v.innerHTML=`<h2>請先確認平台規則</h2><p>平台新增了老師的確認事項。勾選後就能繼續使用，您的介紹不受影響。</p><div class="card form" id="tcGate">${tconsentHTML('')}<button class="btn cta" type="button" id="tcGo">確認並繼續</button><div id="tcMsg" role="status" aria-live="polite"></div></div>`;
+    bindTconsent($('#tcGate'));
     $('#tcGo').onclick=async e=>{const g=$('#tcGate'),n=checkTconsent(g),b=e.currentTarget;
       if(n){$('#tcMsg').innerHTML=`<p class="err">${tcMissing(n)}</p>`;$('.tci.bad',g).scrollIntoView({block:'center'});return;}
-      b.disabled=true;try{await Store.recordTeacherConsent(readTconsent(g));renderDashboard(++navSeq);window.scrollTo(0,0);}
+      b.disabled=true;try{await Store.recordTeacherConsent(readTconsent(g,tcon.social));renderDashboard(++navSeq);window.scrollTo(0,0);}
       catch(err){b.disabled=false;$('#tcMsg').innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;}};
     return;}
   const tab=location.hash.replace(/^#/,'').split('?')[0].split('/')[1]||(t.status==='approved'?'applications':'profile');  // 預設：審核通過→我的接單；尚未通過→我的介紹
@@ -2680,7 +2692,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 11:32';
+const APP_VERSION='2026-12-26 11:47';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

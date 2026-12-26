@@ -959,3 +959,8 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 #main .guide .btn.cta:hover,#main #myRequests .selbanner .bnbtns .guide .btn.cta:hover{background:var(--orange-d)}
 .appbar .appbtns:has(.guide){flex-wrap:wrap;gap:12px 8px}
 .bncall{display:block;color:#334155}
+/* 老師確認：條文滑到底才能勾 */
+.tcscroll{height:210px;overflow-y:scroll;background:#fff;border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;margin-top:8px;overscroll-behavior:auto}
+.tcscroll p{margin:0;padding:10px 14px;border-top:1px solid #eef2f8;font-size:.95rem;line-height:1.65}.tcscroll p:first-child{border-top:0}
+.tchint{background:#1D5BD6;color:#fff;font-weight:800;text-align:center;padding:9px;border-radius:0 0 12px 12px;margin-bottom:12px}.tchint.ok{background:#15803D}
+.tcone,.form .tcone{border:2px solid #1F5FD6;margin:0}.tcone.off,.form .tcone.off{border-color:#CBD5E1;background:#F1F5F9;cursor:not-allowed}.tcone.off input,.tcone.off b{opacity:.5}
