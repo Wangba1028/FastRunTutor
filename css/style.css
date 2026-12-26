@@ -996,3 +996,5 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 @media(max-width:700px){.card.feat{padding:12px 18px;margin:0}.feat h3{margin:0 0 4px;line-height:1.4}.feat p{margin:0;line-height:1.5}.grid3:has(>.feat){gap:10px}}
 /* 手機首頁「如何使用平台」：跟平台特色一樣縮小行距和留白 */
 @media(max-width:700px){.grid2.howto{gap:10px}.howto .card{padding:12px 18px;margin:0}.howto h3{margin:0 0 4px;line-height:1.4}.howto ol{margin:0;padding-left:1.4em}.howto li{margin:0;line-height:1.5}}
+/* 手機首頁「熱門家教科目」：縮小按鈕和留白 */
+@media(max-width:700px){.sect:has(#hotSubjects){padding-top:14px;padding-bottom:0}.sect:has(#hotSubjects) h2{margin:0 0 8px}#hotSubjects{gap:8px 6px}#hotSubjects a{padding:5px 10px;min-height:36px;line-height:1.5;display:inline-flex;align-items:center}}
