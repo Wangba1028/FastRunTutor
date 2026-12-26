@@ -165,6 +165,7 @@ function friendlyWriteError(e){
   if(/ERR_REPORT_LIMIT/.test(m))return '24 小時內最多檢舉 5 次，請稍後再試。';
   if(/ERR_REPORT_SELF/.test(m))return '不能檢舉自己。';
   if(/ERR_REPORT_TARGET/.test(m))return '目前無法檢舉這個對象，請重新整理頁面，或來信 service@kcghq.com。';
+  if(/ERR_INVITE_TALKING/.test(m))return '這筆需求正在和另一位老師談，不能邀請別人。要換老師，請先到「我的發布」按「沒談好，重選老師」。';
   if(/ERR_INVITE_WAIT/.test(m))return '這筆需求已選擇一位老師，對方還在 3 天的回覆期內；請等老師同意、婉拒或超過 3 天後再重選。';
   if(/ERR_INVITE_LIMIT/.test(m))return '24 小時內最多邀請 5 次，請稍後再試。';
   if(/ERR_TEACHER_HIDDEN/.test(m))return '這位老師目前不開放邀請。';
@@ -2361,19 +2362,26 @@ function setupContact(t){
     btn.disabled=true;box.innerHTML=loadingHTML;
     await Auth.whenReady;
     if(!Auth.user){btn.disabled=false;renderLoginPrompt(box,'邀請老師前，請先使用 Google 登入（家長不收費）。');return;}
-    let reqs;
-    try{reqs=(await Store.listMyRequests()).filter(r=>r.status==='open');}catch(e){btn.disabled=false;box.innerHTML=errorHTML(e);return;}
+    let reqs;const busy={};   // busy：老師已同意、正在談的需求（不能再邀請別人）
+    try{reqs=(await Store.listMyRequests()).filter(r=>r.status==='open');
+      if(reqs.length){const [ap,sl,mt]=await Promise.all([Store.listApplicants(),Store.listSelections(),Store.listMyMatches()]);
+        sl.filter(x=>x.status==='active'&&ap.some(a=>a.request_id===x.request_id&&Number(a.teacher_id)===Number(x.teacher_id)&&a.unlocked)).forEach(x=>{
+          const m=mt.find(y=>y.request_id===x.request_id);busy[x.request_id]={name:x.teacher_name,same:Number(x.teacher_id)===Number(t.id),wait:!!(m&&m.parent_confirmed_at&&!m.matched_at)};});}}
+    catch(e){btn.disabled=false;box.innerHTML=errorHTML(e);return;}
     btn.disabled=false;
     if(!reqs.length){
       box.innerHTML=`<div class="invitebox"><p style="margin:0 0 8px">您還沒有開放中的需求。先發布一筆需求（不收費），發布後會自動邀請「${esc(t.name)}」。</p><button type="button" class="btn cta sm" id="goInviteNew">發布需求並邀請</button></div>`;
       $('#goInviteNew').onclick=()=>{pendingInvite={tid:Number(t.id),name:t.name};location.hash='#request/new';};
       return;}
+    const free=reqs.filter(r=>!busy[r.id]),talk=reqs.filter(r=>busy[r.id]);
+    const howTo=talk.length===1&&busy[talk[0].id].wait?'按「撤回確認」，再按「沒談好，重選老師」':'按「沒談好，重選老師」';
     box.innerHTML=`<div class="invitebox"><p style="margin:0 0 6px"><strong>要用哪一筆需求邀請「${esc(t.name)}」？</strong></p>
-      ${reqs.map((r,i)=>`<label class="invpick"><input type="radio" name="invReq" value="${Number(r.id)}"${i?'':' checked'}> ${esc(r.level)}／${esc(subjLabel(r.subject))}｜${esc(r.district)}｜${Number(r.budget)} 元／時</label>`).join('')}
-      <p class="note" style="margin:6px 0">邀請後就等於選擇這位老師；同一筆需求原本選擇的老師會被取消。</p>
-      <button type="button" class="btn cta sm" id="sendInvite">送出邀請</button> <a class="btn ghost sm" href="#request/new" id="inviteNewReq">用新需求邀請</a><div id="inviteMsg" role="status"></div></div>`;
+      ${free.map((r,i)=>`<label class="invpick"><input type="radio" name="invReq" value="${Number(r.id)}"${i?'':' checked'}> ${esc(r.level)}／${esc(subjLabel(r.subject))}｜${esc(r.district)}｜${Number(r.budget)} 元／時</label>`).join('')}${talk.map(r=>`<label class="invpick off"><input type="radio" disabled> <span>${esc(r.level)}／${esc(subjLabel(r.subject))}｜${esc(r.district)}｜${Number(r.budget)} 元／時<b>${busy[r.id].same?'已經在和這位老師談':`正在和${esc(busy[r.id].name)}談，不能邀請別人`}</b></span></label>`).join('')}
+      ${talk.some(r=>!busy[r.id].same)?`<p class="note" style="margin:6px 0">要換老師，請先到 <a href="#request">我的發布</a> ${howTo}。</p>`:''}
+      ${free.length?`<p class="note" style="margin:6px 0">邀請後就等於選擇這位老師；同一筆需求原本選擇的老師會被取消。</p>
+      <button type="button" class="btn cta sm" id="sendInvite">送出邀請</button>`:'<a class="btn cta sm" href="#request">到我的發布</a>'} <a class="btn ghost sm" href="#request/new" id="inviteNewReq">用新需求邀請</a><div id="inviteMsg" role="status"></div></div>`;
     $('#inviteNewReq').onclick=()=>{pendingInvite={tid:Number(t.id),name:t.name};};
-    $('#sendInvite').onclick=async e=>{
+    if(free.length)$('#sendInvite').onclick=async e=>{
       const b=e.currentTarget,rid=Number((box.querySelector('input[name=invReq]:checked')||{}).value);
       if(!rid)return;
       if(!await askConfirm(`確定要邀請「${t.name}」嗎？\n\n• 邀請後就等於選擇這位老師，這筆需求原本選擇的老師會被取消。\n• 老師同意後，可以取得您在需求裡留下的姓名、電話、Email 與 LINE ID（家長不收費）。\n• 老師 3 天內沒有回應或婉拒，您可以重選其他老師。`))return;
@@ -2632,7 +2640,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 09:36';
+const APP_VERSION='2026-12-26 09:40';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

@@ -940,3 +940,5 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .rspad{height:120px}.rsbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:3px solid #f97316;box-shadow:0 -6px 20px rgba(20,33,61,.18);padding:10px 14px calc(14px + env(safe-area-inset-bottom));text-align:center}
 .rsbar p{margin:0 0 8px;font-weight:800;color:#b42318}.rsbar .btn{width:100%;max-width:520px;font-size:1.15rem;padding:14px;margin:0}
 .rsdone{text-align:center}.rsdone .btn{width:100%}.rstick{width:72px;height:72px;border-radius:50%;background:#16a34a;color:#fff;font-size:44px;line-height:72px;margin:0 auto 12px;font-weight:900}
+/* 邀請老師：正在談的需求 */
+.invpick.off{color:#64748b;background:#f1f5f9;border-radius:8px;padding:8px;cursor:not-allowed}.invpick.off b{display:block;color:#b42318;margin-top:2px}

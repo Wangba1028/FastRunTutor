@@ -1,0 +1,4 @@
+-- 2026-12-26 改善名單 流程4：老師已同意、正在談的需求，不能再邀請別人。已套用到正式資料庫。
+-- invite_teacher() 在 ERR_SAME_TEACHER 檢查後面加一行：
+--   if exists (select 1 from public.request_unlocks u where u.request_id = p_request_id and u.teacher_id = cur_tid and u.status = 'unlocked')
+--     then raise exception 'ERR_INVITE_TALKING'; end if;
