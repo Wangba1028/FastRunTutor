@@ -989,3 +989,6 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 #dashForm #photosCard,#dashForm #socialCard{margin-top:0}   /* 放進表單裡，跟其他區同樣間距 */
 .todobar .tdl.fit .tdi{white-space:nowrap}
 @media(max-width:700px){.todobar .tbt .tdp:last-child:not(:only-child){display:block}.todobar .tbt .tdp:nth-last-child(2) .tds{display:none}}   /* 手機只有 1 件時：旁邊有「去處理」，要做什麼放第二行 */
+/* 首頁創始會員卡片：縮小行距和留白 */
+.founder-wrap.sect{padding-top:16px}.founder.card{padding:14px 18px}.founder h2{margin:0 0 6px}.founder p,.founder li{line-height:1.5}.founder p{margin:0 0 4px}
+.founder .founderlist{margin:0 0 6px}.founder .founderlist li{margin:0}.founder .btn{margin-top:4px;min-height:44px;padding:8px 20px}.founder .founderfine{margin:6px 0 0}
