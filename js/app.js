@@ -166,7 +166,7 @@ function friendlyWriteError(e){
   if(/ERR_REPORT_SELF/.test(m))return '不能檢舉自己。';
   if(/ERR_REPORT_TARGET/.test(m))return '目前無法檢舉這個對象，請重新整理頁面，或來信 service@kcghq.com。';
   if(/ERR_INVITE_TALKING/.test(m))return '這筆需求正在和另一位老師談，不能邀請別人。要換老師，請先到「我的發布」按「沒談好，重選老師」。';
-  if(/ERR_INVITE_WAIT/.test(m))return '這筆需求已選擇一位老師，對方還在 3 天的回覆期內；請等老師同意、婉拒或超過 3 天後再重選。';
+  if(/ERR_INVITE_WAIT/.test(m))return '這筆需求正在等另一位老師回覆。要換老師，請先到「我的發布」按「取消選擇，重選老師」，再回來邀請。';
   if(/ERR_INVITE_LIMIT/.test(m))return '24 小時內最多邀請 5 次，請稍後再試。';
   if(/ERR_TEACHER_HIDDEN/.test(m))return '這位老師目前不開放邀請。';
   if(/ERR_CONSENT/.test(m))return '請勾選同意聯絡資料提供的說明。';
@@ -2425,7 +2425,7 @@ function setupContact(t){
     if(free.length)$('#sendInvite').onclick=async e=>{
       const b=e.currentTarget,rid=Number((box.querySelector('input[name=invReq]:checked')||{}).value);
       if(!rid)return;
-      if(!await askConfirm(`確定要邀請「${t.name}」嗎？\n\n• 邀請後就等於選擇這位老師，這筆需求原本選擇的老師會被取消。\n• 老師同意後，可以取得您在需求裡留下的姓名、電話、Email 與 LINE ID（家長不收費）。\n• 老師 3 天內沒有回應或婉拒，您可以重選其他老師。`))return;
+      if(!await askConfirm(`確定要邀請「${t.name}」嗎？\n\n• 邀請後就等於選擇這位老師，這筆需求原本選擇的老師會被取消。\n• 老師同意後，可以取得您在需求裡留下的姓名、電話、Email 與 LINE ID（家長不收費）。\n• 老師同意前，您可以隨時取消，重選其他老師。`))return;
       b.disabled=true;
       try{await Store.inviteTeacher(rid,Number(t.id));
         box.innerHTML=`<p class="ok">已邀請「${esc(t.name)}」。老師登入後會看到邀請，同意後就會和您聯絡。您可以在 <a href="#request">我的發布</a> 查看狀態。</p>`;}
@@ -2693,7 +2693,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 12:55';
+const APP_VERSION='2026-12-26 15:31';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
