@@ -950,14 +950,14 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .todobar .wrap{display:flex;align-items:center;gap:10px;padding-top:12px;padding-bottom:12px}
 .todobar .tbn{background:#fff;color:var(--orange-d);border-radius:99px;min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .todobar .tbt{flex:1;min-width:0}.todobar .tbg{white-space:nowrap}
-/* 指引框：藍框一句話＋橘色大按鈕 */
-.guide{display:block;width:100%;flex:0 0 100%;margin:4px 0}
-.guide .gtip{display:block;position:relative;background:#1D5BD6;color:#fff;border-radius:14px;padding:11px 16px;margin:0 0 14px;font-weight:800;font-size:1.08rem;line-height:1.5;text-align:left;white-space:normal}
-.guide .gtip small{display:block;font-weight:500;font-size:.92rem}
-.guide .gtip::after{content:'';position:absolute;left:50%;bottom:-10px;margin-left:-11px;border:11px solid transparent;border-bottom:0;border-top-color:#1D5BD6}
-#main .guide .btn.cta,#main #myRequests .selbanner .bnbtns .guide .btn.cta{display:flex;align-items:center;justify-content:center;width:100%;font-size:1.12rem;font-weight:700;padding:14px;background:var(--orange);border:1px solid var(--orange);color:#fff;box-shadow:0 0 0 5px rgba(249,115,22,.28)}
-#main .guide .btn.cta:hover,#main #myRequests .selbanner .bnbtns .guide .btn.cta:hover{background:var(--orange-d)}
-.appbar .appbtns:has(.guide){flex-wrap:wrap;gap:12px 8px}
+/* 提示框裡的按鈕（家長、老師同一種樣式）：小顆、白底藍框、不加粗；字在左、按鈕在右，手機放不下時換到下一行靠右 */
+.selbanner.actbox,#main #myRequests .selbanner.bnrow:has(.bnbtns){display:grid;grid-template-columns:1fr auto;gap:0 16px;align-items:center;margin-top:8px}
+.selbanner.bnrow:has(.bnbtns)>*{grid-column:1}
+#main .selbanner.bnrow>.bnbtns{grid-column:2;grid-row:1/span 4;display:flex;gap:8px;margin:0;justify-content:flex-end;flex-wrap:wrap}
+#main .selbanner.bnrow>.bnbtns .btn,#main .selbanner.bnrow>.bnbtns .btn.cta,#main .selbanner.bnrow>.bnbtns .btn.ghost{flex:none;justify-content:center;padding:7px 14px;font-size:.9rem;line-height:1.4;white-space:nowrap;font-weight:500;background:#fff;color:var(--blue);border:1px solid var(--blue);box-shadow:none}
+#main .selbanner.bnrow>.bnbtns .btn:hover{background:var(--blue-l)}
+#main .appbar .appbtns .btn{font-weight:500}
+@media(max-width:700px){#main .selbanner.bnrow>.bnbtns{grid-column:1/-1;grid-row:auto;margin-top:10px;gap:6px}#main .selbanner.bnrow>.bnbtns .btn,#main .selbanner.bnrow>.bnbtns .btn.cta,#main .selbanner.bnrow>.bnbtns .btn.ghost{padding:7px 9px}}
 .bncall{display:block;color:#334155}
 /* 老師確認：條文滑到底才能勾 */
 .tcscroll{height:210px;overflow-y:scroll;background:#fff;border:1px solid var(--line);border-bottom:0;border-radius:12px 12px 0 0;margin-top:8px;overscroll-behavior:auto}
