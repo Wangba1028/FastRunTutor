@@ -1223,7 +1223,7 @@ async function renderMyApps(t,seq,opt={}){
       ${credHTML(a)}
       <p class="note" style="margin:4px 0 0">${a.source==='parent_invite'?'家長主動邀請':'接單於 '+esc(dateText(a.applied_at))}${a.selected_at?'｜'+(a.source==='parent_invite'?'家長邀請於 ':'家長選擇於 ')+esc(dateText(a.selected_at)):''}</p>
       ${pubBox(a,true)}
-      <p class="note" style="margin:8px 0 0">尚未正式成立家教合作，解鎖後才能取得家長的聯絡資料。</p>
+      <p class="note" style="margin:8px 0 0">尚未正式成立家教合作，解鎖後才能取得家長的聯絡資料。<br>解鎖後不保證媒合成功，能不能談成由您和家長決定。</p>
       ${a.application_status==='active'?`<div class="row" style="margin-top:6px"><button class="btn ghost sm" type="button" data-act="withdraw">${a.source==='parent_invite'?'婉拒邀請':'取消接單'}</button></div>`:''}
       <div class="rmsg" role="status"></div></details>`;};
   // 已解鎖：精簡一列，點開才看到聯絡資料
@@ -2714,7 +2714,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 22:14';
+const APP_VERSION='2026-12-26 22:17';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
