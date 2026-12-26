@@ -945,3 +945,16 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 /* 修改聯絡資料 */
 .mydetail .mdedit{width:100%;margin:10px 0 0}.mydetail .cfm-btns{margin-top:12px}.mydetail #mdForm{padding:0;border:0;box-shadow:none;background:none}.mydetail #mdForm button[type=submit]{width:100%}
 .ctupd{background:#fff7ed;border:2px solid #f97316;border-radius:10px;padding:8px 12px;margin:8px 0;color:#475569}.ctupd b{display:block;color:#c2410c}
+/* 重點提醒橫條（每一頁最上面） */
+.todobar{display:block;background:var(--orange);color:#fff;font-weight:800;text-decoration:none}.todobar:hover{background:var(--orange-d);color:#fff}
+.todobar .wrap{display:flex;align-items:center;gap:10px;padding-top:12px;padding-bottom:12px}
+.todobar .tbn{background:#fff;color:var(--orange-d);border-radius:99px;min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.todobar .tbt{flex:1;min-width:0}.todobar .tbg{white-space:nowrap}
+/* 指引框：藍框一句話＋橘色大按鈕 */
+.guide{display:block;width:100%;flex:0 0 100%;margin:4px 0}
+.guide .gtip{display:block;position:relative;background:#1D5BD6;color:#fff;border-radius:14px;padding:11px 16px;margin:0 0 14px;font-weight:800;font-size:1.08rem;line-height:1.5;text-align:left;white-space:normal}
+.guide .gtip small{display:block;font-weight:500;font-size:.92rem}
+.guide .gtip::after{content:'';position:absolute;left:50%;bottom:-10px;margin-left:-11px;border:11px solid transparent;border-bottom:0;border-top-color:#1D5BD6}
+#main .guide .btn.cta,#main #myRequests .selbanner .bnbtns .guide .btn.cta{display:flex;align-items:center;justify-content:center;width:100%;font-size:1.12rem;font-weight:700;padding:14px;background:var(--orange);border:1px solid var(--orange);color:#fff;box-shadow:0 0 0 5px rgba(249,115,22,.28)}
+#main .guide .btn.cta:hover,#main #myRequests .selbanner .bnbtns .guide .btn.cta:hover{background:var(--orange-d)}
+.appbar .appbtns:has(.guide){flex-wrap:wrap;gap:12px 8px}
