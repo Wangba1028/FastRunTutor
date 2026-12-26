@@ -1108,7 +1108,7 @@ let lastAppMsg=null,appTab=null,boardShowApplied=false,appTabKeep=false;   // ap
 const timeText=v=>{try{return new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false});}catch(e){return String(v||'').slice(0,16);}};
 const ntd=n=>'NT$'+Number(n);
 let appCache=null,myAppsFoldOpen=false,myAppsMatchTab=false;   // myAppsMatchTab：目前在「媒合成功」頁籤
-const T_STEP_NO=true;   // 測試用：老師狀態標籤前顯示流程編號 1~6，正式上線前改成 false
+const T_STEP_NO=true;   // 老師狀態標籤前顯示流程編號 1~6（2026-12-26 決定：正式保留，不要拿掉）
 const tno=(k,txt)=>(T_STEP_NO?k+'．':'')+txt;
 const svgI=d=>`<svg class="sti" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC_PHONE_OFF=svgI('<path d="M3 21L21 3"/><path d="M5.8 14.2A16 16 0 0 1 3 6a2 2 0 0 1 2-2h4l2 5-2.5 1.5c.1.2.2.4.3.6m1.8 2.3a11 11 0 0 0 2.9 2.1l1.5-2.5 5 2v4a2 2 0 0 1-2 2 16 16 0 0 1-10.3-4.7"/>'),
@@ -1435,7 +1435,7 @@ async function renderAdminFeedback(seq){
   const t2p=pre.filter(x=>x.direction==='t2p');pre=pre.filter(x=>x.direction==='p2t');
   const avg=(a,k)=>a.length?(a.reduce((t,x)=>t+Number(x[k]||0),0)/a.length).toFixed(1):'—';
   const OUT={confirmed:'確認上課時',not_agreed:'沒談好重選時',teacher_ended:'有聯絡上、結束時',teacher_matched:'媒合成功時',teacher_rejected:'不同意媒合時'};
-  const RSN={found:'已經找到家教',no_fit:'沒有合適的老師',other:'其他'};
+  const RSN={found:'在其他地方找到老師了',no_fit:'沒有合適的老師',other:'其他'};
   const stars=n=>'★'.repeat(Number(n)||0)+'☆'.repeat(5-(Number(n)||0));
   const req=x=>`${esc(x.case_no||'#'+x.request_id)}｜${esc(x.level||'')}／${esc(x.subject?subjLabel(x.subject):'')}｜${esc(x.district||'')}`;
   const cnt=k=>cls.filter(x=>x.reason===k).length;
@@ -2261,7 +2261,7 @@ async function loadMyRequests(seq){
     if(last&&['teacher_withdrew','teacher_unavailable','parent_not_agreed'].includes(last.cancel_reason))return ['or','請重選老師',cnt,1];
     return ['or','請選擇老師',cnt,1];   // 有沒有老師表達意願都顯示「請選擇老師」（0／3 也一樣）
   };
-  const SHOW_STEP_NO=true;   // 測試用：狀態標籤前顯示流程編號 1~5，正式上線前改成 false
+  const SHOW_STEP_NO=true;   // 狀態標籤前顯示流程編號 1~5（2026-12-26 決定：正式保留，不要拿掉）
   list.forEach(r=>{r._st=stateOf(r);});
   list.sort((a,b)=>a._st[3]-b._st[3]||String(a.case_no||'').localeCompare(String(b.case_no||'')));   // 依流程 1~5 排序，同一步驟需求編號小的在上面；已關閉／下架最後
   $('#myRequests').innerHTML=(SHOW_PARENT_REVIEW_DUE?pendingReviewNotice(pend):'')+(list.length?'<p class="reqlegend"><span class="reqst or">請您處理</span><span class="reqst bl">等老師回覆</span><span class="reqst gy">已完成</span></p>':'')+(()=>{const rowHTML=r=>{
@@ -2344,7 +2344,8 @@ async function loadMyRequests(seq){
     }
     const close=b.dataset.act==='close';
     let fb=null;
-    if(close){fb=await askCloseFeedback();if(!fb)return;}   // 關閉需求：一律先填回饋（第 5 種回饋，只有平台看得到）
+    if(close){const st=(list.find(x=>x.id===id)||{})._st||[],tn=esc(st[2]||'');   // 談好或只差老師確認時，提醒不要關閉
+      fb=await askCloseFeedback(st[3]===3?`<div class="clswarn"><b>和${tn}老師談好了嗎？</b>談好要上課，請不要關閉，改按「已談好，確認上課」。</div>`:st[3]===4?`<div class="clswarn"><b>正在等${tn}老師確認</b>老師確認後就媒合成功，請不要關閉。</div>`:'');if(!fb)return;}   // 關閉需求：一律先填回饋（第 5 種回饋，只有平台看得到）
     else if(!await askConfirm('刪除後無法復原，這筆需求與您的聯絡資料都會被刪除。確定要刪除嗎？'))return;
     b.disabled=true;
     try{await (close?Store.closeRequest(id,fb):Store.deleteRequest(id));loadMyRequests(navSeq);}
@@ -2618,12 +2619,12 @@ async function openReport(dir,id,who){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-report]');if(b)openReport(b.dataset.report,b.dataset.id,b.dataset.who);});
 // 家長關閉需求：關閉原因（必選）＋評價快跑家教三項（必填）＋留言（選填）
-function askCloseFeedback(){
-  const REASONS=[['found','已經找到家教'],['no_fit','沒有合適的老師'],['other','其他']];
+function askCloseFeedback(warn=''){   // warn：正在談或等老師確認時的提醒
+  const REASONS=[['found','在其他地方找到老師了'],['no_fit','沒有合適的老師'],['other','其他']];
   const KEYS=['找老師容易嗎','操作好用嗎','整體滿意度'];
   return new Promise(res=>{
     const d=document.createElement('dialog');d.className='cfm prerev';
-    d.innerHTML=`<h2>關閉需求</h2>${dlgHead('確定要關閉這筆需求嗎？',['老師就不會再看到這筆需求，也無法重新開啟'])}
+    d.innerHTML=`<h2>關閉需求</h2>${warn}${dlgHead('確定要關閉這筆需求嗎？',['老師就不會再看到這筆需求，也無法重新開啟'])}
       <p class="prerev-hd">關閉原因 <span class="req">*必選</span></p>
       <div class="closereasons">${REASONS.map(([v,t])=>`<label class="closeopt"><input type="radio" name="closeReason" value="${v}"> ${t}</label>`).join('')}</div>
       <p class="prerev-err reasonerr" hidden>請選擇關閉原因</p>
@@ -2692,7 +2693,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 11:47';
+const APP_VERSION='2026-12-26 12:55';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

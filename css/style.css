@@ -964,3 +964,5 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .tcscroll p{margin:0;padding:10px 14px;border-top:1px solid #eef2f8;font-size:.95rem;line-height:1.65}.tcscroll p:first-child{border-top:0}
 .tchint{background:#1D5BD6;color:#fff;font-weight:800;text-align:center;padding:9px;border-radius:0 0 12px 12px;margin-bottom:12px}.tchint.ok{background:#15803D}
 .tcone,.form .tcone{border:2px solid #1F5FD6;margin:0}.tcone.off,.form .tcone.off{border-color:#CBD5E1;background:#F1F5F9;cursor:not-allowed}.tcone.off input,.tcone.off b{opacity:.5}
+/* 關閉需求視窗的提醒 */
+.clswarn{background:#fff7ed;border:2px solid #f97316;border-radius:12px;padding:10px 14px;margin:0 0 12px;line-height:1.6}.clswarn b{display:block;color:#c2410c}
