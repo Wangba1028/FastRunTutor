@@ -1325,7 +1325,7 @@ async function renderMyApps(t,seq,opt={}){
     const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card);
     if(b.dataset.act==='trate'){   // 媒合成功後：上課後評價家長（四項必填，送出後無法修改）
       const pname=(b.closest('[data-rid]').querySelector('.pname strong')||{}).textContent||'';
-      const rv=await askPreReview(pname,{title:'評價家長',q:`和${pname}家長上課的感受如何？`,bullets:['送出後無法修改'],hd:'請評價這位家長',keys:['學習態度','配合程度','準時程度','溝通情況'],ph:'想補充的話（選填，只有平台看得到）',ok:'送出評價'});
+      const rv=await askPreReview(pname,{title:'評價家長',q:'學生上課的情況，和家長的配合如何？',bullets:['送出後無法修改'],hd:'請評價這位家長',keys:['學習態度','配合程度','準時程度','溝通情況'],ph:'想補充的話（選填，只有平台看得到）',ok:'送出評價'});
       if(!rv)return;
       b.disabled=true;
       try{await Store.teacherReviewClass(id,rv);lastAppMsg={id,html:'<p class="ok">已送出評價，謝謝您！</p>'};renderMyApps(t,navSeq);}
@@ -1685,7 +1685,7 @@ async function renderAdminContent(seq,kind){
   const cnt=k=>k==='all'?list.length:list.filter(x=>x.status===k).length;
   body.innerHTML=`<h2>${isReq?'需求管理':'評價管理'}</h2>${isReq?'':admRevModeHTML()}<p class="note" style="margin:0 0 10px">${isReq
       ?'查看所有家長需求。內容不當可以「下架」：下架後老師看不到、也不能接單，家長端會顯示「已被管理者下架」；已解鎖的老師也會看不到聯絡資料。下架原因只記錄在後台。'
-      :'查看所有學生評價。惡意或不實的評價可以「隱藏」：隱藏後不會出現在老師介紹頁，也不算進平均分數。隨時可以恢復顯示。隱藏原因只記錄在後台。'}</p>
+      :'查看所有家長評價。惡意或不實的評價可以「隱藏」：隱藏後不會出現在老師介紹頁，也不算進平均分數。隨時可以恢復顯示。隱藏原因只記錄在後台。'}</p>
     <input id="admSearch" type="search" placeholder="${isReq?'搜尋科目、地區、說明、Email 或編號':'搜尋老師姓名、評價內容或 Email'}" value="${esc(getQ())}" style="width:100%;margin-bottom:10px" aria-label="搜尋">
     <div class="tabs subtabs" role="tablist">${filters.map(([k,n])=>`<button type="button" role="tab" data-afil="${k}" class="${k===getF()?'active':''}" aria-selected="${k===getF()}">${n}<span class="count" style="background:#94a3b8">${cnt(k)}</span></button>`).join('')}</div>
     <p class="note" id="admCount" role="status" style="margin:6px 0"></p><div id="admList"></div>`;
@@ -2294,8 +2294,8 @@ async function loadMyRequests(seq){
       loadMyRequests(navSeq);return;
     }
     if(b.dataset.act==='prate'){   // 媒合成功後：上課後評價老師（四項必填，送出後無法修改）
-      const tn=b.dataset.tname||'這位老師';
-      const rv=await askPreReview(tn,{title:'評價老師',ok:'送出評價',q:`${tn}老師上課的感受如何？`,bullets:['評價會公開在老師介紹頁，送出後無法修改'],hd:'請評價這位老師',keys:['教學態度','教學能力','準時程度','溝通能力'],ph:'想補充的話（選填，會公開）'});if(!rv)return;
+      const tn=b.dataset.tname||'這位';
+      const rv=await askPreReview(tn,{title:'評價老師',ok:'送出評價',q:`孩子上${tn}老師的課，感受如何？可以先問問孩子。`,bullets:['評價會公開在老師介紹頁，送出後無法修改'],hd:'請評價這位老師',keys:['教學態度','教學能力','準時程度','溝通能力'],ph:'想補充的話（選填，會公開）'});if(!rv)return;
       b.disabled=true;
       try{await Store.parentReviewMatch(id,rv);lastReqMsg={id,html:'<p class="ok">已送出評價，謝謝您！</p>'};}
       catch(e){lastReqMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
@@ -2446,14 +2446,14 @@ async function renderTeacher(id){
   catch(e){v.innerHTML='<a href="#search">← 回到搜尋結果</a>'+errorHTML(e);return;}
   if(!t){v.innerHTML='<h1>找不到這位老師</h1><p class="notice">這位老師不存在或已下架。</p><a class="btn cta" href="#search">回到找老師</a>';return;}
   const n=t.reviews.length;   // 評價：先給平均分數，展開才逐筆列出家長說明（新到舊）；還沒有評價的留在最下面
-  const revCard=tpCard('學生公開評價',n?`<div class="ravg"><div class="ravgn"><b>${avg(t).toFixed(1)}</b><span>★</span><small>${n} 則平均</small></div>
+  const revCard=tpCard('家長評價',n?`<div class="ravg"><div class="ravgn"><b>${avg(t).toFixed(1)}</b><span>★</span><small>${n} 則平均</small></div>
     <div class="ravgd">${SCORE_DIMS.map(([k,l])=>{const x=dimAvg(t,k);return x?`<span>${l}</span><i><u style="width:${x*20}%"></u></i><b>${x.toFixed(1)}</b>`:'';}).join('')}</div></div>
     <details class="revmore"><summary><span class="op">看家長的說明（${n} 則）▼</span><span class="cl">收合 ▲</span></summary>${t.reviews.map(r=>`<div class="rev"><b>★ ${r.overall}　${esc(r.from)}</b><p class="pre">${r.text?esc(r.text):'沒有留下說明'}</p></div>`).join('')}</details>`:'<p class="note">目前還沒有評價。</p>');
   v.innerHTML=`<a href="#search">← 回到搜尋結果</a>
   <div class="detail"><div class="tpmain">
   <div class="card tphead">${avatarTag(t,'av lg')}<div><h1>${esc(t.name)}</h1>
     <p>${esc([t.university,t.dept].filter(Boolean).join(' '))}</p><p>${idTag(t.grade)}${isFull(t)?' <span class="badge info">完整介紹</span>':''}</p>
-    <p class="tprate">${t.rate} 元／時</p><p class="star">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則公開評價）`:'尚無評價'}</p></div>
+    <p class="tprate">${t.rate} 元／時</p><p class="star">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則評價）`:'尚無評價'}</p></div>
     ${photosHTML(t)}</div>
   ${tpCard('學歷與成績',tpNote((hiList(t).length?`<div class="tphi">${[['高中',t.high_school],['會考',capOk(t)?t.cap_score:''],['學測',t.gsat]].filter(x=>x[1]).map(x=>`<div><small>${x[0]}</small><b>${esc(x[1])}</b></div>`).join('')}</div>`:'')
     +tpSub('其他成績與檢定',t.scores&&linesHTML(t.scores))+tpSub('獎項',t.awards&&linesHTML(t.awards)),'學經歷由老師自行填寫，平台沒有逐一驗證，上課前可以請老師出示證明。'))}
@@ -2686,7 +2686,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-26 16:04';
+const APP_VERSION='2026-12-26 16:10';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
