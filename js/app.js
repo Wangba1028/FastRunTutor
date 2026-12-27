@@ -573,7 +573,7 @@ const Auth={
   },
   async signIn(){
     if(!DB)throw new Error('尚未連線到資料庫');
-    try{sessionStorage.setItem('frt_return',location.hash||'#home');}catch(e){}
+    try{sessionStorage.setItem('frt_return',!location.hash||currentPage()==='login'?'#home':location.hash);}catch(e){}
     const {error}=await DB.auth.signInWithOAuth({provider:'google',options:{redirectTo:this.redirectUrl()}});
     if(error)throw error;
   },
@@ -1477,39 +1477,35 @@ async function renderAdmin(seq,flashMsg){
   if(tab==='feedback')return renderAdminFeedback(seq);
   renderAdminTeachers(list,tab);
 }
-/* 家長回饋（暫定版，使用者最後檢查後台時再調整）：上課前評價老師（確認上課／沒談好重選時）＋關閉需求回饋 */
+/* 家長回饋：上課前評價老師（確認上課／沒談好重選時）＋關閉需求回饋 */
 async function renderAdminFeedback(seq){
   const v=$('#admBody');if(!v)return;
   v.innerHTML=loadingHTML;
   let pre,cls;
   try{[pre,cls]=await Promise.all([Store.adminListPreReviews(),Store.adminListCloseFeedback()]);}catch(e){if(seq===navSeq&&$('#admBody'))v.innerHTML=errorHTML(e);return;}
   if(seq!==navSeq||!$('#admBody'))return;
-  const t2p=pre.filter(x=>x.direction==='t2p');pre=pre.filter(x=>x.direction==='p2t');
   const avg=(a,k)=>a.length?(a.reduce((t,x)=>t+Number(x[k]||0),0)/a.length).toFixed(1):'—';
   const OUT={confirmed:'確認上課時',not_agreed:'沒談好重選時',teacher_ended:'有聯絡上、結束時',teacher_matched:'媒合成功時',teacher_rejected:'不同意媒合時'};
   const RSN={found:'在其他地方找到老師了',no_fit:'沒有合適的老師',other:'其他'};
+  const P2T=[['s1','聯絡態度'],['s2','回覆速度'],['s3','說明清楚']],T2P=[['s1','容易聯絡'],['s2','需求資料正確'],['s3','溝通態度']],CLS=[['s_find','找老師容易嗎'],['s_ease','操作好用嗎'],['s_overall','整體滿意度']];
   const stars=n=>'★'.repeat(Number(n)||0)+'☆'.repeat(5-(Number(n)||0));
   const req=x=>`${esc(x.case_no||'#'+x.request_id)}｜${esc(x.level||'')}／${esc(x.subject?subjLabel(x.subject):'')}｜${esc(x.district||'')}`;
-  const cnt=k=>cls.filter(x=>x.reason===k).length;
+  const when=x=>x.updated_at||x.created_at,out=(x,ok)=>admBadge(OUT[x.outcome]||x.outcome,x.outcome===ok?'approved':'info');
+  // 一列：日期｜誰｜平均分數｜什麼時候評的；展開看三項分數、需求、Email、留言
+  const line=(x,ks,main,last,who)=>admTr(last===null?'g-fb3':'g-fb','',[tpDate(when(x)),main,`★ ${(ks.reduce((t,[k])=>t+Number(x[k]||0),0)/ks.length).toFixed(1)}`,...(last===null?[]:[last])],
+    `${admTable(null,ks.map(([k,n])=>[n,`<span class="star">${stars(x[k])}</span>`]))}<p class="note">${req(x)}${who?'｜'+esc(who):''}</p><p class="note admtext"><strong>留言：</strong>${x.comment?esc(x.comment):'（沒有文字）'}</p>`);
+  const avgs=(a,ks)=>a.length?'<p class="note">平均分數</p>'+admTable(ks.map(k=>k[1]),[ks.map(([k])=>avg(a,k))],'even'):'';
+  const none='沒有符合的資料。',name=x=>esc(x.teacher_name||'老師#'+x.teacher_id);
   v.innerHTML=`<p class="note">只有管理者看得到。家長在「確認上課」或「沒談好，重選老師」時評價老師；老師在「取消媒合（有聯絡上）」、「媒合成功」或「不同意媒合」時評價家長；家長在「關閉需求」時填原因並評價平台。</p>
-    <div class="card"><h2>上課前評價老師（${pre.length} 則）</h2>
-      ${pre.length?`<p class="note" style="margin:0 0 8px">平均：聯絡態度 ${avg(pre,'s1')}｜回覆速度 ${avg(pre,'s2')}｜說明清楚 ${avg(pre,'s3')}</p>`:''}
-      ${pre.length?pre.map(x=>`<div class="rev"><b>${esc(x.teacher_name||'老師#'+x.teacher_id)}</b> <span class="badge ${x.outcome==='confirmed'?'approved':'info'}">${OUT[x.outcome]||esc(x.outcome)}</span>
-        <p class="note" style="margin:2px 0">${req(x)}｜${esc(x.reviewer_email||'')}｜${esc(dateText(x.updated_at||x.created_at))}</p>
-        <div class="bars"><span>聯絡態度</span><span>${stars(x.s1)}</span><span>回覆速度</span><span>${stars(x.s2)}</span><span>說明清楚</span><span>${stars(x.s3)}</span></div>
-        ${x.comment?`<p>${esc(x.comment)}</p>`:''}</div>`).join(''):'<p class="note">目前還沒有資料。</p>'}</div>
-    <div class="card"><h2>老師評家長・上課前（${t2p.length} 則）</h2>
-      ${t2p.length?`<p class="note" style="margin:0 0 8px">平均：容易聯絡 ${avg(t2p,'s1')}｜需求資料正確 ${avg(t2p,'s2')}｜溝通態度 ${avg(t2p,'s3')}（其他老師只看得到這位家長三項合併的平均分數）</p>`:''}
-      ${t2p.length?t2p.map(x=>`<div class="rev"><b>${esc(x.teacher_name||'老師#'+x.teacher_id)} → ${esc(x.parent_email||'家長')}</b> <span class="badge ${x.outcome==='teacher_matched'?'approved':'info'}">${OUT[x.outcome]||esc(x.outcome)}</span>
-        <p class="note" style="margin:2px 0">${req(x)}｜${esc(dateText(x.updated_at||x.created_at))}</p>
-        <div class="bars"><span>容易聯絡</span><span>${stars(x.s1)}</span><span>需求資料正確</span><span>${stars(x.s2)}</span><span>溝通態度</span><span>${stars(x.s3)}</span></div>
-        ${x.comment?`<p>${esc(x.comment)}</p>`:''}</div>`).join(''):'<p class="note">目前還沒有資料。</p>'}</div>
-    <div class="card"><h2>關閉需求回饋（${cls.length} 則）</h2>
-      ${cls.length?`${admBars(Object.keys(RSN).map(k=>[RSN[k],cnt(k)]),'則')}<p class="note" style="margin:8px 0">平均：找老師容易嗎 ${avg(cls,'s_find')}｜操作好用嗎 ${avg(cls,'s_ease')}｜整體滿意度 ${avg(cls,'s_overall')}</p>`:''}
-      ${cls.length?cls.map(x=>`<div class="rev"><b>${esc(RSN[x.reason]||x.reason)}</b>
-        <p class="note" style="margin:2px 0">${req(x)}｜${esc(x.parent_email||'')}｜${esc(dateText(x.created_at))}</p>
-        <div class="bars"><span>找老師容易嗎</span><span>${stars(x.s_find)}</span><span>操作好用嗎</span><span>${stars(x.s_ease)}</span><span>整體滿意度</span><span>${stars(x.s_overall)}</span></div>
-        ${x.comment?`<p>${esc(x.comment)}</p>`:''}</div>`).join(''):'<p class="note">目前還沒有資料。</p>'}</div>`;
+    ${admDateBar('feedback','日期')}<p class="note" id="admCount" role="status" style="margin:6px 0 12px"></p><div id="admList"></div>`;
+  const draw=()=>{
+    const p=pre.filter(x=>x.direction==='p2t'&&admIn('feedback',when(x))),t=pre.filter(x=>x.direction==='t2p'&&admIn('feedback',when(x))),c=cls.filter(x=>admIn('feedback',when(x)));
+    $('#admCount').textContent=`共 ${p.length+t.length+c.length} 則${admRange('feedback')}`;
+    $('#admList').innerHTML=admSec(`上課前評價老師（${p.length} 則）`,avgs(p,P2T)+admList('g-fb',['日期','老師','平均','時機'],p.map(x=>line(x,P2T,`<b>${name(x)}</b><small>${esc(x.case_no||'')}</small>`,out(x,'confirmed'),x.reviewer_email)),none))
+      +admSec(`老師評家長・上課前（${t.length} 則）`,avgs(t,T2P)+(t.length?'<p class="note">其他老師只看得到這位家長三項合併的平均分數。</p>':'')+admList('g-fb',['日期','家長','平均','時機'],t.map(x=>line(x,T2P,`<b>${esc(x.parent_email||'家長')}</b><small>${name(x)}評</small>`,out(x,'teacher_matched'),'')),none))
+      +admSec(`關閉需求回饋（${c.length} 則）`,(c.length?admTable(['關閉原因','則數','占全部'],Object.keys(RSN).map(k=>{const n=c.filter(x=>x.reason===k).length;return [RSN[k],n,pct(n,c.length)];})):'')+avgs(c,CLS)+admList('g-fb3',['日期','原因','平均'],c.map(x=>line(x,CLS,`<b>${esc(RSN[x.reason]||x.reason)}</b><small>${esc(x.case_no||'')}</small>`,null,x.parent_email)),none));
+  };
+  draw();bindAdmDate('feedback',draw);
 }
 /* 數據儀表板：所有數字由資料庫函式 admin_dashboard 計算（僅管理員可呼叫）；時間以台灣時間的日期為界 */
 const ADM_RANGES=[[7,'近 7 天'],[30,'近 30 天'],[0,'全部']];
@@ -1763,7 +1759,7 @@ async function renderAdminContent(seq,kind){
   let list;
   try{list=await (isReq?Store.adminListRequests():Store.adminListReviews());}catch(e){if(seq===navSeq&&$('#admBody'))body.innerHTML=errorHTML(e);return;}
   if(seq!==navSeq||!$('#admBody'))return;
-  const filters=isReq?[['all','全部'],['open','開放中'],['closed','已關閉'],['hidden','已下架']]:[['all','全部'],['visible','顯示中'],['hidden','已隱藏']];
+  const filters=isReq?[['all','全部'],['open','開放中'],['matched','媒合成功'],['closed','已關閉'],['hidden','已下架']]:[['all','全部'],['visible','顯示中'],['hidden','已隱藏']];
   const getF=()=>isReq?admReqFilter:admRevFilter,getQ=()=>isReq?admReqQuery:admRevQuery;
   const dk=isReq?'requests':'reviews',cnt=k=>list.filter(x=>(k==='all'||x.status===k)&&admIn(dk,x.created_at)).length;
   body.innerHTML=`${isReq?'':admRevModeHTML()}<p class="note" style="margin:0 0 10px">${isReq
@@ -2776,7 +2772,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-27 09:45';
+const APP_VERSION='2026-12-27 15:48';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
