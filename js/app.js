@@ -252,6 +252,7 @@ const Store={
     const {data:ed}=await DB.from('teacher_profile_edits').select('*').eq('teacher_id',t.id).maybeSingle();   // 已通過老師送審中或被退回的修改
     return {teacher:normalizeOwn(t),private:p,edit:ed||null};
   },
+  async featuredIds(){const {data,error}=await DB.rpc('featured_teachers');if(error)throw error;return arr(data).sort((x,y)=>x.pos-y.pos).map(x=>Number(x.teacher_id));},
   async myTeacherConsent(){const {data,error}=await DB.rpc('my_teacher_consent');if(error)throw error;return data||{};},
   async recordTeacherConsent(c){const {error}=await DB.rpc('record_teacher_consent',{p_version:TCONSENT_VERSION,p_items:c.items,p_social:c.social});if(error)throw error;},
   async setTeacherSocial(on){const {error}=await DB.rpc('set_teacher_social',{p_on:!!on});if(error)throw error;},
@@ -879,8 +880,8 @@ const emptyHTML='<div class="card empty"><h3>找不到符合條件的老師</h3>
 async function renderHome(){
   const box=$('#featured');box.innerHTML=loadingHTML;
   try{
-    const all=(await Store.listTeachers()).slice();   // 創始會員優先，同組內照評價排序
-    const sorted=sortByRating(all),list=sorted.filter(t=>t.is_founder).concat(sorted.filter(t=>!t.is_founder)).slice(0,4);
+    const [all,ids]=await Promise.all([Store.listTeachers(),Store.featuredIds()]);   // 名單和順序由資料庫決定
+    const list=ids.map(id=>all.find(t=>Number(t.id)===id)).filter(Boolean);
     box.innerHTML=list.length?list.map(t=>cardHTML(t)).join(''):'<div class="card empty"><h3>目前還沒有老師</h3><p>老師審核通過後會顯示在這裡。</p></div>';
   }catch(e){box.innerHTML=errorHTML(e);}
 }
@@ -2721,7 +2722,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-27 00:21';
+const APP_VERSION='2026-12-27 08:07';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

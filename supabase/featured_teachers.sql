@@ -1,0 +1,3 @@
+-- 首頁「推薦老師」：名單和順序由資料庫決定，網站呼叫 public.featured_teachers()
+-- 規則與設定只放在資料庫（public.featured_settings、public.featured_pick），不寫在這個公開的程式庫
+-- 不公開（searchable=false）或非審核通過的老師不會出現
