@@ -1,0 +1,4 @@
+-- 照片空間用量（2026-12-27，已套用）
+-- storage_usage_log：每 6 小時一筆（排程 photo-storage-usage，台灣時間 03／09／15／21 點），保留 400 天
+-- storage_usage_now()／storage_usage_record()：只給資料庫內部用
+-- admin_storage_usage()：後台「數據」的小卡，僅管理者；額度與提醒門檻在 app_settings（storage_quota_mb、storage_warn_pct）

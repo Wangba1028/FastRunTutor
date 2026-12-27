@@ -1001,3 +1001,7 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 /* 手機首頁「歡迎各校…」：縮小標籤和留白 */
 @media(max-width:700px){.sect:has(#uniList){padding-top:14px;padding-bottom:6px}.sect:has(#uniList) h2{margin:0 0 8px}#uniList{gap:6px}#uniList>*{padding:2px 9px;line-height:1.5}.sect:has(#uniList) .note{margin:8px 0;line-height:1.5}.sect:has(.howto) .note{margin:8px 0 0;line-height:1.5}.sect:has(.howto){padding-bottom:0}}
 #avBtns[hidden],#avConfirm[hidden]{display:none}   /* .row 的排版會蓋掉 hidden，大頭照按鈕要真的藏起來 */
+
+/* 後台「數據」：照片空間小卡 */
+#stoCard{margin-bottom:12px}.stobar{height:10px;border-radius:99px;background:var(--blue-l);overflow:hidden;margin-top:10px}.stobar span{display:block;height:100%;background:var(--blue)}.stobar span.warn{background:#F97316}
+.stolog{margin-top:10px}.stolog summary{cursor:pointer}.stolog table{width:100%;border-collapse:collapse;margin-top:6px;font-size:.88rem}.stolog th,.stolog td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line,#DCE5F2);white-space:nowrap}
