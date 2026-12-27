@@ -1025,7 +1025,7 @@ const startText=r=>r.start_asap?'盡快':(r.start_date||'');
 const dateText=v=>String(v||'').slice(0,10);
 // 指引框：藍框一句話＋箭頭，下面是橘色大按鈕（只放現在該按的那一顆）
 // 要按的地方：框裡一個標題＋灰色說明，按鈕白底藍框（家長、老師同一種樣式）
-// 會動的手指：指著要處理的卡片的「點開處理」（展開後由 CSS 隱藏），以及點開後希望他按的那一顆；「談好了嗎」故意不指，讓家長自己選（家長「我的發布」、老師「我的接單」共用；圖形來自 Tabler Icons，MIT）
+// 會動的手指：指著要處理的卡片的「點開處理」（展開後由 CSS 隱藏），以及點開後希望他按的那一顆（家長「我的發布」、老師「我的接單」共用；圖形來自 Tabler Icons，MIT）
 const FINGER='<span class="tapfinger" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><g fill="#fff"><path d="M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0v2.5"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0v1.5"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7l-.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47"/></g><g class="ray"><path d="M5 3l-1 -1"/><path d="M4 7h-1"/><path d="M14 3l1 -1"/><path d="M15 6h1"/></g></svg></span>';
 const actBox=(title,note,btns,one)=>`<div class="selbanner st-todo bnrow actbox${one?' one':''}"><span class="acttx">${esc(title)}<small class="bnsub">${esc(note)}</small></span><span class="bnbtns">${btns}</span></div>`;
 // 公開課程需求：只有已審核老師看得到；沒有任何家長聯絡資料
@@ -2247,7 +2247,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
   else if(active&&activeUnl&&m&&m.parent_confirmed_at&&!m.matched_at)
     head=`<div class="selbanner st-info bnrow" role="status"><span>您已確認上課，等待老師確認：<bdi class="nowrap">${esc(active.teacher_name)}</bdi></span>${r.status==='open'?'<button class="btn ghost sm" type="button" data-act="pwithdraw">撤回確認</button>':''}</div><p class="note selnote" style="margin:4px 0 0">老師確認後就媒合成功，這筆需求會移到上方「媒合成功」頁籤。老師一直沒有回覆時，可以撤回確認，再重選老師。</p>`;
   else if(active)head=activeUnl
-    ?`<div class="selbanner st-todo bnrow" role="status"><span>${m&&m.teacher_rejected_at?`老師已同意：${esc(active.teacher_name)}`:`${esc(active.teacher_name)}老師應該已經聯絡您`}</span>${r.status==='open'?`<span class="bnbtns"><button class="btn cta" type="button" data-act="pconfirm" data-tname="${esc(active.teacher_name)}">已談好，確認上課</button><button class="btn ghost sm" type="button" data-act="restart" data-tname="${esc(active.teacher_name)}">沒談好，重選老師</button></span>`:''}</div><p class="note selnote" style="margin:4px 0 0">${m&&m.teacher_rejected_at?'老師表示尚未媒合，如有疑問請直接聯絡老師。':'<b class="bncall">請和老師談好上課時間、地點與學費。</b>談好了，請按「已談好，確認上課」；沒談好，請按「沒談好，重選老師」。<br>還沒接到聯絡的話，請留意電話和訊息。'}</p>`
+    ?`<div class="selbanner st-todo bnrow" role="status"><span>${m&&m.teacher_rejected_at?`老師已同意：${esc(active.teacher_name)}`:`${esc(active.teacher_name)}老師應該已經聯絡您`}</span>${r.status==='open'?`<span class="bnbtns"><button class="btn cta" type="button" data-act="pconfirm" data-tname="${esc(active.teacher_name)}">已談好，確認上課${FINGER}</button><button class="btn ghost sm" type="button" data-act="restart" data-tname="${esc(active.teacher_name)}">沒談好，重選老師</button></span>`:''}</div><p class="note selnote" style="margin:4px 0 0">${m&&m.teacher_rejected_at?'老師表示尚未媒合，如有疑問請直接聯絡老師。':'<b class="bncall">請和老師談好上課時間、地點與學費。</b>談好了，請按「已談好，確認上課」；沒談好，請按「沒談好，重選老師」。<br>還沒接到聯絡的話，請留意電話和訊息。'}</p>`
     :`<div class="selbanner st-info bnrow" role="status"><span>等待老師聯絡：${esc(active.teacher_name)}</span>${r.status==='open'?'<button class="btn ghost sm" type="button" data-act="cancelsel" data-unl="0"'+(activeApp&&activeApp.source==='parent_invite'?' data-inv="1"':'')+'>取消選擇，重選老師</button>':''}</div><p class="note selnote" style="margin:4px 0 0">老師同意後，才會取得您的聯絡資料並主動聯絡您。</p>`;
   else if(sels[0]&&sels[0].cancel_reason==='parent_not_agreed'&&r.status==='open')
     head=`<div class="selbanner st-todo" role="status">請重選老師</div><p class="note selnote" style="margin:4px 0 0">您和${esc(sels[0].teacher_name)}沒談好，${list.length?'請從下方表達意願的老師中重選一位。':'等其他老師表達意願後，再從下方選擇。'}</p>`;
@@ -2765,7 +2765,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-27 16:20';
+const APP_VERSION='2026-12-27 16:31';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
