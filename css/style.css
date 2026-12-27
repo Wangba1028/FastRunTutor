@@ -1047,3 +1047,6 @@ details.admtr[open]{background:#EEF4FF;border-bottom:1.5px solid var(--blue)}.ad
 /* 很窄的手機：「已談好」「沒談好」上下疊，手指改放左邊往右指，才不會壓到下面那顆 */
 @media(max-width:400px){.btn[data-act="pconfirm"]>.tapfinger{left:-32px;bottom:calc(50% - 14px);animation-name:tapfingerR}.btn[data-act="pconfirm"]>.tapfinger svg{transform:rotate(90deg)}}
 @keyframes tapfingerR{0%,27%,55%,100%{transform:none}14%,41%{transform:translateX(5px)}}
+/* 手機：家長卡片下方按鈕縮小（選擇這位老師／不適合／看介紹／關閉需求） */
+@media(max-width:700px){#main #myRequests .appbar .appbtns .btn,#main #myRequests .unlrow .btn[data-act="close"]{padding:6px 13px!important;font-size:.88rem!important;line-height:1.4!important;min-height:0!important}
+#main #myRequests .unlrow .btn[data-act="close"]{margin-top:10px}}
