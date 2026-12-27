@@ -1002,9 +1002,10 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 @media(max-width:700px){.sect:has(#uniList){padding-top:14px;padding-bottom:6px}.sect:has(#uniList) h2{margin:0 0 8px}#uniList{gap:6px}#uniList>*{padding:2px 9px;line-height:1.5}.sect:has(#uniList) .note{margin:8px 0;line-height:1.5}.sect:has(.howto) .note{margin:8px 0 0;line-height:1.5}.sect:has(.howto){padding-bottom:0}}
 #avBtns[hidden],#avConfirm[hidden]{display:none}   /* .row 的排版會蓋掉 hidden，大頭照按鈕要真的藏起來 */
 
-/* 後台「數據」：照片空間小卡 */
-#stoCard{margin-bottom:12px}.stobar{height:10px;border-radius:99px;background:var(--blue-l);overflow:hidden;margin-top:10px}.stobar span{display:block;height:100%;background:var(--blue)}.stobar span.warn{background:#F97316}
-.stolog{margin-top:10px}.stolog summary{cursor:pointer}.stolog table{width:100%;border-collapse:collapse;margin-top:6px;font-size:.88rem}.stolog th,.stolog td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line,#DCE5F2);white-space:nowrap}
+/* 後台「數據」：照片空間（給自己看的，用列表，不用卡片） */
+#admSto{margin-bottom:18px}#admSto h2{font-size:1.05rem;margin:0 0 4px}
+.admlist{list-style:none;margin:0;padding:0}.admlist li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.92rem}.admlist span{color:var(--mute)}.admlist b{font-weight:600;text-align:right}
+#admSto .stolog{border:0;padding:0;margin:0;background:none;box-shadow:none}.stolog summary{cursor:pointer;padding:8px 0;font-size:.92rem}.stolog table{width:100%;border-collapse:collapse;font-size:.86rem}.stolog th,.stolog td{text-align:left;padding:4px 6px 4px 0;border-bottom:1px solid var(--line);white-space:nowrap}
 
 /* 管理者後台：標籤分兩層，上面大類、下面小標籤 */
 nav.admtop{padding-bottom:0;border-bottom:0;margin-bottom:10px}

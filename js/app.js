@@ -1520,7 +1520,7 @@ function admBars(rows,unit){
   const max=Math.max(1,...rows.map(r=>r[1]));
   return `<ul class="hbars">${rows.map(([k,n,sub])=>`<li title="${esc(k)}：${n} ${unit}${sub?'（'+esc(sub)+'）':''}"><span class="bk">${esc(k)}</span><span class="bt"><span class="bf" style="width:${n?Math.max(2,n/max*100):0}%"></span></span><span class="bn">${n}${sub?`<small>${esc(sub)}</small>`:''}</span></li>`).join('')}</ul>`;
 }
-// 照片空間小卡（只有管理者看得到）：額度與提醒門檻在資料庫 app_settings
+// 照片空間列表（只有管理者看得到）：額度與提醒門檻在資料庫 app_settings
 const sizeText=b=>{b=Number(b)||0;const a=Math.abs(b);return a>=1048576000?+(b/1073741824).toFixed(2)+' GB':a>=1048576?+(b/1048576).toFixed(1)+' MB':a?+(b/1024).toFixed(a<10240?1:0)+' KB':'0';};
 const diffText=b=>b>0?'＋'+sizeText(b):b<0?'－'+sizeText(-b):'沒有變';
 function storageHTML(u){
@@ -1528,21 +1528,20 @@ function storageHTML(u){
   // 跟 h 小時前最接近的一筆比（前後差 4 小時內才算）；紀錄還不夠久就不顯示
   const since=h=>{const c=log.map(l=>({l,a:(Date.now()-new Date(l.at))/36e5})).sort((x,y)=>Math.abs(x.a-h)-Math.abs(y.a-h))[0];return c&&Math.abs(c.a-h)<=4?{d:used-c.l.used,days:c.a/24}:null;};
   const d1=since(24),d7=since(168),left=Math.max(0,quota-used),days=d7&&d7.d>0?Math.floor(left/(d7.d/d7.days)):0;
-  const box=(b,t)=>`<div><b>${b}</b><span>${t}</span></div>`;
-  return `<div class="card" id="stoCard"><h2>照片空間</h2>
-    ${warn?`<div class="notice" role="alert" style="margin-bottom:10px">已經用了 ${Math.floor(p)}%，請考慮清理照片或升級方案。</div>`:''}
-    <div class="emkpi">${box(sizeText(left),'還剩下')}${box(sizeText(used),`已用（共 ${sizeText(quota)}）`)}${box(d1?diffText(d1.d):'—','近 24 小時')}${box(d7?diffText(d7.d):'—','近 7 天')}</div>
-    <div class="stobar" aria-hidden="true"><span class="${warn?'warn':''}" style="width:${used?Math.min(100,Math.max(1,p)):0}%"></span></div>
-    <p class="note" style="margin:6px 0 0">已用 ${p&&p<0.1?'不到 0.1':+p.toFixed(1)}%｜${Number(u.files)||0} 張照片｜沒在用的 ${Number(u.unused_files)||0} 張${Number(u.unused)?`（${sizeText(u.unused)}）`:''}${days?`<br>照近 7 天的速度，大約還能用 ${days>3650?'10 年以上':days+' 天'}`:''}</p>
-    ${log.length?`<details class="stolog"><summary>每 6 小時的紀錄</summary><table><thead><tr><th>時間</th><th>已用</th><th>增減</th><th>張數</th></tr></thead><tbody>${log.slice(0,28).map((x,i)=>`<tr><td>${esc(new Date(x.at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}))}</td><td>${sizeText(x.used)}</td><td>${log[i+1]?diffText(x.used-log[i+1].used):'—'}</td><td>${x.files}</td></tr>`).join('')}</tbody></table></details>`:''}</div>`;
+  const row=(k,v)=>`<li><span>${k}</span><b>${v}</b></li>`,none='還沒有紀錄';
+  return `<h2>照片空間</h2>${warn?`<div class="notice" role="alert" style="margin-bottom:8px">已經用了 ${Math.floor(p)}%，請考慮清理照片或升級方案。</div>`:''}
+    <ul class="admlist">${row('還剩下',sizeText(left))}${row('已用',`${sizeText(used)}／${sizeText(quota)}（${p&&p<0.1?'不到 0.1':+p.toFixed(1)}%）`)}
+      ${row('近 24 小時',d1?diffText(d1.d):none)}${row('近 7 天',d7?diffText(d7.d):none)}${days?row('照近 7 天的速度，還能用',days>3650?'10 年以上':`約 ${days} 天`):''}
+      ${row('照片',`${Number(u.files)||0} 張`)}${row('沒在用的',`${Number(u.unused_files)||0} 張${Number(u.unused)?`（${sizeText(u.unused)}）`:''}`)}</ul>
+    ${log.length?`<details class="stolog"><summary>每 6 小時的紀錄</summary><table><thead><tr><th>時間</th><th>已用</th><th>增減</th><th>張數</th></tr></thead><tbody>${log.slice(0,28).map((x,i)=>`<tr><td>${esc(new Date(x.at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}))}</td><td>${sizeText(x.used)}</td><td>${log[i+1]?diffText(x.used-log[i+1].used):'—'}</td><td>${x.files}</td></tr>`).join('')}</tbody></table></details>`:''}`;
 }
 async function renderAdminStats(seq){
   const v=$('#admBody');if(!v)return;
-  v.innerHTML=`<div class="segbtns" role="group" aria-label="統計期間" style="margin-bottom:12px">${ADM_RANGES.map(([d,n])=>`<button type="button" class="segbtn" data-days="${d}" aria-pressed="${d===admDays}">${n}</button>`).join('')}</div><div id="admStats">${loadingHTML}</div>`;
+  v.innerHTML=`<div id="admSto"></div><div class="segbtns" role="group" aria-label="統計期間" style="margin-bottom:12px">${ADM_RANGES.map(([d,n])=>`<button type="button" class="segbtn" data-days="${d}" aria-pressed="${d===admDays}">${n}</button>`).join('')}</div><div id="admStats">${loadingHTML}</div>`;
   $$('#admBody [data-days]').forEach(b=>{b.onclick=()=>{admDays=Number(b.dataset.days);renderAdminStats(navSeq);};});
   const box=$('#admStats');
-  let d,sto='';
-  try{sto=storageHTML(await Store.adminStorageUsage());}catch(e){sto='<div class="card"><h2>照片空間</h2><p class="note">暫時讀不到用量，請稍後再看。</p></div>';}
+  Store.adminStorageUsage().then(storageHTML).catch(()=>'<h2>照片空間</h2><p class="note">暫時讀不到用量，請稍後再看。</p>').then(h=>{const b=$('#admSto');if(b&&seq===navSeq)b.innerHTML=h;});
+  let d;
   try{d=await Store.adminDashboard(admDays);}catch(e){if(seq===navSeq&&$('#admStats'))box.innerHTML=errorHTML(e);return;}
   if(seq!==navSeq||!$('#admStats'))return;
   const N=k=>Number(d[k])||0,obj=k=>d[k]&&typeof d[k]==='object'?d[k]:{};
@@ -1557,7 +1556,7 @@ async function renderAdminStats(seq){
     return [l,rows,rows.reduce((t,r)=>t+r[1],0)];});
   const otherSubj=Object.keys(subj).filter(k=>!CONFIG.levels.some(l=>k.startsWith(l)));
   const none='<p class="note">這段期間還沒有需求。</p>';
-  box.innerHTML=`${sto}<p class="note" style="margin:0 0 10px">統計期間：${esc(range)}</p>
+  box.innerHTML=`<p class="note" style="margin:0 0 10px">統計期間：${esc(range)}</p>
     <div class="card"><h2>新註冊</h2><ul class="stats">
       <li><span>新帳號</span><strong>${N('new_users')}</strong></li><li><span>新老師</span><strong>${N('new_teachers')}</strong></li>
       <li><span>新需求</span><strong>${req}</strong></li><li><span>老師接單次數</span><strong>${N('applications')}</strong></li>
@@ -2762,7 +2761,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-27 09:22';
+const APP_VERSION='2026-12-27 09:27';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
