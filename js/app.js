@@ -1025,6 +1025,8 @@ const startText=r=>r.start_asap?'盡快':(r.start_date||'');
 const dateText=v=>String(v||'').slice(0,10);
 // 指引框：藍框一句話＋箭頭，下面是橘色大按鈕（只放現在該按的那一顆）
 // 要按的地方：框裡一個標題＋灰色說明，按鈕白底藍框（家長、老師同一種樣式）
+// 會動的手指：指著要處理的卡片的「點開處理」，展開後由 CSS 隱藏（家長「我的發布」、老師「我的接單」共用；圖形來自 Tabler Icons，MIT）
+const FINGER='<span class="tapfinger" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><g fill="#fff"><path d="M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0v2.5"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0v1.5"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7l-.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47"/></g><g class="ray"><path d="M5 3l-1 -1"/><path d="M4 7h-1"/><path d="M14 3l1 -1"/><path d="M15 6h1"/></g></svg></span>';
 const actBox=(title,note,btns,one)=>`<div class="selbanner st-todo bnrow actbox${one?' one':''}"><span class="acttx">${esc(title)}<small class="bnsub">${esc(note)}</small></span><span class="bnbtns">${btns}</span></div>`;
 // 公開課程需求：只有已審核老師看得到；沒有任何家長聯絡資料
 let boardN=null;
@@ -1306,7 +1308,7 @@ async function renderMyApps(t,seq,opt={}){
   // 版本 4：不分步驟按鈕，全部放同一個清單（跟家長「我的發布」一樣）。依步驟排序，同步驟需求編號小的在上；已結束收在最下面
   const rank=a=>{const g=grp(a);if(g==='todo')return 1;if(g==='unl')return a.match_state==='parent_confirmed'?3:2;if(g==='match')return clsMap[a.request_id]?6:4;if(g==='wait')return 5;return 9;};
   const ordered=list.slice().sort((x,y)=>rank(x)-rank(y)||String(x.case_no||'').localeCompare(String(y.case_no||''))||Number(x.request_id)-Number(y.request_id));
-  const rowOf=a=>{const g=grp(a);appTab=g;const h=g==='todo'?todoCard(a):g==='unl'||g==='match'?unlRow(a):g==='done'&&a.unlocked_at?unlRow(a):smallRow(a);return rank(a)<=4?h.replace('class="unlrow','class="unlrow act'):h;};   // 橘色（要老師處理）的卡片加 act：展開字樣為「點開處理」
+  const rowOf=a=>{const g=grp(a);appTab=g;const h=g==='todo'?todoCard(a):g==='unl'||g==='match'?unlRow(a):g==='done'&&a.unlocked_at?unlRow(a):smallRow(a);return rank(a)<=4?h.replace('class="unlrow','class="unlrow act').replace('</summary>',FINGER+'</summary>'):h;};   // 橘色（要老師處理）的卡片加 act：展開字樣為「點開處理」
   // 「媒合成功」頁籤只放媒合成功的需求；「我的接單」放其他（進行中＋已結束）
   const isM=a=>grp(a)==='match',nM=ordered.filter(a=>rank(a)===4).length;
   {const c=$('#tMatchN');if(c){c.textContent=nM;c.hidden=!nM;}}
@@ -2343,7 +2345,7 @@ async function loadMyRequests(seq){
     const avs=r._st[3]>=9?'':(selApp?[selApp]:selA?[]:apps.slice(0,4)).map(a=>avatarTag(a,'miniav')).join('');   // 已選老師後只顯示被選的那位
     return `<details class="unlrow reqrow${cls==='or'&&r._st[3]<9?' act':''}" data-rid="${r.id}"${open?' open':''}>
       <summary><span class="unlmain">${caseNo(r)}<strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}</span><b class="feeinline">${Number(r.budget)} 元／時</b>
-        <span class="unlsub"><span class="reqst ${cls}">${SHOW_STEP_NO&&r._st[3]<9?r._st[3]+'．':''}${r._st[3]>=9?(txt==='已下架'?IC_EYE_OFF:IC_LOCK):''}${esc(txt)}</span>${avs&&sub?'<span class="whogrp">':''}${avs?`<span class="miniavs">${avs}</span>`:''}${sub?`<span style="color:var(--mute)">${esc(sub)}</span>`:''}${avs&&sub?'</span>':''}${soon?`<span class="badge pending">${IC_CLOCK}${leftText(left)}</span>`:''}</span></summary>
+        <span class="unlsub"><span class="reqst ${cls}">${SHOW_STEP_NO&&r._st[3]<9?r._st[3]+'．':''}${r._st[3]>=9?(txt==='已下架'?IC_EYE_OFF:IC_LOCK):''}${esc(txt)}</span>${avs&&sub?'<span class="whogrp">':''}${avs?`<span class="miniavs">${avs}</span>`:''}${sub?`<span style="color:var(--mute)">${esc(sub)}</span>`:''}${avs&&sub?'</span>':''}${soon?`<span class="badge pending">${IC_CLOCK}${leftText(left)}</span>`:''}</span>${cls==='or'&&r._st[3]<9&&(r._st[3]>1||apps.length)?FINGER:''}</summary>
       <p class="note selnote" style="margin:6px 0 0">${esc(r.mode)}｜${esc(r.frequency)}｜期望開始：${esc(start)}｜發布於 ${esc(String(r.created_at||'').slice(0,10))}｜<a href="#" class="viewmine" data-view="${r.id}">查看我填的內容</a></p>
       ${soon?`<div class="notice expbox"><span>${IC_CLOCK}這筆需求最近沒有動靜，${left<=1?'即將':`${left} 天後會`}自動關閉。</span><button class="btn ghost sm" type="button" data-act="extend">繼續開放 ${CFG.auto_close_days} 天</button></div>`:''}${r.auto_closed_at&&r.status==='closed'?'<p class="note">這筆需求 '+CFG.auto_close_days+' 天沒有動靜，已自動關閉。如果還需要老師，請重新發布。</p>':''}
       ${r._st[3]>=9?'':applicantsHTML(r,apps,selReq[r.id]||[],appsErr,pendSet,mByReq[r.id])}
@@ -2763,7 +2765,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-27 16:02';
+const APP_VERSION='2026-12-27 16:15';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
