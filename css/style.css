@@ -1050,3 +1050,4 @@ details.admtr[open]{background:#EEF4FF;border-bottom:1.5px solid var(--blue)}.ad
 /* 手機：家長卡片下方按鈕縮小（選擇這位老師／不適合／看介紹／關閉需求） */
 @media(max-width:700px){#main #myRequests .appbar .appbtns .btn,#main #myRequests .unlrow .btn[data-act="close"]{padding:6px 13px!important;font-size:.88rem!important;line-height:1.4!important;min-height:0!important}
 #main #myRequests .unlrow .btn[data-act="close"]{margin-top:10px}}
+#tutorForm .tcw{background:#F8FAFF;border-color:#DBE5F7}   /* 登記表單「送出前請確認」跟其他區同底色 */

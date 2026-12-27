@@ -993,6 +993,26 @@ function setupHighlights(form,base){
   form._hiDraw=draw;
   form.addEventListener('input',draw);form.addEventListener('change',draw);draw();
 }
+// 登記表單的「更多照片」：跟「我的介紹」同樣放第 3 區（後面的編號往後順延）；先選好，送出登記成功後才上傳
+const PHOTO_RULES='照片裡有其他人時，請先取得對方同意；未成年學生需家長同意。<br>上傳學生證、成績單或獎狀時，請先遮住學號、身分證字號、生日等個資。';
+function setupRegPhotos(form){
+  const b=$$('.fbox[data-sec]',form);if(!b[1])return;
+  const box=document.createElement('div');box.className='fbox tpub';box.id='regPhotos';b[1].after(box);
+  b.slice(2).concat($$('.tcw',form)).forEach(x=>{const n=$('.fsecno',x);if(n)n.textContent=Number(n.textContent)+1;});
+  const list=form._phs=[];
+  const draw=(m='')=>{
+    box.innerHTML=`<div class="fsec inline"><h3><span class="fsecno">3</span>更多照片（選填）</h3><span class="fsechint">家長看得到</span></div><p class="note" style="margin:0">最多 ${PHOTO_MAX} 張，家長點進您的介紹就能看到。可以放上課、生活或得獎的照片，送出登記時一起上傳。</p>
+      <div class="tpphotos">${list.map((x,i)=>`<div class="phbox"><img src="${x.url}" alt="照片 ${i+1}"><button type="button" class="phdel" data-ph="${i}" aria-label="移除照片 ${i+1}">✕</button></div>`).join('')}${list.length<PHOTO_MAX?'<label class="phadd" for="regPhFile"><b>＋</b>新增照片</label>':''}</div>
+      <input type="file" id="regPhFile" accept="image/jpeg,image/png,image/webp" hidden>
+      <p class="note" style="margin:8px 0 0">${PHOTO_RULES}</p><div id="regPhMsg" role="status">${m}</div>`;
+    $('#regPhFile',box).onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+      const l=$('.phadd',box);e.target.disabled=true;if(l)l.classList.add('disabled');
+      try{const blob=await preparePhoto(f);list.push({blob,url:URL.createObjectURL(blob)});draw();}
+      catch(err){draw(`<p class="err">${esc(avatarError(err))}</p>`);}};
+    $$('.phdel',box).forEach(d=>{d.onclick=()=>{const x=list.splice(Number(d.dataset.ph),1)[0];if(x)URL.revokeObjectURL(x.url);draw();};});
+  };
+  draw();
+}
 async function renderBecome(seq){
   const v=$('#becomeView');if(!v)return;
   if(!DB){v.innerHTML='<div class="notice" role="alert">目前無法連線到資料庫，暫時無法登記。</div>';return;}
@@ -1016,9 +1036,12 @@ async function renderBecome(seq){
     flash='登記成功！您的介紹目前是「審核中」，平台審核通過後才會出現在搜尋結果。';
     const fm=$('#tutorForm');
     if(fm&&fm._avBlob&&created){try{await Store.uploadAvatar({id:created.id,avatar_url:null},fm._avBlob);}catch(e){flash+='（大頭照上傳失敗，請在「我的介紹」重新上傳）';}}
+    if(fm&&fm._phs&&created){let bad=0;for(const x of fm._phs){try{await Store.addPhoto({id:created.id},x.blob);}catch(e){bad++;}}
+      if(bad)flash+=`（有 ${bad} 張照片上傳失敗，請在「我的介紹」的「更多照片」重新上傳）`;}
     return {saved:true,message:flash,after:toDash};
   },'送出登記','',{demo:false,consent:'6',values:{name:Auth.displayName(),email:Auth.user.email||''}});
   setupHighlights($('#tutorForm'),null);
+  setupRegPhotos($('#tutorForm'));
 }
 const TSTATUS={pending:'審核中',approved:'已通過',rejected:'未通過',suspended:'已停權'};
 const startText=r=>r.start_asap?'盡快':(r.start_date||'');
@@ -2105,7 +2128,7 @@ function setupPhotosCard(t){
     box.innerHTML=`<div class="fsec inline"><h3><span class="fsecno">3</span>更多照片（${t.photos.length}／${PHOTO_MAX}）</h3><span class="fsechint">家長看得到</span></div><p class="note" style="margin:0">最多 ${PHOTO_MAX} 張，家長點進您的介紹就能看到。可以放上課、生活或得獎的照片，${t.status==='approved'?'新增後會立即公開':'審核通過後會公開'}。</p>
       <div class="tpphotos">${t.photos.map((x,i)=>`<div class="phbox"><img src="${esc(avatarSrc(x)||'')}" alt="照片 ${i+1}"><button type="button" class="phdel" data-ph="${i}" aria-label="刪除照片 ${i+1}">✕</button></div>`).join('')}${t.photos.length<PHOTO_MAX?'<label class="phadd" for="phFile"><b>＋</b>新增照片</label>':''}</div>
       <input type="file" id="phFile" accept="image/jpeg,image/png,image/webp" hidden>
-      <p class="note" style="margin:8px 0 0">照片裡有其他人時，請先取得對方同意；未成年學生需家長同意。<br>上傳學生證、成績單或獎狀時，請先遮住學號、身分證字號、生日等個資。</p><div id="phMsg" role="status">${m}</div>`;
+      <p class="note" style="margin:8px 0 0">${PHOTO_RULES}</p><div id="phMsg" role="status">${m}</div>`;
     const lock=on=>{$$('.phdel',box).forEach(b=>{b.disabled=on;});$('#phFile').disabled=on;const l=$('.phadd',box);if(l)l.classList.toggle('disabled',on);};
     const say=(c,x)=>{$('#phMsg').innerHTML=`<p class="${c}">${esc(x)}</p>`;};
     $('#phFile').onchange=async e=>{
@@ -2747,7 +2770,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-27 17:57';
+const APP_VERSION='2026-12-27 18:19';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
