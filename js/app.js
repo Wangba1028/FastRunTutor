@@ -1025,7 +1025,7 @@ const startText=r=>r.start_asap?'盡快':(r.start_date||'');
 const dateText=v=>String(v||'').slice(0,10);
 // 指引框：藍框一句話＋箭頭，下面是橘色大按鈕（只放現在該按的那一顆）
 // 要按的地方：框裡一個標題＋灰色說明，按鈕白底藍框（家長、老師同一種樣式）
-// 會動的手指：指著要處理的卡片的「點開處理」，展開後由 CSS 隱藏（家長「我的發布」、老師「我的接單」共用；圖形來自 Tabler Icons，MIT）
+// 會動的手指：指著要處理的卡片的「點開處理」（展開後由 CSS 隱藏），以及點開後希望他按的那一顆；「談好了嗎」故意不指，讓家長自己選（家長「我的發布」、老師「我的接單」共用；圖形來自 Tabler Icons，MIT）
 const FINGER='<span class="tapfinger" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24"><g fill="#fff"><path d="M8 13v-8.5a1.5 1.5 0 0 1 3 0v7.5"/><path d="M11 11.5v-2a1.5 1.5 0 0 1 3 0v2.5"/><path d="M14 10.5a1.5 1.5 0 0 1 3 0v1.5"/><path d="M17 11.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7l-.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47"/></g><g class="ray"><path d="M5 3l-1 -1"/><path d="M4 7h-1"/><path d="M14 3l1 -1"/><path d="M15 6h1"/></g></svg></span>';
 const actBox=(title,note,btns,one)=>`<div class="selbanner st-todo bnrow actbox${one?' one':''}"><span class="acttx">${esc(title)}<small class="bnsub">${esc(note)}</small></span><span class="bnbtns">${btns}</span></div>`;
 // 公開課程需求：只有已審核老師看得到；沒有任何家長聯絡資料
@@ -1227,7 +1227,7 @@ async function renderMyApps(t,seq,opt={}){
   // 待解鎖：科目地區 → 來源 → 解鎖 → 需求細節
   // 家長信用（聯絡不上、評分…）收在展開裡，卡片才不會太大；開始收費時，要考慮放進「解鎖」確認視窗，讓老師付費前看得到
   const todoCard=a=>{
-    const btn=fee?`<button class="btn cta" type="button" data-act="unlock" data-fee="${Number(fee.fee)}" data-budget="${Number(a.budget)}">解鎖 ${esc(ntd(fee.fee))}</button>`:'<span class="note">費用載入失敗</span>';
+    const btn=fee?`<button class="btn cta" type="button" data-act="unlock" data-fee="${Number(fee.fee)}" data-budget="${Number(a.budget)}">解鎖 ${esc(ntd(fee.fee))}${FINGER}</button>`:'<span class="note">費用載入失敗</span>';
     return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><b class="feeinline">${Number(a.budget)} 元／時</b><span class="unlsub"><span class="badge pending lblong">${tno(1,a.source==='parent_invite'?'家長邀請您，請解鎖取得聯絡資料':'家長已選擇您，請解鎖取得聯絡資料')}</span></span></summary>
       ${fee?actBox('','付費解鎖後，就能看到家長的聯絡資料。',btn,true):btn}
       ${credHTML(a)}
@@ -1260,7 +1260,7 @@ async function renderMyApps(t,seq,opt={}){
     const body=u?`<div class="contactbox" style="margin-top:6px">
         <div class="boxhd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>付費取得的聯絡資料</span><small>解鎖費用 ${esc(ntd(a.unlock_fee))}</small></div>
         ${u.contact_updated_at?`<div class="ctupd"><b>家長已更新聯絡資料（${esc(emTime(u.contact_updated_at))}）</b>請用下面新的資料聯絡</div>`:''}
-        <div class="ctrow"><span>電話</span><a href="${esc(telUrl(u.phone))}">${esc(u.phone)}</a></div>
+        <div class="ctrow"><span>電話</span><a href="${esc(telUrl(u.phone))}">${esc(u.phone)}${(!a.match_state||a.match_state==='rejected')&&a.request_status==='open'&&!a.teacher_closed_at&&a.application_status!=='ended'?FINGER:''}</a></div>
         ${u.line_id?`<div class="ctrow"><span>LINE</span><a href="${esc(lineUrl(u.line_id))}" target="_blank" rel="noopener">${esc(u.line_id)}</a></div>`:''}
         <div class="ctrow"><span>Email</span><a href="mailto:${esc(u.email)}">${esc(u.email)}</a></div>
         ${u.parent_note?`<div class="ctrow"><span>私人說明</span><span class="ctnote">${esc(u.parent_note)}</span></div>`:''}</div>`
@@ -1270,8 +1270,8 @@ async function renderMyApps(t,seq,opt={}){
       :a.match_state==='parent_confirmed'?`<span class="badge urgent">${tno(3,'★ 請確認是否媒合成功')}</span>`
       :a.request_status==='open'&&!a.teacher_closed_at?`<span class="badge pending">${tno(2,reinv(a)?'家長再次邀請您':'請聯絡家長洽談上課')}</span>`:''}${u&&u.contact_updated_at&&Date.now()-new Date(u.contact_updated_at)<7*864e5?' <span class="badge urgent">聯絡資料已更新</span>':''}${gone?' <span class="badge info">家長已取消選擇或重選</span>':''}<span class="pname">｜<strong>${who}</strong></span></span></summary>
       <p class="note" style="margin:6px 0 0">解鎖於 ${esc(dateText(a.unlocked_at))}${a.matched_at&&a.match_state==='matched'?'｜媒合於 '+esc(dateText(a.matched_at)):''}</p>
-      ${a.match_state==='matched'?(cv?`<div class="selbanner st-done" style="margin-top:6px">已評價這位家長・謝謝您</div><div class="myrev"><span class="muted">您的評價（${esc(dateText(cv.created_at))}）：</span>學習態度 ★${Number(cv.score_attitude)}｜配合程度 ★${Number(cv.score_cooperation)}｜準時程度 ★${Number(cv.score_punctual)}｜溝通情況 ★${Number(cv.score_comm)}</div>`:`<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>上課還順利嗎？給家長幾顆星？</span><button class="btn sm okbtn" type="button" data-act="trate">${IC_STAR}給幾顆星</button></div>`):''}
-      ${a.match_state==='parent_confirmed'?actBox('準備開課囉！請完成最後確認！','家長已同意上課，請按下「媒合成功」，完成本次媒合！',`<button class="btn cta" type="button" data-act="maccept">媒合成功</button><button class="btn ghost sm" type="button" data-act="mreject">不同意媒合</button>`):''}
+      ${a.match_state==='matched'?(cv?`<div class="selbanner st-done" style="margin-top:6px">已評價這位家長・謝謝您</div><div class="myrev"><span class="muted">您的評價（${esc(dateText(cv.created_at))}）：</span>學習態度 ★${Number(cv.score_attitude)}｜配合程度 ★${Number(cv.score_cooperation)}｜準時程度 ★${Number(cv.score_punctual)}｜溝通情況 ★${Number(cv.score_comm)}</div>`:`<div class="selbanner st-todo bnrow" style="margin-top:6px"><span>上課還順利嗎？給家長幾顆星？</span><button class="btn sm okbtn" type="button" data-act="trate">${IC_STAR}給幾顆星${FINGER}</button></div>`):''}
+      ${a.match_state==='parent_confirmed'?actBox('準備開課囉！請完成最後確認！','家長已同意上課，請按下「媒合成功」，完成本次媒合！',`<button class="btn cta" type="button" data-act="maccept">媒合成功${FINGER}</button><button class="btn ghost sm" type="button" data-act="mreject">不同意媒合</button>`):''}
       ${(!a.match_state||a.match_state==='rejected')&&a.request_status==='open'&&!a.teacher_closed_at&&a.application_status!=='ended'?'<div class="selbanner st-todo bnrow actbox"><span class="acttx">請聯絡家長，並請家長按「已談好，確認上課」<small class="bnsub">家長按下後，換您按「媒合成功」，就完成媒合。成功媒合的次數會顯示在您的介紹，給其他家長參考。</small></span><span class="bnbtns"><button class="btn ghost sm" type="button" data-act="close">沒談好或聯絡不上，取消媒合</button></span></div>':''}
       <div class="ctwrap">${body}${actOther(a)?`<div class="actcol">${actOther(a)}</div>`:''}</div>
       ${pubBox(a)}
@@ -2242,7 +2242,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
     const md=m&&m.matched_at?'媒合於 '+esc(dateText(m.matched_at))+'。':'';
     head=m&&m.rev
       ?`<div class="selbanner st-done" role="status">已和${esc(tn)}媒合成功・感謝您的評價</div><p class="note selnote" style="margin:4px 0 0">${md}</p><div class="myrev"><span class="muted">您的評價（${esc(dateText(m.rev.created_at))}）：</span>教學態度 ★${Number(m.rev.score_attitude)}｜教學能力 ★${Number(m.rev.score_ability)}｜準時程度 ★${Number(m.rev.score_punctual)}｜溝通能力 ★${Number(m.rev.score_comm)}</div>`
-      :`<div class="selbanner st-todo bnrow" role="status"><span>恭喜找到老師了！上課感覺如何？</span>${m?`<button class="btn sm okbtn" type="button" data-act="prate" data-tname="${esc(tn)}">${IC_STAR}給幾顆星</button>`:''}</div><p class="note selnote" style="margin:4px 0 0">花 30 秒評價，幫下一位家長找到好老師。</p>`;
+      :`<div class="selbanner st-todo bnrow" role="status"><span>恭喜找到老師了！上課感覺如何？</span>${m?`<button class="btn sm okbtn" type="button" data-act="prate" data-tname="${esc(tn)}">${IC_STAR}給幾顆星${FINGER}</button>`:''}</div><p class="note selnote" style="margin:4px 0 0">花 30 秒評價，幫下一位家長找到好老師。</p>`;
   }
   else if(active&&activeUnl&&m&&m.parent_confirmed_at&&!m.matched_at)
     head=`<div class="selbanner st-info bnrow" role="status"><span>您已確認上課，等待老師確認：<bdi class="nowrap">${esc(active.teacher_name)}</bdi></span>${r.status==='open'?'<button class="btn ghost sm" type="button" data-act="pwithdraw">撤回確認</button>':''}</div><p class="note selnote" style="margin:4px 0 0">老師確認後就媒合成功，這筆需求會移到上方「媒合成功」頁籤。老師一直沒有回覆時，可以撤回確認，再重選老師。</p>`;
@@ -2281,7 +2281,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
     const tid=Number(a.teacher_id),isSel=!!active&&Number(active.teacher_id)===tid;
     let action='';
     if(open){
-      if(!active)action=`<button class="btn cta sm" type="button" data-act="select" data-tid="${tid}" data-tname="${esc(a.name)}">選擇這位老師</button>`;
+      if(!active)action=`<button class="btn cta sm" type="button" data-act="select" data-tid="${tid}" data-tname="${esc(a.name)}">選擇這位老師${FINGER}</button>`;
       else if(isSel)action='';   // 「取消選擇」移到上方狀態框（等待老師聯絡）右邊   // 老師已解鎖後，取消選擇也收不回資料，所以不顯示「取消」
       else action=`<button class="btn ghost sm" type="button" data-act="change" data-tid="${tid}" data-tname="${esc(a.name)}" data-unl="${activeUnl?1:0}"${activeApp&&activeApp.source==='parent_invite'?' data-inv="1"':''}>重選這位老師</button>`;
     }
@@ -2765,7 +2765,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-27 16:15';
+const APP_VERSION='2026-12-27 16:20';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

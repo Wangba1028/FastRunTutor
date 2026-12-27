@@ -1040,4 +1040,9 @@ details.admtr[open]{background:#EEF4FF;border-bottom:1.5px solid var(--blue)}.ad
 .unlrow[open]>summary>.tapfinger{display:none}
 @keyframes tapfinger{0%,27%,55%,100%{transform:none}14%,41%{transform:translate(-3px,-6px)}}
 @keyframes tapray{0%,7%,20%,34%,47%,100%{opacity:0}9%,18%,36%,45%{opacity:1}}
-@media(prefers-reduced-motion:reduce){.tapfinger,.tapfinger .ray{animation:none}}
+@media(prefers-reduced-motion:reduce){.tapfinger,.tapfinger .ray{animation:none!important}}
+:is(.btn,a):has(>.tapfinger){position:relative;overflow:visible}:is(.btn,a)>.tapfinger{right:auto;left:calc(50% - 10px);bottom:-18px}.btn:disabled>.tapfinger{display:none}
+.contactbox a:has(>.tapfinger){display:inline-block}
+.bnbtns .btn>.tapfinger,.okbtn>.tapfinger{bottom:-24px}   /* 小顆按鈕：手指放低一點，不壓到字 */
+.contactbox a>.tapfinger{left:calc(100% + 6px);bottom:-3px;animation-name:tapfingerL}.contactbox a>.tapfinger svg{transform:rotate(-90deg)}   /* 電話：放在號碼右邊往左指，不蓋住號碼 */
+@keyframes tapfingerL{0%,27%,55%,100%{transform:none}14%,41%{transform:translateX(-5px)}}
