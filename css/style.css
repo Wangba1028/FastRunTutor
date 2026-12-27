@@ -152,7 +152,7 @@ a.card.tc:hover,a.card.tc:focus-visible{border-color:var(--blue);box-shadow:0 4p
 #adminView .ok{scroll-margin-top:84px}.admrow .unlsub .badge{font-size:.75rem;padding:1px 10px;margin-right:4px}
 /* 待評價提醒 */
 .reviewbar{background:#fff7e6;border-bottom:1px solid #f5c26b;padding:8px 0;font-weight:700;font-size:.92rem}.reviewbar a{color:var(--blue)}
-.reviewdue{margin:0 0 12px}.tsrbox{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.tsrform form{margin-top:8px}
+.tsrbox{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}.tsrform form{margin-top:8px}
 /* 找家教全版照片卡片：照片鋪滿，資訊浮在照片上 */
 a.card.tcx{position:relative;display:block;aspect-ratio:5/3;padding:0;overflow:hidden;border:0;border-radius:18px;text-decoration:none;color:#fff;
   background:linear-gradient(135deg,hsl(var(--h,220) 65% 50%),hsl(calc(var(--h,220) + 40) 60% 32%));box-shadow:0 6px 18px rgba(15,23,42,.14);transition:transform .15s,box-shadow .15s}
@@ -253,7 +253,7 @@ html{scrollbar-gutter:stable}
 }
 .cfm-btns.cfm-col{flex-direction:column;align-items:stretch}
 .cfm-btns.cfm-col .btn{width:100%}
-.fbduelist{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+
 /* 表單分區（發布新需求：1 家長基本資料／2 本次學生需求） */
 .fsec{grid-column:1/-1;margin:22px 0 2px;padding-top:18px;border-top:1px solid var(--line)}
 .fsec:first-child{margin-top:0;padding-top:0;border-top:0}
@@ -563,7 +563,7 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 #tabBody .unlrow>summary::after{content:'看資料 ▾'}
 #tabBody .unlrow.act>summary::after,#tabBody .todorow.act details>summary.todomore::after{content:'點開處理 ▾';font-weight:500}
 #tabBody .unlrow[open]>summary::after,#tabBody .todorow.act details[open]>summary.todomore::after{content:'收合 ▴';font-weight:500}
-.badge .sti,.cfm-btns .sti,.reviewdue .sti{vertical-align:-2px;margin-right:4px}
+.badge .sti,.cfm-btns .sti{vertical-align:-2px;margin-right:4px}
 .btn.cta .sti{color:#fff}.cfm-btns .btn:not(.cta) .sti{color:#64748B}
 #tabBody .contactbox .boxhd,#tabBody .pubbox .boxhd,#tabBody .pubbox .kvtbl b,#tabBody .contactbox .ctrow,#tabBody .contactbox .ctnote{font-weight:400}   /* 老師端：聯絡資料與公開需求框內都不粗體 */
 /* 家長端對齊老師端（P1–P4、P6–P11） */
@@ -574,7 +574,7 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .reqwarn .sti,.reqst .sti,.mdhd .sti,.flowpriv .sti{vertical-align:-2px;margin-right:4px;color:#64748B}
 #myRequests .reqrow>summary::after{content:'看資料 ▾'}#myRequests .reqrow.act>summary::after{content:'點開處理 ▾'}#myRequests .reqrow[open]>summary::after{content:'收合 ▴'}
 .mydetail .mdhd{font-weight:400}.mydetail .mdbox.pub .mdhd,.mydetail .mdbox.pv .mdhd{color:#475569}
-.fsechint .sti,.fsec .note .sti,.ftips .sti,#reviewBar .sti,.reviewdue .sti{vertical-align:-2px;margin-right:4px}.ftips li.warn .sti{color:#DC2626}.fsechint .sti,.fsec .note .sti{color:#64748B}
+.fsechint .sti,.fsec .note .sti,.ftips .sti,#reviewBar .sti{vertical-align:-2px;margin-right:4px}.ftips li.warn .sti{color:#DC2626}.fsechint .sti,.fsec .note .sti{color:#64748B}
 /* 履歷修改申請：家長目前看到 vs 送審中／被退回 */
 .edcard{padding:12px 14px}.edcard.wait .edban{background:#EFF6FF;border:1px solid #BFDBFE;color:#1E3A8A}.edcard.rej .edban{background:#FEF2F2;border:1px solid #FECACA;color:#991B1B}
 .edban{border-radius:10px;padding:9px 11px;font-size:.9rem;margin:0 0 10px}.edban b{display:block;font-weight:600;margin-bottom:2px}
@@ -794,8 +794,6 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 #myRequests .unlmain,#myRequests .unlmain strong,#tabBody .unlmain,#tabBody .unlmain strong,#boardList .unlmain,#boardList .unlmain strong{color:var(--mute)}   /* 卡片標題（科目｜地區）改灰色 */
 #myRequests .selbanner.bnrow>.btn{align-items:center;gap:4px}#myRequests .selbanner.bnrow>.btn svg{vertical-align:0}
 /* 未回報聯絡結果：電腦一行；手機在地區後換行 */
-.fbduelist .mbr{display:none}
-@media(max-width:600px){.fbduelist .mbr{display:inline}.fbduelist .dbr{display:none}}
 /* 找老師：地圖當主角（D）＋其他條件一行一項（B） */
 .srhide{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);opacity:0;pointer-events:none}
 .mapfilter .distfs legend{font-size:1.15rem;font-weight:700;color:#14459E;padding:0}
