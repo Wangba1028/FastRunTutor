@@ -1535,6 +1535,9 @@ function storageHTML(u){
       ${row('照片',`${Number(u.files)||0} 張`)}${row('沒在用的',`${Number(u.unused_files)||0} 張${Number(u.unused)?`（${sizeText(u.unused)}）`:''}`)}</ul>
     ${log.length?`<details class="stolog"><summary>每 6 小時的紀錄</summary><table><thead><tr><th>時間</th><th>已用</th><th>增減</th><th>張數</th></tr></thead><tbody>${log.slice(0,28).map((x,i)=>`<tr><td>${esc(new Date(x.at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}))}</td><td>${sizeText(x.used)}</td><td>${log[i+1]?diffText(x.used-log[i+1].used):'—'}</td><td>${x.files}</td></tr>`).join('')}</tbody></table></details>`:''}`;
 }
+// 後台統計表格（給自己看的，用表格，不用卡片）：第一欄靠左，其他欄靠右；內容要先自己 esc
+const admTable=(heads,rows,cls='')=>`<table class="admtab ${cls}">${heads?`<thead><tr>${heads.map(h=>`<th scope="col">${h}</th>`).join('')}</tr></thead>`:''}<tbody>${rows.map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<th scope="row">${c}</th>`).join('')}</tr>`).join('')}</tbody></table>`;
+const admSec=(title,html)=>`<section class="admsec"><h2>${title}</h2>${html}</section>`;
 async function renderAdminStats(seq){
   const v=$('#admBody');if(!v)return;
   v.innerHTML=`<div id="admSto"></div><div class="segbtns" role="group" aria-label="統計期間" style="margin-bottom:12px">${ADM_RANGES.map(([d,n])=>`<button type="button" class="segbtn" data-days="${d}" aria-pressed="${d===admDays}">${n}</button>`).join('')}</div><div id="admStats">${loadingHTML}</div>`;
@@ -1548,7 +1551,7 @@ async function renderAdminStats(seq){
   const range=N('days')?`${dateText(d.since)} 起（台灣時間，含今天）`:'網站上線至今';
   const ts=obj('teachers_by_status');
   const req=N('requests'),ap=N('requests_applied'),se=N('requests_selected'),un=N('requests_unlocked');
-  const funnel=[['發布需求',req,''],['有老師接單',ap,pct(ap,req)],['已選擇老師',se,pct(se,req)],['老師已解鎖',un,pct(un,req)]];
+  const funnel=[['發布需求',req,'—','—'],['有老師接單',ap,pct(ap,req),pct(ap,req)],['已選擇老師',se,pct(se,ap),pct(se,req)],['老師已解鎖',un,pct(un,se),pct(un,req)]];
   const dist=obj('by_district'),subj=obj('by_subject');
   const distRows=DISTRICTS.map(x=>[x,Number(dist[x])||0]).concat(Object.keys(dist).filter(x=>!DISTRICTS.includes(x)).map(x=>[x||'（未填）',Number(dist[x])||0]))
     .sort((a,b)=>b[1]-a[1]);
@@ -1557,19 +1560,12 @@ async function renderAdminStats(seq){
   const otherSubj=Object.keys(subj).filter(k=>!CONFIG.levels.some(l=>k.startsWith(l)));
   const none='<p class="note">這段期間還沒有需求。</p>';
   box.innerHTML=`<p class="note" style="margin:0 0 10px">統計期間：${esc(range)}</p>
-    <div class="card"><h2>新註冊</h2><ul class="stats">
-      <li><span>新帳號</span><strong>${N('new_users')}</strong></li><li><span>新老師</span><strong>${N('new_teachers')}</strong></li>
-      <li><span>新需求</span><strong>${req}</strong></li><li><span>老師接單次數</span><strong>${N('applications')}</strong></li>
-      <li><span>解鎖次數</span><strong>${N('unlocks')}</strong></li></ul>
-      <p class="note">目前老師總數（不限期間）：已通過 ${Number(ts.approved)||0}｜審核中 ${Number(ts.pending)||0}｜未通過 ${Number(ts.rejected)||0}｜已停權 ${Number(ts.suspended)||0}</p></div>
-    <div class="card"><h2>媒合轉換率</h2><ul class="stats">
-      <li><span>接單率</span><strong>${pct(ap,req)}</strong></li><li><span>選擇率</span><strong>${pct(se,ap)}</strong></li>
-      <li><span>解鎖率</span><strong>${pct(un,se)}</strong></li></ul>
-      <h3 style="margin-top:14px;font-size:1rem">媒合漏斗（期間內發布的需求）</h3>${admBars(funnel,'筆需求')}
-      <p class="note">接單率＝有老師接單的需求 ÷ 全部需求；選擇率＝已選擇老師的需求 ÷ 有人接單的需求；解鎖率＝老師已解鎖的需求 ÷ 已選擇老師的需求。接單、選擇後就算撤回或取消也照算。漏斗右側小字是占全部需求的比例。</p></div>
-    <div class="card"><h2>各區需求量</h2>${req?admBars(distRows,'筆需求'):none}</div>
-    <div class="card"><h2>各科需求量</h2>${req?subjByLevel.map(([l,rows,t])=>`<h3 style="font-size:1rem;margin-top:10px">${esc(l)}　<span style="font-weight:500;color:var(--mute);font-size:.9rem">${t} 筆</span></h3>${rows.length?admBars(rows,'筆需求'):'<p class="note">沒有需求。</p>'}`).join('')
-      +(otherSubj.length?`<h3 style="font-size:1rem;margin-top:10px">其他</h3>${admBars(otherSubj.map(k=>[k,Number(subj[k])||0]),'筆需求')}`:''):none}</div>`;
+    ${admSec('新增',admTable(null,[['新帳號',N('new_users')],['新老師',N('new_teachers')],['新需求',req],['老師接單次數',N('applications')],['解鎖次數',N('unlocks')]]))}
+    ${admSec('老師總數（不限期間）',admTable(['已通過','審核中','未通過','已停權'],[[Number(ts.approved)||0,Number(ts.pending)||0,Number(ts.rejected)||0,Number(ts.suspended)||0]],'even'))}
+    ${admSec('媒合轉換',admTable(['階段','筆數','占上一步','占全部'],funnel)+'<p class="note">只算期間內發布的需求。接單、選擇後就算撤回或取消也照算。</p>')}
+    ${admSec('各區需求量',req?admBars(distRows,'筆需求'):none)}
+    ${admSec('各科需求量',req?subjByLevel.map(([l,rows,t])=>`<h3 style="font-size:1rem;margin-top:10px">${esc(l)}　<span style="font-weight:500;color:var(--mute);font-size:.9rem">${t} 筆</span></h3>${rows.length?admBars(rows,'筆需求'):'<p class="note">沒有需求。</p>'}`).join('')
+      +(otherSubj.length?`<h3 style="font-size:1rem;margin-top:10px">其他</h3>${admBars(otherSubj.map(k=>[k,Number(subj[k])||0]),'筆需求')}`:''):none)}`;
 }
 // 老師一列：精簡顯示，點開看完整介紹、聯絡資料與操作
 function admTeacherRow(t){
@@ -1866,9 +1862,9 @@ async function renderAdminEmails(seq){
   v.innerHTML=`<div class="card"><h2>寄信開關</h2><div class="emchips">${Object.entries(EM_MODE).map(([k,m])=>`<button type="button" class="emc" data-emm="${k}" aria-pressed="${o.mode===k}">${m[0]}</button>`).join('')}</div>
       <p class="note" style="margin:8px 0 0">目前：<b>${EM_MODE[o.mode]?EM_MODE[o.mode].join('，'):''}</b>${o.mode==='test'?`（${esc(o.test_to)}）`:''}</p><div id="emMsg" role="status"></div></div>
     <div class="card"><h2>選用的通知</h2><label class="agree"><input type="checkbox" id="emPending"${o.notify_pending?' checked':''}> <span>有老師等待審核時，寄信通知我（會用掉寄信額度）</span></label><div id="emPendingMsg" role="status"></div></div>
-    <div class="card"><h2>用量</h2><div class="emkpi"><div><b>${Number(o.today)||0}<small>／${Number(o.cap)||100}</small></b><span>今天已寄</span></div><div><b>${Number(o.month)||0}<small>／3000</small></b><span>近 30 天</span></div><div><b>${Number(o.pending)||0}</b><span>等待寄出</span></div><div><b>${Number(o.failed)||0}</b><span>失敗</span></div></div><p class="note" style="margin:10px 0 0">寄送順序：1 檢舉（馬上寄，每天保留 10 封）→ 2 家長選擇老師 → 3 其他</p></div>
-    <div class="card"><h2>效果（近 30 天）</h2>${Object.entries(EM_KIND).map(([k,n])=>{const d=(o.kinds||{})[k]||{sent:0,acted:0},p=d.sent?Math.round(d.acted/d.sent*100):0;
-      return `<div class="emeff"><div><b>${n[0]}｜${n[1]}</b><span>${d.sent?`${p}%`:'—'}</span></div><i><u style="width:${p}%"></u></i><p class="note">寄出 ${d.sent} 封，${n[2]} ${d.acted} 封</p></div>`;}).join('')}</div>
+    ${admSec('用量',admTable(null,[['今天已寄',`${Number(o.today)||0}／${Number(o.cap)||100} 封`],['近 30 天',`${Number(o.month)||0}／3000 封`],['等待寄出',`${Number(o.pending)||0} 封`],['失敗',`${Number(o.failed)||0} 封`]])+'<p class="note">寄送順序：1 檢舉（馬上寄，每天保留 10 封）→ 2 家長選擇老師 → 3 其他</p>')}
+    ${admSec('效果（近 30 天）',admTable(['寄給誰｜信件','寄出','有動作','比例'],Object.entries(EM_KIND).map(([k,n])=>{const d=(o.kinds||{})[k]||{sent:0,acted:0};
+      return [`${n[0]}｜${n[1]}<small>${n[2]}</small>`,Number(d.sent)||0,Number(d.acted)||0,pct(d.acted,d.sent)];})))}
     <div class="card"><h2>寄送紀錄</h2><div class="emchips">${[['all','全部'],['pending','等待寄出'],['sent','已寄出'],['skipped','不用寄'],['failed','失敗']].map(([k,n])=>`<button type="button" class="emc" data-emf="${k}">${n}</button>`).join('')}</div><div id="emList"></div></div>`;
   draw();
   $$('[data-emf]',v).forEach(b=>{b.onclick=()=>{flt=b.dataset.emf;draw();};});
@@ -1950,12 +1946,8 @@ async function renderAdminFee(seq){
         <button class="btn cta" type="submit">儲存上限</button></form>
       <div id="limMsg" role="status"></div>
       <p class="note">修改後立即生效，本週已用的次數照算。例如老師本週已接 8 次，上限從 10 改成 5，本週就不能再接單。</p></div>
-    <div class="card"><h2>解鎖統計</h2><ul class="stats">
-      <li><span>需求</span><strong>${Number(sum.requests)}</strong></li><li><span>老師接單</span><strong>${Number(sum.applications)}</strong></li>
-      <li><span>家長選擇紀錄</span><strong>${Number(sum.selections)}</strong></li><li><span>成功解鎖</span><strong>${Number(sum.unlocks)}</strong></li>
-      <li><span>選擇後解鎖率</span><strong>${esc(rate)}</strong></li><li><span>收費解鎖</span><strong>${Number(sum.paid_unlocks)}</strong></li>
-      <li><span>累計解鎖費用</span><strong>${esc(ntd(sum.revenue))}</strong></li></ul></div>
-    <div class="card"><h2>調價紀錄（最近 10 筆）</h2>${hist.length?`<ul class="hist">${hist.map(h=>`<li>${esc(timeText(h.changed_at))}　${esc(ntd(h.old_fee))} → ${esc(ntd(h.new_fee))}</li>`).join('')}</ul>`:'<p class="note">尚未調整過費用。</p>'}</div>`;
+    ${admSec('解鎖統計',admTable(null,[['需求',Number(sum.requests)],['老師接單',Number(sum.applications)],['家長選擇紀錄',Number(sum.selections)],['成功解鎖',Number(sum.unlocks)],['選擇後解鎖率',esc(rate)],['收費解鎖',Number(sum.paid_unlocks)],['累計解鎖費用',esc(ntd(sum.revenue))]]))}
+    ${admSec('調價紀錄（最近 10 筆）',hist.length?admTable(['時間','原本','改成'],hist.map(h=>[esc(timeText(h.changed_at)),esc(ntd(h.old_fee)),esc(ntd(h.new_fee))])):'<p class="note">尚未調整過費用。</p>')}`;
   $('#limForm').onsubmit=async ev=>{
     ev.preventDefault();
     const raw=$('#limInput').value.trim(),msg=$('#limMsg');
@@ -2761,7 +2753,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-27 09:27';
+const APP_VERSION='2026-12-27 09:31';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

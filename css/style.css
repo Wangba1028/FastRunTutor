@@ -1005,6 +1005,11 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 /* 後台「數據」：照片空間（給自己看的，用列表，不用卡片） */
 #admSto{margin-bottom:18px}#admSto h2{font-size:1.05rem;margin:0 0 4px}
 .admlist{list-style:none;margin:0;padding:0}.admlist li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.92rem}.admlist span{color:var(--mute)}.admlist b{font-weight:600;text-align:right}
+.admsec{margin:0 0 22px}.admsec h2{font-size:1.05rem;margin:0 0 4px}.admsec .note{margin:6px 0 0}
+.admtab{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}.admtab th,.admtab td{padding:7px 0 7px 10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;white-space:nowrap}
+.admtab tr>:first-child{text-align:left;padding-left:0;white-space:normal}.admtab thead th{color:var(--mute);font-weight:500;font-size:.84rem}.admtab tbody th{font-weight:500}.admtab td{font-weight:600}.admtab small{display:block;color:var(--mute);font-weight:400;font-size:.8rem}
+.admtab.even{table-layout:fixed}.admtab.even tr>*{text-align:left;padding-left:0;font-weight:600}.admtab.even thead th{font-weight:500}
+#admBody>.card+.admsec{margin-top:20px}
 #admSto .stolog{border:0;padding:0;margin:0;background:none;box-shadow:none}.stolog summary{cursor:pointer;padding:8px 0;font-size:.92rem}.stolog table{width:100%;border-collapse:collapse;font-size:.86rem}.stolog th,.stolog td{text-align:left;padding:4px 6px 4px 0;border-bottom:1px solid var(--line);white-space:nowrap}
 
 /* 管理者後台：標籤分兩層，上面大類、下面小標籤 */
