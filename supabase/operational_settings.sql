@@ -1,0 +1,8 @@
+-- 營運數字集中在 public.app_settings（key, int_value），數值只存在資料庫，不寫在這個公開的程式庫
+-- auto_close_days 自動關閉天數｜close_remind_days 關閉前幾天提醒｜founder_bonus 創始會員每週多幾次
+-- max_teachers 一筆需求最多幾位老師｜budget_min／budget_max 預算範圍｜start_max_days 開始日期最遠幾天
+-- result_remind_days 解鎖後幾天提醒回報｜report_daily_limit 每天檢舉次數｜contact_edit_daily_limit 每天修改聯絡資料次數
+-- public.cfg(key)：資料庫內部讀設定，找不到會報錯（不開放給使用者呼叫）
+-- public.public_settings()：網站讀設定，只回傳畫面需要的；兩個每日次數不回傳
+-- 使用這些設定的函式：auto_close_days、apply_weekly_limit_for、create_tutoring_request、my_todos、submit_report、parent_update_contact、email_claim
+-- 修改數字：update public.app_settings set int_value=新數字, updated_at=now() where key='…';

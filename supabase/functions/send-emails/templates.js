@@ -37,7 +37,7 @@ export function content(d){
     subject:`【快跑家教】請重選老師：${s}`,hi:'您好',title:'請重選老師',
     body:`${d.teacher_name?d.teacher_name+'老師':'這位老師'}這次沒辦法接您的家教。${n?`還有 ${n} 位老師對您的需求表達意願，可以直接選擇。`:'您的需求還在開放中，可以到「找老師」主動邀請其他老師。'}`,
     list,rows:[rows[0],rows[1]],btn:n?'重選老師':'去找老師',url:SITE+(n?'#request':'#search'),
-    tip:'需求 14 天沒有動靜會自動關閉。',why:'您在快跑家教有發布需求'};
+    tip:d.close_days?`需求 ${d.close_days} 天沒有動靜會自動關閉。`:'需求太久沒有動靜會自動關閉。',why:'您在快跑家教有發布需求'};
 }
 const btn=c=>`<table role="presentation" cellpadding="0" cellspacing="0" width="100%"><tr><td align="center" bgcolor="#1F5FD6" style="border-radius:10px"><a href="${esc(c.url)}" style="${F}display:block;padding:15px 20px;color:#ffffff;font-size:18px;font-weight:bold;text-decoration:none">${esc(c.btn)}</a></td></tr></table>`;
 const p=(t,st='')=>`<p style="${F}margin:0 0 14px;font-size:16px;line-height:1.7;color:#16233A;${st}">${esc(t)}</p>`;
