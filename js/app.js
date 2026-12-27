@@ -1317,8 +1317,7 @@ async function renderMyApps(t,seq,opt={}){
     const wait=appTab==='wait',active=a.application_status==='active';
     return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><b class="feeinline">${Number(a.budget)} 元／時</b><span class="unlsub">${wait&&active&&!['cancelled','other_selected'].includes(a.selection_state)?'<span class="badge waitp">'+IC_CLOCK+'等家長選擇</span>':''}${wait&&active&&a.selection_state==='cancelled'?'<span class="badge waitp">'+IC_USER_X+'家長曾選擇您後取消</span>':''}${wait&&active&&a.selection_state==='other_selected'?'<span class="badge waitp">'+IC_CLOCK+'家長先選了其他老師，您仍在候補</span>':''}${wait?'':endWhy(a)==='家長已取消選擇'?'<span class="badge unreach">'+IC_USER_X+'家長已取消選擇</span>':`<span class="endtag">未媒合</span><span class="warn">${esc(endWhy(a))}</span>`}</span></summary>
       <p class="note" style="margin:6px 0 0">接單於 ${esc(dateText(a.applied_at))}</p>
-      <p class="note" style="margin:2px 0 0">${esc(a.mode)}｜${esc(a.frequency)}｜期望開始：${esc(startText(a))}</p>
-      ${a.public_note?`<p class="note" style="margin:2px 0 0">公開說明：${esc(a.public_note)}</p>`:''}
+      ${pubBox(a,true)}
       ${wait&&active?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button></div>':''}
       <div class="rmsg" role="status"></div></details>`;};
   const hint={match:'媒合成功的需求。聯絡資料仍可查看，也可以評價學生。',todo:'家長已選擇您，按「解鎖」取得家長聯絡資料。',unl:'點一下需求即可看到家長聯絡資料；電話、LINE、Email 可直接點開聯絡。',wait:'您已表達接單意願，正在等家長選擇。點一下需求可看詳細內容或取消接單。',done:'結束的需求都在這裡。下一個學生正在「找學生」等您！'};
@@ -2769,7 +2768,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-27 23:00';
+const APP_VERSION='2026-12-27 23:04';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
