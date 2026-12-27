@@ -1425,7 +1425,16 @@ async function renderMyApps(t,seq,opt={}){
   };});
 }
 /* ---------- 管理者後台：老師審核／老師管理／收費設定（權限全部由資料庫的 is_admin() 與各函式把關，前端只負責畫面）---------- */
-const ADM_TABS=[['reports','檢舉'],['review','老師審核'],['teachers','老師管理'],['requests','需求管理'],['reviews','評價管理'],['feedback','家長回饋'],['stats','數據'],['emails','信件'],['fee','營運設定']];
+// 後台標籤分兩層：[大類, [[網址, 名稱], …]]；網址不變（#admin/xxx）
+const ADM_GROUPS=[['老師',[['review','老師審核'],['teachers','老師管理']]],['家長',[['requests','需求管理'],['feedback','家長回饋']]],
+  ['評價檢舉',[['reports','檢舉'],['reviews','評價管理']]],['平台',[['stats','數據'],['emails','信件'],['fee','營運設定']]]];
+const ADM_TABS=ADM_GROUPS.flatMap(g=>g[1]);
+function admNavHTML(tab,todo){   // todo：各頁待處理的數量；大類顯示加總
+  const cnt=n=>n?`<span class="count" aria-label="${n} 件待處理">${n}</span>`:'',cur=ADM_GROUPS.find(g=>g[1].some(x=>x[0]===tab));
+  const a=(k,n,on,c)=>`<a href="#admin/${k}" class="${on?'active':''}"${on?' aria-current="page"':''}>${n}${cnt(c)}</a>`;
+  return `<nav class="tabs admtop" aria-label="管理者後台分類">${ADM_GROUPS.map(g=>a((g[1].find(x=>todo[x[0]])||g[1][0])[0],g[0],g===cur,g[1].reduce((t,x)=>t+(todo[x[0]]||0),0))).join('')}</nav>
+    <nav class="tabs admsub" aria-label="${cur[0]}">${cur[1].map(([k,n])=>a(k,n,k===tab,todo[k])).join('')}</nav>`;
+}
 const ADM_FILTERS=[['all','全部'],['approved','已通過'],['pending','審核中'],['rejected','未通過'],['suspended','已停權']];
 let admFilter='all',admQuery='';
 const ADM_ACT={approve:'通過審核',reject:'退回',suspend:'停權',restore:'恢復',edit_approve:'通過介紹修改',edit_reject:'退回介紹修改'};
@@ -1456,7 +1465,7 @@ async function renderAdmin(seq,flashMsg){
   [reps,cons]=await Promise.all([Store.adminListReports().catch(()=>null),Store.adminListTeacherConsents().catch(()=>[])]);if(seq!==navSeq)return;
   const cmap=Object.fromEntries(cons.map(c=>[c.teacher_id,c]));list.forEach(t=>{t.consent=cmap[t.id];});
   const repN=arr(reps).filter(x=>x.status==='pending').length;
-  v.innerHTML=`<nav class="tabs" aria-label="管理者後台選單">${ADM_TABS.map(([k,n])=>`<a href="#admin/${k}" class="${tab===k?'active':''}"${tab===k?' aria-current="page"':''}>${n}${k==='review'&&pendingN?`<span class="count" aria-label="${pendingN} 位老師審核中">${pendingN}</span>`:''}${k==='reports'&&repN?`<span class="count" aria-label="${repN} 筆檢舉待處理">${repN}</span>`:''}</a>`).join('')}</nav>
+  v.innerHTML=`${admNavHTML(tab,{review:pendingN,reports:repN})}
     ${flashMsg?`<div class="ok" role="status">${esc(flashMsg)}</div>`:''}<div id="admBody"></div>`;
   if(flashMsg){const ok=$('.ok',v);if(ok)ok.scrollIntoView({block:'start'});} // 手機上操作完常已往下捲，把成功提示捲回看得到的位置
   if(tab==='fee')return renderAdminFee(seq);
@@ -1607,11 +1616,11 @@ function renderAdminTeachers(list,tab){
   const body=$('#admBody');if(!body)return;
   if(tab==='review'){
     const pend=list.filter(t=>t.status==='pending'||(t.edit&&t.edit.status==='pending')).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
-    body.innerHTML=`<h2>老師審核</h2><p class="note" style="margin:0 0 10px">新登記或修改了介紹重點內容的老師會出現在這裡，先送審的排前面。點一下可看完整介紹後再決定通過或退回；退回原因會顯示給老師看。</p>
+    body.innerHTML=`<p class="note" style="margin:0 0 10px">新登記或修改了介紹重點內容的老師會出現在這裡，先送審的排前面。點一下可看完整介紹後再決定通過或退回；退回原因會顯示給老師看。</p>
       <div id="admList">${pend.length?pend.map(admTeacherRow).join(''):'<div class="card empty"><h3>目前沒有審核中的老師</h3><p>有新的申請時會顯示在這裡。</p></div>'}</div>`;
   }else{
     const cnt=k=>k==='all'?list.length:list.filter(t=>t.status===k).length;
-    body.innerHTML=`<h2>老師管理</h2><p class="note" style="margin:0 0 10px">搜尋老師、查看聯絡資料與接單紀錄；可以停權或恢復。</p>
+    body.innerHTML=`<p class="note" style="margin:0 0 10px">搜尋老師、查看聯絡資料與接單紀錄；可以停權或恢復。</p>
       <input id="admSearch" type="search" placeholder="搜尋姓名、學校、Email 或電話" value="${esc(admQuery)}" style="width:100%;margin-bottom:10px" aria-label="搜尋老師">
       <div class="tabs subtabs" role="tablist">${ADM_FILTERS.map(([k,n])=>`<button type="button" role="tab" data-afil="${k}" class="${k===admFilter?'active':''}" aria-selected="${k===admFilter}">${n}<span class="count" style="background:#94a3b8">${cnt(k)}</span></button>`).join('')}</div>
       <p class="note" id="admCount" role="status" style="margin:6px 0"></p><div id="admList"></div>`;
@@ -1744,7 +1753,7 @@ async function renderAdminContent(seq,kind){
   const filters=isReq?[['all','全部'],['open','開放中'],['closed','已關閉'],['hidden','已下架']]:[['all','全部'],['visible','顯示中'],['hidden','已隱藏']];
   const getF=()=>isReq?admReqFilter:admRevFilter,getQ=()=>isReq?admReqQuery:admRevQuery;
   const cnt=k=>k==='all'?list.length:list.filter(x=>x.status===k).length;
-  body.innerHTML=`<h2>${isReq?'需求管理':'評價管理'}</h2>${isReq?'':admRevModeHTML()}<p class="note" style="margin:0 0 10px">${isReq
+  body.innerHTML=`${isReq?'':admRevModeHTML()}<p class="note" style="margin:0 0 10px">${isReq
       ?'查看所有家長需求。內容不當可以「下架」：下架後老師看不到、也不能接單，家長端會顯示「已被管理者下架」；已解鎖的老師也會看不到聯絡資料。下架原因只記錄在後台。'
       :'查看所有家長評價。惡意或不實的評價可以「隱藏」：隱藏後不會出現在老師介紹頁，也不算進平均分數。隨時可以恢復顯示。隱藏原因只記錄在後台。'}</p>
     <input id="admSearch" type="search" placeholder="${isReq?'搜尋科目、地區、說明、Email 或編號':'搜尋老師姓名、評價內容或 Email'}" value="${esc(getQ())}" style="width:100%;margin-bottom:10px" aria-label="搜尋">
@@ -1825,7 +1834,7 @@ async function renderAdminStudentReviews(seq){
   let list;
   try{list=await Store.adminListStudentReviews();}catch(e){if(seq===navSeq&&$('#admBody'))body.innerHTML=errorHTML(e);return;}
   if(seq!==navSeq||!$('#admBody'))return;
-  body.innerHTML=`<h2>評價管理</h2>${admRevModeHTML()}<p class="note" style="margin:0 0 10px">老師對家長的評價。可用來了解哪些家長常不回應或配合度低。</p>
+  body.innerHTML=`${admRevModeHTML()}<p class="note" style="margin:0 0 10px">老師對家長的評價。可用來了解哪些家長常不回應或配合度低。</p>
     <p class="note" style="margin:6px 0">共 ${list.length} 則評價</p>
     ${list.length?list.map(v=>`<details class="unlrow admrow"><summary><span class="unlmain"><strong>${esc(v.teacher_name||'（老師已刪除）')}</strong> → ${esc(v.student_label||'')}　<span class="star">★ ${Number(v.overall)||0}</span></span>
       <span class="unlsub">${esc(dateText(v.created_at))}｜${esc(String(v.comment||'').slice(0,24))}${String(v.comment||'').length>24?'…':''}</span></summary>
@@ -2753,7 +2762,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-27 09:19';
+const APP_VERSION='2026-12-27 09:22';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

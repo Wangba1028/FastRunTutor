@@ -1005,3 +1005,10 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 /* 後台「數據」：照片空間小卡 */
 #stoCard{margin-bottom:12px}.stobar{height:10px;border-radius:99px;background:var(--blue-l);overflow:hidden;margin-top:10px}.stobar span{display:block;height:100%;background:var(--blue)}.stobar span.warn{background:#F97316}
 .stolog{margin-top:10px}.stolog summary{cursor:pointer}.stolog table{width:100%;border-collapse:collapse;margin-top:6px;font-size:.88rem}.stolog th,.stolog td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line,#DCE5F2);white-space:nowrap}
+
+/* 管理者後台：標籤分兩層，上面大類、下面小標籤 */
+nav.admtop{padding-bottom:0;border-bottom:0;margin-bottom:10px}
+nav.admsub{gap:6px;padding-bottom:12px;margin-bottom:14px}
+nav.admsub a{padding:5px 12px;font-size:.88rem;font-weight:600}
+nav.admsub a.active{background:var(--blue-l);border-color:var(--blue);color:var(--blue-d)}
+@media(max-width:600px){nav.admtop a{flex:1 1 auto;text-align:center;padding-left:6px;padding-right:6px}nav.admsub a{padding:4px 10px;font-size:.82rem}}
