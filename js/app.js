@@ -1026,13 +1026,6 @@ const dateText=v=>String(v||'').slice(0,10);
 // 指引框：藍框一句話＋箭頭，下面是橘色大按鈕（只放現在該按的那一顆）
 // 要按的地方：框裡一個標題＋灰色說明，按鈕白底藍框（家長、老師同一種樣式）
 const actBox=(title,note,btns,one)=>`<div class="selbanner st-todo bnrow actbox${one?' one':''}"><span class="acttx">${esc(title)}<small class="bnsub">${esc(note)}</small></span><span class="bnbtns">${btns}</span></div>`;
-let focusTodo=null;   // 從最上面的提醒橫條點進來時，要打開並捲到的需求編號
-function focusCard(root){
-  if(!focusTodo)return;
-  const c=$(`${root} [data-rid="${focusTodo}"]`);focusTodo=null;if(!c)return;
-  if(c.tagName==='DETAILS')c.open=true;
-  const g=$('.actbox,.bnbtns,.appbar',c)||c;setTimeout(()=>g.scrollIntoView({block:'center'}),60);
-}
 // 公開課程需求：只有已審核老師看得到；沒有任何家長聯絡資料
 let boardN=null;
 const setBoardCount=n=>{boardN=n;const el=$('#boardTabCount');if(!el)return;el.textContent=n;el.hidden=!n;el.setAttribute('aria-label',`${n} 筆可接的需求`);};
@@ -1327,7 +1320,6 @@ async function renderMyApps(t,seq,opt={}){
   else $('#tabBody').innerHTML=`${tFlowHTML(tDone,fee)}${fbDueNotice()}<p class="reqlegend"><span class="reqst or">請您處理</span><span class="reqst bl">等家長回覆</span><span class="reqst gy">已完成</span></p>${act.map(rowOf).join('')}${ended.length?`<details class="endfold"${foldOpen?' open':''}><summary>已結束的需求（${ended.length}）</summary>${ended.map(rowOf).join('')}</details>`:''}`;
   {const f=$('#tabBody details.endfold');if(f)f.addEventListener('toggle',()=>{myAppsFoldOpen=f.open;});}
   if(lastAppMsg){const d=$(`#tabBody details[data-rid="${lastAppMsg.id}"]`);if(d)d.open=true;const c=$(`#tabBody [data-rid="${lastAppMsg.id}"] .rmsg`);if(c)c.innerHTML=lastAppMsg.html;lastAppMsg=null;}
-  focusCard('#tabBody');
   $$('#tabBody [data-tsr]').forEach(b=>{b.onclick=()=>{
     const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),a=list.find(x=>Number(x.request_id)===id);if(!a)return;
     $$('#tabBody .tsrform').forEach(x=>{x.innerHTML='';});$$('#tabBody [data-tsr]').forEach(x=>{x.hidden=false;});
@@ -2366,7 +2358,6 @@ async function loadMyRequests(seq){
   {const f=$('#myRequests details.endfold');if(f)f.addEventListener('toggle',()=>{endFoldOpen=f.open;});}
   $$('#myRequests details.reqrow').forEach(d=>d.addEventListener('toggle',()=>{const id=Number(d.dataset.rid);d.open?reqOpen.add(id):reqOpen.delete(id);}));
   if(lastReqMsg){const c=$(`#myRequests [data-rid="${lastReqMsg.id}"] .rmsg`);if(c)c.innerHTML=lastReqMsg.html;lastReqMsg=null;}
-  focusCard('#myRequests');
   $$('#myRequests [data-act]').forEach(b=>{b.onclick=async()=>{
     const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card);
     if(b.dataset.act==='pconfirm'||b.dataset.act==='pwithdraw'){
@@ -2772,7 +2763,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-27 15:48';
+const APP_VERSION='2026-12-27 15:56';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
@@ -2833,7 +2824,6 @@ async function updateReviewBar(){
   if(!bar){bar=document.createElement('a');bar.id='todoBar';bar.className='todobar';$('#main').prepend(bar);}
   bar.href=TODO_KIND[f.kind][1];
   bar.innerHTML=`<span class="wrap"><span class="tbn" aria-hidden="true">${l.length}</span><span class="tbt">${many?`您有 ${l.length} 件事要處理`:todoLine(f)}</span><span class="tbg">去處理 ›</span></span>${many?`<span class="wrap tdl">${l.slice(0,TODO_MAX).map(x=>`<span class="tdi">${todoLine(x)}</span>`).join('')}${l.length>TODO_MAX?`<span class="tdi">還有 ${l.length-TODO_MAX} 件</span>`:''}</span>`:''}`;
-  bar.onclick=()=>{focusTodo=f.request_id?Number(f.request_id):null;};
   fitTodo();
 }
 // 一件事一排：放不下時整份清單的字一起縮小（最小 12px），還是放不下才換行
