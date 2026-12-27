@@ -466,7 +466,7 @@ const Store={
     return arr(data);
   },
   async adminEmailOverview(){const {data,error}=await DB.rpc('admin_email_overview');if(error)throw error;return data||{};},
-  async adminListEmails(){const {data,error}=await DB.rpc('admin_list_emails',{p_limit:100});if(error)throw error;return arr(data);},
+  async adminListEmails(d){const {data,error}=await DB.rpc('admin_list_emails',{p_limit:300,p_from:(d&&d.from)||null,p_to:(d&&d.to)||null});if(error)throw error;return arr(data);},
   async adminSetNotifyPending(on){const {error}=await DB.rpc('admin_set_notify_pending',{p_on:!!on});if(error)throw error;},
   async adminSetEmailMode(m){const {error}=await DB.rpc('admin_set_email_mode',{p_mode:m});if(error)throw error;},
   async adminRetryEmail(id){const {error}=await DB.rpc('admin_retry_email',{p_id:Number(id)});if(error)throw error;},
@@ -1567,6 +1567,22 @@ async function renderAdminStats(seq){
     ${admSec('各科需求量',req?subjByLevel.map(([l,rows,t])=>`<h3 style="font-size:1rem;margin-top:10px">${esc(l)}　<span style="font-weight:500;color:var(--mute);font-size:.9rem">${t} 筆</span></h3>${rows.length?admBars(rows,'筆需求'):'<p class="note">沒有需求。</p>'}`).join('')
       +(otherSubj.length?`<h3 style="font-size:1rem;margin-top:10px">其他</h3>${admBars(otherSubj.map(k=>[k,Number(subj[k])||0]),'筆需求')}`:''):none)}`;
 }
+/* 後台清單：表格樣式，一列一筆，點一下展開看細節與操作。cls 決定欄寬（見 css .g-xxx） */
+const tpDate=v=>{const d=new Date(v);return isNaN(d)?'':d.toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});};
+const admCells=c=>c.map(x=>`<span>${x}</span>`).join('');
+const admTr=(cls,attr,cells,detail)=>`<details class="admrow admtr" ${attr}><summary class="admg ${cls}">${admCells(cells)}</summary><div class="admdet">${detail}</div></details>`;
+const admList=(cls,heads,rows,empty)=>rows.length?`<div class="admth admg ${cls}">${admCells(heads)}</div>${rows.join('')}`:`<p class="note admnone">${empty}</p>`;
+const admBadge=(t,c)=>`<span class="badge ${esc(c)}">${esc(t)}</span>`;
+// 日期查詢：每個分頁各記一組，按「查詢」才套用；日期都以台灣時間計算
+const admDates={};
+const admIn=(k,v)=>{const d=admDates[k]||{},x=tpDate(v);return (!d.from||x>=d.from)&&(!d.to||x<=d.to);};
+const admRange=k=>{const d=admDates[k]||{};return d.from||d.to?`（${d.from||'最早'} ～ ${d.to||'今天'}）`:'';};
+const admDateBar=(k,label)=>{const d=admDates[k]||{};return `<form class="admdate" novalidate><label>${label}</label><input type="date" name="from" value="${esc(d.from||'')}" aria-label="${label}，從"><span>～</span><input type="date" name="to" value="${esc(d.to||'')}" aria-label="${label}，到"><button class="btn cta sm" type="submit">查詢</button><button class="btn ghost sm" type="button" data-dclear>清除</button></form>`;};
+function bindAdmDate(k,redraw){
+  const f=$('#admBody .admdate');if(!f)return;
+  f.onsubmit=e=>{e.preventDefault();e.stopPropagation();let a=f.elements.from.value,b=f.elements.to.value;if(a&&b&&a>b){[a,b]=[b,a];f.elements.from.value=a;f.elements.to.value=b;}admDates[k]={from:a,to:b};redraw();};
+  $('[data-dclear]',f).onclick=e=>{e.stopPropagation();f.elements.from.value=f.elements.to.value='';delete admDates[k];redraw();};
+}
 // 老師一列：精簡顯示，點開看完整介紹、聯絡資料與操作
 function admTeacherRow(t){
   const st=TSTATUS[t.status]||t.status;
@@ -1579,8 +1595,8 @@ function admTeacherRow(t){
   }[t.status]||[];
   const ed=t.edit,edp=ed&&ed.status==='pending';
   if(edp)acts.unshift(['eapprove','通過修改','cta'],['ereject','退回修改','ghost']);
-  return `<details class="unlrow admrow" data-tid="${Number(t.id)}"><summary><span class="unlmain"><strong>${esc(t.name||'（未填姓名）')}</strong>｜${esc(t.university||'')}${t.dept?' '+esc(t.dept):''}</span>
-      <span class="unlsub"><span class="badge ${esc(t.status)}">${esc(st)}</span>${edp?' <span class="badge pending">介紹修改審核中</span>':ed?' <span class="badge info">修改未通過</span>':''} 建立於 ${esc(dateText(t.created_at))}｜接單 ${Number(t.apply_count)}｜解鎖 ${Number(t.unlock_count)}${t.searchable===false?'｜不公開':''}</span></summary>
+  return admTr('g-tea',`data-tid="${Number(t.id)}"`,[tpDate(t.created_at),`<b>${esc(t.name||'（未填姓名）')}</b><small>${esc(t.university||'')}${t.dept?' '+esc(t.dept):''}</small>`,Number(t.apply_count)||0,Number(t.unlock_count)||0,
+      admBadge(st,t.status)+(edp?admBadge('修改審核中','pending'):ed?admBadge('修改未通過','info'):'')+(t.searchable===false?'<small>不公開</small>':'')],`
     <div class="admhead">${avatarTag(t)}<div class="admmeta">${[t.grade,Number(t.rate)?Number(t.rate)+' 元／時':''].filter(Boolean).map(esc).join('｜')||'—'}</div></div>
     <div class="contactbox" style="margin-top:6px">
       ${t.phone?`<div class="ctrow"><span>電話</span><a href="${esc('tel:'+String(t.phone).replace(/[^\d+]/g,''))}">${esc(t.phone)}</a></div>`:''}
@@ -1605,28 +1621,30 @@ function admTeacherRow(t){
       <p class="note admreason-hint" style="margin:2px 0 6px"></p>
       <div class="row"><button class="btn cta sm" type="submit">確認</button><button class="btn ghost sm" type="button" data-adm="cancel">取消</button></div></form>
     <div class="admlog" hidden></div>
-    <div class="rmsg" role="status"></div></details>`;
+    <div class="rmsg" role="status"></div>`);
 }
+const TEA_HEADS=['建立日期','老師','接單','解鎖','狀態'];
 function renderAdminTeachers(list,tab){
   const body=$('#admBody');if(!body)return;
   if(tab==='review'){
     const pend=list.filter(t=>t.status==='pending'||(t.edit&&t.edit.status==='pending')).sort((a,b)=>String(a.created_at).localeCompare(String(b.created_at)));
     body.innerHTML=`<p class="note" style="margin:0 0 10px">新登記或修改了介紹重點內容的老師會出現在這裡，先送審的排前面。點一下可看完整介紹後再決定通過或退回；退回原因會顯示給老師看。</p>
-      <div id="admList">${pend.length?pend.map(admTeacherRow).join(''):'<div class="card empty"><h3>目前沒有審核中的老師</h3><p>有新的申請時會顯示在這裡。</p></div>'}</div>`;
+      <div id="admList">${admList('g-tea',TEA_HEADS,pend.map(admTeacherRow),'目前沒有審核中的老師。有新的申請時會顯示在這裡。')}</div>`;
   }else{
-    const cnt=k=>k==='all'?list.length:list.filter(t=>t.status===k).length;
+    const cnt=k=>list.filter(t=>(k==='all'||t.status===k)&&admIn('teachers',t.created_at)).length;
     body.innerHTML=`<p class="note" style="margin:0 0 10px">搜尋老師、查看聯絡資料與接單紀錄；可以停權或恢復。</p>
-      <input id="admSearch" type="search" placeholder="搜尋姓名、學校、Email 或電話" value="${esc(admQuery)}" style="width:100%;margin-bottom:10px" aria-label="搜尋老師">
+      <input id="admSearch" type="search" placeholder="搜尋姓名、學校、Email 或電話" value="${esc(admQuery)}" style="width:100%;margin-bottom:10px" aria-label="搜尋老師">${admDateBar('teachers','建立日期')}
       <div class="tabs subtabs" role="tablist">${ADM_FILTERS.map(([k,n])=>`<button type="button" role="tab" data-afil="${k}" class="${k===admFilter?'active':''}" aria-selected="${k===admFilter}">${n}<span class="count" style="background:#94a3b8">${cnt(k)}</span></button>`).join('')}</div>
       <p class="note" id="admCount" role="status" style="margin:6px 0"></p><div id="admList"></div>`;
     const draw=()=>{
       const q=admQuery.trim().toLowerCase();
-      const shown=list.filter(t=>(admFilter==='all'||t.status===admFilter)&&(!q||[t.name,t.university,t.dept,t.email,t.phone].some(x=>String(x||'').toLowerCase().includes(q))))
+      $$('#admBody [data-afil]').forEach(b=>{$('.count',b).textContent=cnt(b.dataset.afil);});
+      const shown=list.filter(t=>(admFilter==='all'||t.status===admFilter)&&admIn('teachers',t.created_at)&&(!q||[t.name,t.university,t.dept,t.email,t.phone].some(x=>String(x||'').toLowerCase().includes(q))))
         .sort((a,b)=>String(b.created_at).localeCompare(String(a.created_at)));
-      $('#admCount').textContent=`共 ${shown.length} 位`;
-      $('#admList').innerHTML=shown.length?shown.map(admTeacherRow).join(''):'<div class="card empty"><h3>沒有符合的老師</h3></div>';
+      $('#admCount').textContent=`共 ${shown.length} 位${admRange('teachers')}`;
+      $('#admList').innerHTML=admList('g-tea',TEA_HEADS,shown.map(admTeacherRow),'沒有符合的老師。');
     };
-    draw();
+    draw();bindAdmDate('teachers',draw);
     $('#admSearch').oninput=e=>{admQuery=e.target.value;draw();};
     $$('#admBody [data-afil]').forEach(b=>{b.onclick=()=>{admFilter=b.dataset.afil;$$('#admBody [data-afil]').forEach(x=>{const on=x===b;x.classList.toggle('active',on);x.setAttribute('aria-selected',on);});draw();};});
   }
@@ -1718,24 +1736,24 @@ async function doBan(requestId,why,msg,btn){
 function admReqRow(r){
   const [stN,stC]=REQ_ST[r.status]||[r.status,'suspended'];
   const when=r.start_asap?'盡快':(r.start_date?dateText(r.start_date)+' 開始':'');
-  return `<details class="unlrow admrow" data-cid="${Number(r.id)}"><summary><span class="unlmain">${caseNo(r)}<strong>${esc(r.subject||'')}</strong>｜${esc(r.district||'')} <span class="badge ${esc(stC)}">${esc(stN)}</span>${banBadge(r)}</span>
-      <span class="unlsub">發布於 ${esc(dateText(r.created_at))}｜接單 ${Number(r.apply_count)||0}${r.selected_teacher?'｜已選 '+esc(r.selected_teacher):''}${Number(r.unlock_count)?'｜已解鎖 '+Number(r.unlock_count):''}</span></summary>
+  return admTr('g-req',`data-cid="${Number(r.id)}"`,[`${tpDate(r.created_at)}<small>${esc(r.case_no||'#'+r.id)}</small>`,`<b>${esc(r.subject||'')}</b><small>${esc(r.district||'')}</small>`,Number(r.apply_count)||0,
+      `${r.selected_teacher?esc(r.selected_teacher):'—'}${Number(r.unlock_count)?`<small>已解鎖${Number(r.unlock_count)>1?' '+Number(r.unlock_count):''}</small>`:''}`,admBadge(stN,stC)+banBadge(r)],`
     <p class="note" style="margin:6px 0 0">${[r.level,r.mode,Number(r.budget)?'預算 '+Number(r.budget)+' 元／時':'',r.frequency,when].filter(Boolean).map(esc).join('｜')}</p>
     <p class="note admtext"><strong>公開說明：</strong>${r.public_note?esc(r.public_note):'（無）'}</p>
     <p class="note" style="margin:2px 0 0"><strong>發布者：</strong>${r.poster_email?esc(r.poster_email):'—'}</p>${r.parent_banned?`<p class="note" style="margin:2px 0 0"><strong>停權原因：</strong>${esc(r.parent_banned)}</p>`:''}
     <div class="row" style="margin-top:10px">${r.status==='hidden'?'<button class="btn cta sm" type="button" data-adm="restore">恢復</button>':'<button class="btn ghost sm" type="button" data-adm="hide">下架</button>'}
-      ${banBtn(r)}<button class="btn ghost sm" type="button" data-adm="log">操作紀錄</button></div>${admReasonForm()}</details>`;
+      ${banBtn(r)}<button class="btn ghost sm" type="button" data-adm="log">操作紀錄</button></div>${admReasonForm()}`);
 }
+const admCut=c=>{c=String(c||'');return c?esc(c.slice(0,24))+(c.length>24?'…':''):'（沒有文字）';};
 function admRevRow(v){
   const [stN,stC]=REV_ST[v.status]||[v.status,'suspended'];
-  return `<details class="unlrow admrow" data-cid="${Number(v.id)}"><summary><span class="unlmain"><strong>${esc(v.teacher_name||'（老師已刪除）')}</strong>　<span class="star">★ ${Number(v.overall)||0}</span> <span class="badge ${esc(stC)}">${esc(stN)}</span></span>
-      <span class="unlsub">${esc(dateText(v.created_at))}｜${esc(String(v.comment||'（沒有文字）').slice(0,24))}${String(v.comment||'').length>24?'…':''}</span></summary>
+  return admTr('g-rev',`data-cid="${Number(v.id)}"`,[tpDate(v.created_at),`<b>${esc(v.teacher_name||'（老師已刪除）')}</b><small>${admCut(v.comment)}</small>`,`★ ${Number(v.overall)||0}`,admBadge(stN,stC)],`
     <p class="note" style="margin:6px 0 0">${REV_KEYS.map(([k,n])=>v[k]!=null?`${n} ${Number(v[k])}/5`:'').filter(Boolean).join('｜')||'—'}</p>
     <p class="note admtext"><strong>內容：</strong>${v.comment?esc(v.comment):'（沒有文字）'}</p>
     <p class="note" style="margin:2px 0 0"><strong>評價者：</strong>${v.reviewer_email?esc(v.reviewer_email):'—'}</p>
     <div class="row" style="margin-top:10px">${v.status==='hidden'?'<button class="btn cta sm" type="button" data-adm="restore">恢復顯示</button>':'<button class="btn ghost sm" type="button" data-adm="hide">隱藏</button>'}
       ${v.teacher_id&&v.teacher_status==='approved'?`<a class="btn ghost sm" href="#teacher/${Number(v.teacher_id)}">老師介紹頁</a>`:''}
-      <button class="btn ghost sm" type="button" data-adm="log">操作紀錄</button></div>${admReasonForm()}</details>`;
+      <button class="btn ghost sm" type="button" data-adm="log">操作紀錄</button></div>${admReasonForm()}`);
 }
 // 共用：搜尋＋狀態篩選＋精簡可展開列；kind = request | review
 async function renderAdminContent(seq,kind){
@@ -1747,21 +1765,22 @@ async function renderAdminContent(seq,kind){
   if(seq!==navSeq||!$('#admBody'))return;
   const filters=isReq?[['all','全部'],['open','開放中'],['closed','已關閉'],['hidden','已下架']]:[['all','全部'],['visible','顯示中'],['hidden','已隱藏']];
   const getF=()=>isReq?admReqFilter:admRevFilter,getQ=()=>isReq?admReqQuery:admRevQuery;
-  const cnt=k=>k==='all'?list.length:list.filter(x=>x.status===k).length;
+  const dk=isReq?'requests':'reviews',cnt=k=>list.filter(x=>(k==='all'||x.status===k)&&admIn(dk,x.created_at)).length;
   body.innerHTML=`${isReq?'':admRevModeHTML()}<p class="note" style="margin:0 0 10px">${isReq
       ?'查看所有家長需求。內容不當可以「下架」：下架後老師看不到、也不能接單，家長端會顯示「已被管理者下架」；已解鎖的老師也會看不到聯絡資料。下架原因只記錄在後台。'
       :'查看所有家長評價。惡意或不實的評價可以「隱藏」：隱藏後不會出現在老師介紹頁，也不算進平均分數。隨時可以恢復顯示。隱藏原因只記錄在後台。'}</p>
-    <input id="admSearch" type="search" placeholder="${isReq?'搜尋科目、地區、說明、Email 或編號':'搜尋老師姓名、評價內容或 Email'}" value="${esc(getQ())}" style="width:100%;margin-bottom:10px" aria-label="搜尋">
+    <input id="admSearch" type="search" placeholder="${isReq?'搜尋科目、地區、說明、Email 或編號':'搜尋老師姓名、評價內容或 Email'}" value="${esc(getQ())}" style="width:100%;margin-bottom:10px" aria-label="搜尋">${admDateBar(dk,isReq?'發布日期':'評價日期')}
     <div class="tabs subtabs" role="tablist">${filters.map(([k,n])=>`<button type="button" role="tab" data-afil="${k}" class="${k===getF()?'active':''}" aria-selected="${k===getF()}">${n}<span class="count" style="background:#94a3b8">${cnt(k)}</span></button>`).join('')}</div>
     <p class="note" id="admCount" role="status" style="margin:6px 0"></p><div id="admList"></div>`;
   const fields=x=>isReq?['#'+x.id,x.case_no,x.subject,x.level,x.district,x.public_note,x.poster_email]:[x.teacher_name,x.comment,x.reviewer_email];
   const draw=()=>{
     const q=getQ().trim().toLowerCase(),f=getF();
-    const shown=list.filter(x=>(f==='all'||x.status===f)&&(!q||fields(x).some(y=>String(y||'').toLowerCase().includes(q))));
-    $('#admCount').textContent=`共 ${shown.length} ${isReq?'筆需求':'則評價'}`;
-    $('#admList').innerHTML=shown.length?shown.map(isReq?admReqRow:admRevRow).join(''):`<div class="card empty"><h3>沒有符合的${isReq?'需求':'評價'}</h3></div>`;
+    $$('#admBody [data-afil]').forEach(b=>{$('.count',b).textContent=cnt(b.dataset.afil);});
+    const shown=list.filter(x=>(f==='all'||x.status===f)&&admIn(dk,x.created_at)&&(!q||fields(x).some(y=>String(y||'').toLowerCase().includes(q))));
+    $('#admCount').textContent=`共 ${shown.length} ${isReq?'筆需求':'則評價'}${admRange(dk)}`;
+    $('#admList').innerHTML=isReq?admList('g-req',['發布／編號','需求','接單','已選老師','狀態'],shown.map(admReqRow),'沒有符合的需求。'):admList('g-rev',['日期','老師／內容','分數','狀態'],shown.map(admRevRow),'沒有符合的評價。');
   };
-  draw();
+  draw();bindAdmDate(dk,draw);
   if(!isReq)bindRevMode(seq);
   $('#admSearch').oninput=e=>{if(isReq)admReqQuery=e.target.value;else admRevQuery=e.target.value;draw();};
   $$('#admBody [data-afil]').forEach(b=>{b.onclick=()=>{if(isReq)admReqFilter=b.dataset.afil;else admRevFilter=b.dataset.afil;
@@ -1830,12 +1849,14 @@ async function renderAdminStudentReviews(seq){
   try{list=await Store.adminListStudentReviews();}catch(e){if(seq===navSeq&&$('#admBody'))body.innerHTML=errorHTML(e);return;}
   if(seq!==navSeq||!$('#admBody'))return;
   body.innerHTML=`${admRevModeHTML()}<p class="note" style="margin:0 0 10px">老師對家長的評價。可用來了解哪些家長常不回應或配合度低。</p>
-    <p class="note" style="margin:6px 0">共 ${list.length} 則評價</p>
-    ${list.length?list.map(v=>`<details class="unlrow admrow"><summary><span class="unlmain"><strong>${esc(v.teacher_name||'（老師已刪除）')}</strong> → ${esc(v.student_label||'')}　<span class="star">★ ${Number(v.overall)||0}</span></span>
-      <span class="unlsub">${esc(dateText(v.created_at))}｜${esc(String(v.comment||'').slice(0,24))}${String(v.comment||'').length>24?'…':''}</span></summary>
-      <p class="note" style="margin:6px 0 0">${TSR_COLS.map(([k,n])=>v[k]!=null?`${n} ${Number(v[k])}/5`:'').filter(Boolean).join('｜')}</p>
-      <p class="note admtext"><strong>內容：</strong>${esc(v.comment||'')}</p>
-      <p class="note" style="margin:2px 0 0"><strong>需求：</strong>${v.request_id?'#'+Number(v.request_id)+' ':''}${esc([v.level,v.subject?subjLabel(v.subject):'',v.district].filter(Boolean).join('／'))}｜<strong>家長：</strong>${v.parent_email?esc(v.parent_email):'—'}</p></details>`).join(''):'<div class="card empty"><h3>還沒有老師評價家長</h3></div>'}`;
+    ${admDateBar('tsr','評價日期')}<p class="note" id="admCount" role="status" style="margin:6px 0"></p><div id="admList"></div>`;
+  const draw=()=>{const l=list.filter(v=>admIn('tsr',v.created_at));
+    $('#admCount').textContent=`共 ${l.length} 則評價${admRange('tsr')}`;
+    $('#admList').innerHTML=admList('g-rev3',['日期','老師 → 學生','分數'],l.map(v=>admTr('g-rev3','',[tpDate(v.created_at),`<b>${esc(v.teacher_name||'（老師已刪除）')}</b><small>${esc(v.student_label||'')}</small>`,`★ ${Number(v.overall)||0}`],
+      `<p class="note" style="margin:6px 0 0">${TSR_COLS.map(([k,n])=>v[k]!=null?`${n} ${Number(v[k])}/5`:'').filter(Boolean).join('｜')}</p>
+      <p class="note admtext"><strong>內容：</strong>${v.comment?esc(v.comment):'（沒有文字）'}</p>
+      <p class="note" style="margin:2px 0 0"><strong>需求：</strong>${v.request_id?'#'+Number(v.request_id)+' ':''}${esc([v.level,v.subject?subjLabel(v.subject):'',v.district].filter(Boolean).join('／'))}｜<strong>家長：</strong>${v.parent_email?esc(v.parent_email):'—'}</p>`)),'沒有老師給家長的評價。');};
+  draw();bindAdmDate('tsr',draw);
   bindRevMode(seq);
 }
 const renderAdminReviews=seq=>admRevMode==='internal'?renderAdminStudentReviews(seq):renderAdminContent(seq,'review');
@@ -1847,17 +1868,18 @@ const emTime=v=>v?new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',mon
 async function renderAdminEmails(seq){
   const v=$('#admBody');if(!v)return;v.innerHTML=loadingHTML;
   let o,list;
-  try{[o,list]=await Promise.all([Store.adminEmailOverview(),Store.adminListEmails()]);}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}
+  try{[o,list]=await Promise.all([Store.adminEmailOverview(),Store.adminListEmails(admDates.emails)]);}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}
   if(seq!==navSeq)return;
   let flt='all';
   const row=x=>{const k=EM_KIND[x.kind]||['','',''],st=EM_ST[x.status]||[x.status,'pending'];
-    return `<div class="emrow"><div class="emtop"><b>${esc(k[0])}｜${esc(k[1])}</b><span class="badge ${st[1]}">${esc(st[0])}</span></div>
-      <p class="note">${x.kind==='report'?`${x.report_dir==='p2t'?`被檢舉：老師 ${esc(x.report_target||'')}`:`被檢舉：家長（需求 ${esc(x.case_no||'')}）`}｜${esc(((RP_REASON[x.report_dir]||[]).find(a=>a[0]===x.report_reason)||['',''])[1])}`:x.kind.startsWith('teacher_p')||x.kind==='teacher_result'?`老師：${esc(x.teacher_name||'')}`:`${esc(x.case_no||'')}　${esc(x.level)}／${esc(subjLabel(x.req_subject))}｜${esc(x.district)}`}${x.teacher_name&&!['teacher_pending','teacher_result'].includes(x.kind)?`｜老師：${esc(x.teacher_name)}`:''}</p>
+    return admTr('g-em','',[emTime(x.sent_at||x.created_at),`<b>${esc(k[1])}</b><small>給${esc(k[0])}${x.is_test?'（測試）':''}</small>`,admBadge(st[0],st[1])+(x.status==='sent'?`<small class="${x.acted?'emok':''}">${x.acted?'✓ 有動作':'沒動作'}</small>`:'')],
+      `<p class="note">${x.kind==='report'?`${x.report_dir==='p2t'?`被檢舉：老師 ${esc(x.report_target||'')}`:`被檢舉：家長（需求 ${esc(x.case_no||'')}）`}｜${esc(((RP_REASON[x.report_dir]||[]).find(a=>a[0]===x.report_reason)||['',''])[1])}`:x.kind.startsWith('teacher_p')||x.kind==='teacher_result'?`老師：${esc(x.teacher_name||'')}`:`${esc(x.case_no||'')}　${esc(x.level)}／${esc(subjLabel(x.req_subject))}｜${esc(x.district)}`}${x.teacher_name&&!['teacher_pending','teacher_result'].includes(x.kind)?`｜老師：${esc(x.teacher_name)}`:''}</p>
       <p class="note">${x.status==='sent'?`${emTime(x.sent_at)} 寄到 ${esc(x.sent_to||'')}${x.is_test?'（測試）':''}`:x.status==='pending'?`預計 ${emTime(x.send_after)} 寄出`:emTime(x.created_at)}${x.note?`　${esc(x.note)}`:''}</p>
       ${x.status==='sent'?`<p class="${x.acted?'emok':'note'}">${x.acted?'✓ '+esc(k[2]):'還沒有動作'}</p>`:''}
-      ${x.status==='failed'?`<button type="button" class="btn ghost sm" data-emretry="${Number(x.id)}">重新寄送</button>`:''}</div>`;};
+      ${x.status==='failed'?`<button type="button" class="btn ghost sm" data-emretry="${Number(x.id)}">重新寄送</button>`:''}`);};
   const draw=()=>{const l=list.filter(x=>flt==='all'||(flt==='pending'?['pending','sending'].includes(x.status):x.status===flt));
-    $('#emList').innerHTML=l.length?l.map(row).join(''):'<p class="note">目前沒有信件紀錄。</p>';
+    $('#admCount').textContent=`共 ${l.length} 封${admRange('emails')}${list.length>=300?'，只列最新 300 封，更早的請用日期查':''}`;
+    $('#emList').innerHTML=admList('g-em',['時間','信件','狀態'],l.map(row),'沒有符合的信件。');
     $$('[data-emf]',v).forEach(b=>b.setAttribute('aria-pressed',b.dataset.emf===flt));};
   v.innerHTML=`<div class="card"><h2>寄信開關</h2><div class="emchips">${Object.entries(EM_MODE).map(([k,m])=>`<button type="button" class="emc" data-emm="${k}" aria-pressed="${o.mode===k}">${m[0]}</button>`).join('')}</div>
       <p class="note" style="margin:8px 0 0">目前：<b>${EM_MODE[o.mode]?EM_MODE[o.mode].join('，'):''}</b>${o.mode==='test'?`（${esc(o.test_to)}）`:''}</p><div id="emMsg" role="status"></div></div>
@@ -1865,8 +1887,9 @@ async function renderAdminEmails(seq){
     ${admSec('用量',admTable(null,[['今天已寄',`${Number(o.today)||0}／${Number(o.cap)||100} 封`],['近 30 天',`${Number(o.month)||0}／3000 封`],['等待寄出',`${Number(o.pending)||0} 封`],['失敗',`${Number(o.failed)||0} 封`]])+'<p class="note">寄送順序：1 檢舉（馬上寄，每天保留 10 封）→ 2 家長選擇老師 → 3 其他</p>')}
     ${admSec('效果（近 30 天）',admTable(['寄給誰｜信件','寄出','有動作','比例'],Object.entries(EM_KIND).map(([k,n])=>{const d=(o.kinds||{})[k]||{sent:0,acted:0};
       return [`${n[0]}｜${n[1]}<small>${n[2]}</small>`,Number(d.sent)||0,Number(d.acted)||0,pct(d.acted,d.sent)];})))}
-    <div class="card"><h2>寄送紀錄</h2><div class="emchips">${[['all','全部'],['pending','等待寄出'],['sent','已寄出'],['skipped','不用寄'],['failed','失敗']].map(([k,n])=>`<button type="button" class="emc" data-emf="${k}">${n}</button>`).join('')}</div><div id="emList"></div></div>`;
+    <section class="admsec"><h2>寄送紀錄</h2>${admDateBar('emails','日期')}<div class="emchips">${[['all','全部'],['pending','等待寄出'],['sent','已寄出'],['skipped','不用寄'],['failed','失敗']].map(([k,n])=>`<button type="button" class="emc" data-emf="${k}">${n}</button>`).join('')}</div><p class="note" id="admCount" role="status" style="margin:6px 0"></p><div id="emList"></div></section>`;
   draw();
+  bindAdmDate('emails',async()=>{$('#emList').innerHTML=loadingHTML;try{const l=await Store.adminListEmails(admDates.emails);if(seq!==navSeq||!$('#emList'))return;list=l;draw();}catch(e){if($('#emList'))$('#emList').innerHTML=errorHTML(e);}});
   $$('[data-emf]',v).forEach(b=>{b.onclick=()=>{flt=b.dataset.emf;draw();};});
   $('#emPending').onchange=async e=>{const c=e.currentTarget,on=c.checked;c.disabled=true;
     try{await Store.adminSetNotifyPending(on);$('#emPendingMsg').innerHTML=`<p class="ok">${on?'已開啟，有老師等待審核時會寄信通知您。':'已關閉。'}</p>`;}
@@ -1884,9 +1907,9 @@ let repFilter='pending';
 function renderAdminReports(list){
   const v=$('#admBody');if(!v)return;
   if(!list){v.innerHTML=errorHTML(new Error('load'));return;}
-  const cnt=k=>k==='all'?list.length:list.filter(x=>x.status===k).length;
+  const cnt=k=>list.filter(x=>(k==='all'||x.status===k)&&admIn('reports',x.created_at)).length;
   const row=x=>{const p=x.direction==='p2t',st=RP_ST[x.status],rs=(RP_REASON[x.direction].find(a=>a[0]===x.reason)||['',x.reason])[1];
-    return `<div class="rprow" data-rp="${Number(x.id)}"><div class="emtop"><b>${p?'家長檢舉老師':'老師檢舉家長'}｜${esc(x.target_name||'（已刪除）')}</b>${banBadge(x)}<span class="badge ${st[1]}">${st[0]}</span></div>
+    return admTr('g-rp',`data-rp="${Number(x.id)}"`,[tpDate(x.created_at),`<b>${esc(x.target_name||'（已刪除）')}</b><small>${p?'家長檢舉老師':'老師檢舉家長'}</small>`,esc(String(rs).split('（')[0]),admBadge(st[0],st[1])+banBadge(x)],`
       <p class="note">原因：<b>${esc(rs)}</b>　${emTime(x.created_at)}${x.case_no?`　需求 ${esc(x.case_no)}`:''}</p><div class="rpq">${esc(x.detail)}</div>
       <p class="note">檢舉人：${esc([x.reporter_teacher,x.reporter_email].filter(Boolean).join('｜')||'（帳號已刪除）')}（只有您看得到）</p>
       ${Number(x.reporters)>1?`<p class="err">${p?'這位老師':'這位家長'}已被 ${Number(x.reporters)} 位不同的${p?'家長':'老師'}檢舉</p>`:''}
@@ -1894,11 +1917,11 @@ function renderAdminReports(list){
       <div class="row" style="margin-top:8px">${p?`${x.teacher_status==='approved'?`<a class="btn ghost sm" href="#teacher/${Number(x.teacher_id)}">看老師介紹</a><button type="button" class="btn ghost sm" data-rpa="act">停權老師</button>`:''}`
         :`${x.request_id?'<button type="button" class="btn ghost sm" data-rpa="see">看需求</button>':''}${['open','closed'].includes(x.request_status)?'<button type="button" class="btn ghost sm" data-rpa="act">下架需求</button>':''}${x.request_id?banBtn(x):''}`}
         ${x.status==='pending'?'<button type="button" class="btn cta sm" data-rpa="done">標記已處理</button><button type="button" class="btn ghost sm" data-rpa="invalid">不成立</button>':'<button type="button" class="btn ghost sm" data-rpa="pending">改回待處理</button>'}</div>
-      ${admReasonForm()}</div>`;};
-  const draw=()=>{const l=list.filter(x=>repFilter==='all'||x.status===repFilter);
-    v.innerHTML=`<div class="card"><h2>檢舉（${cnt('pending')} 筆待處理）</h2><div class="emchips">${[['pending','待處理'],['done','已處理'],['invalid','不成立'],['all','全部']].map(([k,n])=>`<button type="button" class="emc" data-rpf="${k}" aria-pressed="${k===repFilter}">${n} ${cnt(k)}</button>`).join('')}</div>${l.length?l.map(row).join(''):'<p class="note" style="margin-top:12px">目前沒有檢舉。</p>'}</div>`;};
+      ${admReasonForm()}`);};
+  const draw=()=>{const l=list.filter(x=>admIn('reports',x.created_at)&&(repFilter==='all'||x.status===repFilter));
+    v.innerHTML=`${admDateBar('reports','檢舉日期')}<div class="emchips">${[['pending','待處理'],['done','已處理'],['invalid','不成立'],['all','全部']].map(([k,n])=>`<button type="button" class="emc" data-rpf="${k}" aria-pressed="${k===repFilter}">${n} ${cnt(k)}</button>`).join('')}</div><p class="note" id="admCount" role="status" style="margin:6px 0">共 ${l.length} 筆${admRange('reports')}</p>${admList('g-rp',['日期','被檢舉','原因','狀態'],l.map(row),'沒有符合的檢舉。')}`;bindAdmDate('reports',draw);};
   draw();
-  const find=el=>{const box=el.closest('.rprow');return [box,list.find(x=>Number(x.id)===Number(box.dataset.rp))];};
+  const find=el=>{const box=el.closest('.admtr');return [box,list.find(x=>Number(x.id)===Number(box.dataset.rp))];};
   v.onclick=async e=>{
     const f=e.target.closest('[data-rpf]');if(f){repFilter=f.dataset.rpf;draw();return;}
     if(e.target.closest('[data-adm="cancel"]')){e.target.closest('.admreason').hidden=true;return;}
@@ -1906,7 +1929,7 @@ function renderAdminReports(list){
     if(bn){const [box,x]=find(bn),fm=$('.admreason',box);if(bn.dataset.ban==='off')return liftBan(x.request_id,$('.rmsg',box),bn);
       fm.dataset.stop='1';fm.hidden=false;$('.admreason-title',fm).textContent='停權原因（必填，只記錄在後台）';$('.admreason-hint',fm).textContent=BAN_HINT;$('textarea',fm).value='';$('textarea',fm).focus();return;}
     const b=e.target.closest('[data-rpa]');if(!b)return;const [box,x]=find(b),a=b.dataset.rpa,p=x.direction==='p2t';
-    if(a==='see'){admReqFilter='all';admReqQuery=x.case_no||'';location.hash='#admin/requests';return;}
+    if(a==='see'){delete admDates.requests;admReqFilter='all';admReqQuery=x.case_no||'';location.hash='#admin/requests';return;}
     if(a==='act'){const fm=$('.admreason',box);delete fm.dataset.stop;fm.hidden=false;
       $('.admreason-title',fm).textContent=p?'停權原因（必填，只記錄在後台）':'下架原因（必填，只記錄在後台）';
       $('.admreason-hint',fm).textContent=p?'停權後老師不會出現在搜尋結果，也不能接單或修改介紹。':'下架後老師看不到這筆需求，已解鎖的老師也會看不到聯絡資料。';
@@ -2753,7 +2776,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-27 09:31';
+const APP_VERSION='2026-12-27 09:45';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
