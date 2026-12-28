@@ -1051,3 +1051,5 @@ details.admtr[open]{background:#EEF4FF;border-bottom:1.5px solid var(--blue)}.ad
 @media(max-width:700px){#main #myRequests .appbar .appbtns .btn,#main #myRequests .unlrow .btn[data-act="close"]{padding:6px 13px!important;font-size:.88rem!important;line-height:1.4!important;min-height:0!important}
 #main #myRequests .unlrow .btn[data-act="close"]{margin-top:10px}}
 #tutorForm .tcw{background:#F8FAFF;border-color:#DBE5F7}   /* 登記表單「送出前請確認」跟其他區同底色 */
+/* 「找學生」的公開需求框：間距跟「我的接單」完全相同 */
+#boardList .pubbox{margin-top:8px;padding:8px 10px}#boardList .pubbox .boxhd{margin-bottom:2px}#boardList .pubbox .kvtbl{gap:1px 10px}
