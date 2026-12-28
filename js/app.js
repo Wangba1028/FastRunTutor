@@ -2076,7 +2076,7 @@ async function renderDashboard(seq){
     const ch=diffTeacher(t,d),pc=!p||d.email!==p.email||d.phone!==p.phone||(d.line||'')!==(p.line||'');
     const base=ed?Object.assign({},t,Object.fromEntries(REVIEW_FIELDS.map(k=>[k,ed[k]]))):t;   // 有修改申請時，以修改內容當作目前表單的起點
     if(!rej&&!Object.keys(diffTeacher(base,d)).length&&!pc&&!(ed&&ed.status==='rejected'))return {saved:true,message:'沒有任何變更。'};
-    if(t.status==='approved'&&REVIEW_FIELDS.some(k=>k in ch)&&!await askConfirm('您修改了需要審核的介紹內容。審核期間，家長仍會看到上次通過的內容，您也不會被下架。確定要送出審核嗎？'))return {cancelled:true};
+    if(t.status==='approved'&&REVIEW_FIELDS.some(k=>k in ch)&&!await askConfirm('您修改了需要審核的介紹內容。審核期間，家長仍會看到上次通過的內容，您也不會被下架。確定要送出審核嗎？',{title:'送出審核',ok:'確定送審',cancel:'返回'}))return {cancelled:true};
     if(rej&&pc)await Store.savePrivate(t.id,{email:d.email,phone:d.phone,line:d.line||''});   // 未通過：聯絡資料先存，最後才送審
     if(Object.keys(ch).length)await Store.updateMyTeacher(t.id,ch);
     if(!rej&&pc)await Store.savePrivate(t.id,{email:d.email,phone:d.phone,line:d.line||''});
@@ -2099,7 +2099,7 @@ async function renderDashboard(seq){
   setupAvatarCard(t);setupPhotosCard(t);
   if($('#edGo'))$('#edGo').onclick=()=>{const f=$('#dashForm');f.scrollIntoView({behavior:'smooth',block:'start'});const x=f.querySelector('textarea,input');if(x)setTimeout(()=>x.focus(),400);};
   if($('#edDrop'))$('#edDrop').onclick=async e=>{
-    if(!await askConfirm(ed.status==='rejected'?'放棄後會刪除這次未通過的修改，介紹回到目前公開的內容。確定要放棄嗎？':'撤回後這次修改不會送審，介紹回到目前公開的內容。確定要撤回嗎？'))return;
+    if(!await askConfirm(ed.status==='rejected'?'放棄後會刪除這次未通過的修改，介紹回到目前公開的內容。確定要放棄嗎？':'撤回後這次修改不會送審，介紹回到目前公開的內容。確定要撤回嗎？',ed.status==='rejected'?{title:'放棄修改',ok:'確定放棄',cancel:'返回'}:{title:'撤回修改',ok:'確定撤回',cancel:'返回'}))return;
     e.currentTarget.disabled=true;
     try{await Store.discardProfileEdit();flash=ed.status==='rejected'?'已放棄修改，介紹回到目前公開的內容。':'已撤回修改，介紹回到目前公開的內容。';renderDashboard(++navSeq);}
     catch(err){e.currentTarget.disabled=false;$('#edMsg').innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;}
@@ -2769,7 +2769,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-28 11:12';
+const APP_VERSION='2026-12-28 11:29';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
