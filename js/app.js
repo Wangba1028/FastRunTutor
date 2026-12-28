@@ -944,10 +944,10 @@ function renderLogin(){
   v.innerHTML=`<div class="card form"><div style="display:flex;gap:14px;align-items:center"><span class="av" aria-hidden="true">${esc(name[0]||'會')}</span>
     <div><h2 style="margin:0">已登入</h2><p style="margin:0">${esc(name)}</p><p class="note" style="margin:0">${esc(Auth.user.email||'')}</p></div></div>${ps}
     <div class="row"><a class="btn cta" href="#search">找老師</a><a class="btn ghost" href="#become">我要當家教／老師管理</a><button class="btn ghost" type="button" id="logoutBtn">登出</button></div><div id="logoutMsg" role="status"></div></div>`;
-  $('#logoutBtn').onclick=async e=>{
-    e.currentTarget.disabled=true;
+  $('#logoutBtn').onclick=async e=>{const b=e.currentTarget;
+    b.disabled=true;
     try{await Auth.signOut();}
-    catch(err){e.currentTarget.disabled=false;$('#logoutMsg').innerHTML='<p class="err">登出失敗，請稍後再試。</p>';}
+    catch(err){b.disabled=false;$('#logoutMsg').innerHTML='<p class="err">登出失敗，請稍後再試。</p>';}
   };
 }
 function renderLoginPrompt(box,msg){
@@ -2099,14 +2099,15 @@ async function renderDashboard(seq){
   setupAvatarCard(t);setupPhotosCard(t);
   if($('#edGo'))$('#edGo').onclick=()=>{const f=$('#dashForm');f.scrollIntoView({behavior:'smooth',block:'start'});const x=f.querySelector('textarea,input');if(x)setTimeout(()=>x.focus(),400);};
   if($('#edDrop'))$('#edDrop').onclick=async e=>{
+    const b=e.currentTarget;   // 等待確認後 e.currentTarget 會變空，先記下按鈕
     if(!await askConfirm(ed.status==='rejected'?'放棄後會刪除這次未通過的修改，介紹回到目前公開的內容。確定要放棄嗎？':'撤回後這次修改不會送審，介紹回到目前公開的內容。確定要撤回嗎？',ed.status==='rejected'?{title:'放棄修改',ok:'確定放棄',cancel:'返回'}:{title:'撤回修改',ok:'確定撤回',cancel:'返回'}))return;
-    e.currentTarget.disabled=true;
+    b.disabled=true;
     try{await Store.discardProfileEdit();flash=ed.status==='rejected'?'已放棄修改，介紹回到目前公開的內容。':'已撤回修改，介紹回到目前公開的內容。';renderDashboard(++navSeq);}
-    catch(err){e.currentTarget.disabled=false;$('#edMsg').innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;}
+    catch(err){b.disabled=false;$('#edMsg').innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;}
   };
-  $('#dashLogout').onclick=async e=>{
-    e.currentTarget.disabled=true;
-    try{await Auth.signOut();}catch(err){e.currentTarget.disabled=false;$('#dashLogoutMsg').innerHTML='<p class="err">登出失敗，請稍後再試。</p>';}
+  $('#dashLogout').onclick=async e=>{const b=e.currentTarget;
+    b.disabled=true;
+    try{await Auth.signOut();}catch(err){b.disabled=false;$('#dashLogoutMsg').innerHTML='<p class="err">登出失敗，請稍後再試。</p>';}
   };
 }
 // 重新送審成功的大提示
@@ -2769,7 +2770,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-28 11:29';
+const APP_VERSION='2026-12-28 11:32';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
