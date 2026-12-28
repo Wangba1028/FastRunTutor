@@ -1066,3 +1066,11 @@ details.admtr[open]{background:#EEF4FF;border-bottom:1.5px solid var(--blue)}.ad
 /* 後台：有信沒寄出去 */
 .tabs .count.red{background:#DC2626;color:#fff}
 .emwarn{border-color:#FCA5A5;background:#FEF2F2;color:#7F1D1D;margin-bottom:16px}.emwarn p{margin:0}.emwarn p+p{margin-top:8px}
+/* 登入後的帳號頁：兩個方塊＋由上往下指的小手，登出用小字 */
+.acchd{display:flex;gap:14px;align-items:center}.acchd h2{margin:0;font-size:1.2rem}.acchd p{margin:2px 0 0;word-break:break-all}
+.acctiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:34px}
+.acctiles a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px 8px 18px;border:1.5px solid var(--blue);border-radius:14px;background:#fff;color:var(--blue);text-align:center;text-decoration:none;word-break:keep-all}
+.acctiles a:hover{background:#EEF4FF}.acctiles a:focus-visible,.accout:focus-visible{outline:3px solid #93B4F5;outline-offset:2px}
+.acctiles a>.tapfinger{left:calc(50% - 14px);top:-21px;bottom:auto;animation-name:tapfingerD}.acctiles a>.tapfinger svg{transform:scaleY(-1)}
+@keyframes tapfingerD{0%,27%,55%,100%{transform:none}14%,41%{transform:translateY(6px)}}
+.accout{display:block;margin:18px auto 0;padding:10px 18px;border:0;background:none;color:#64748B;font:inherit;font-size:.92rem;text-decoration:underline;cursor:pointer}.accout:disabled{opacity:.5}

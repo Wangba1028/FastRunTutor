@@ -941,10 +941,11 @@ function renderLogin(){
     return;
   }
   const name=Auth.displayName();
-  const ps={ok:'<p class="ok">帳號資料已建立。</p>',missing:'<p class="notice">找不到帳號資料，請登出後重新登入；若持續發生請聯絡管理者。</p>',error:'<p class="notice">帳號資料暫時讀取失敗，不影響瀏覽網站。</p>',idle:''}[Auth.profileState];
-  v.innerHTML=`<div class="card form"><div style="display:flex;gap:14px;align-items:center"><span class="av" aria-hidden="true">${esc(name[0]||'會')}</span>
-    <div><h2 style="margin:0">已登入</h2><p style="margin:0">${esc(name)}</p><p class="note" style="margin:0">${esc(Auth.user.email||'')}</p></div></div>${ps}
-    <div class="row"><a class="btn cta" href="#search">找老師</a><a class="btn ghost" href="#become">我要當家教／老師管理</a><button class="btn ghost" type="button" id="logoutBtn">登出</button></div><div id="logoutMsg" role="status"></div></div>`;
+  const ps={ok:'',missing:'<p class="notice">找不到帳號資料，請登出後重新登入；若持續發生請聯絡管理者。</p>',error:'<p class="notice">帳號資料暫時讀取失敗，不影響瀏覽網站。</p>',idle:''}[Auth.profileState];
+  const ic=d=>`<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  v.innerHTML=`<div class="card form acct"><div class="acchd"><span class="av" aria-hidden="true">${esc(name[0]||'會')}</span><div><h2>${esc(name)}</h2><p class="note">${esc(Auth.user.email||'')}</p></div></div>${ps}
+    <div class="acctiles"><a href="#search">${ic('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>')}<span>找老師</span>${FINGER}</a><a href="#become">${ic('<path d="M3 9l9-4 9 4-9 4z"/><path d="M7 11v5c3 2.2 7 2.2 10 0v-5"/>')}<span>我要當家教／<wbr>老師管理</span>${FINGER}</a></div>
+    <button class="accout" type="button" id="logoutBtn">登出</button><div id="logoutMsg" role="status"></div></div>`;
   $('#logoutBtn').onclick=async e=>{const b=e.currentTarget;
     b.disabled=true;
     try{await Auth.signOut();}
@@ -2797,7 +2798,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-28 15:57';
+const APP_VERSION='2026-12-28 18:03';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
