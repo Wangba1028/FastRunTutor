@@ -1056,3 +1056,6 @@ details.admtr[open]{background:#EEF4FF;border-bottom:1.5px solid var(--blue)}.ad
 /* 老師卡片：動作框 → 日期 → 聯絡資料，日期上下留一樣的距離；手機步驟 4 的小手不碰到日期 */
 #tabBody .unlrow[open] .note+.ctwrap{margin-top:8px}
 @media(max-width:700px){#tabBody .bnrow:has(>.okbtn>.tapfinger)+.note{margin-top:14px!important}}
+/* 家長卡片：動作框 → 老師 → 日期 → 公開的需求（框跟老師端相同） */
+#myRequests .dateln{margin:10px 0 0}#myRequests .applcards:has(.tapfinger)+.dateln{margin-top:26px!important}   /* 小手不壓到日期 */
+#myRequests .pubbox .boxhd,#myRequests .pubbox .kvtbl b{font-weight:400}#myRequests .unlrow[open] .pubbox{margin-top:8px;padding:8px 10px}
