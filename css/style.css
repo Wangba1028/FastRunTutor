@@ -1063,3 +1063,6 @@ details.admtr[open]{background:#EEF4FF;border-bottom:1.5px solid var(--blue)}.ad
 /* 家長分頁有數字時，手機把按鈕縮窄一點，四個分頁才放得下 */
 @media(max-width:480px){nav.tabs[aria-label="需求選單"]:has(.count:not([hidden])){gap:4px}nav.tabs[aria-label="需求選單"]:has(.count:not([hidden])) a{padding-left:7px;padding-right:7px;font-size:.84rem}nav.tabs[aria-label="需求選單"]:has(.count:not([hidden])) .count{margin-left:3px;min-width:16px;padding:0 4px}nav.tabs[aria-label="需求選單"]:has(.count:not([hidden])) a[data-sep]{margin-left:9px}nav.tabs[aria-label="需求選單"]:has(.count:not([hidden])) a[data-sep]::before{left:-7px}}
 @media(max-width:380px){nav.tabs[aria-label="需求選單"]:has(.count:not([hidden])){gap:3px}nav.tabs[aria-label="需求選單"]:has(.count:not([hidden])) a{padding-left:5px;padding-right:5px;font-size:.78rem}}
+/* 後台：有信沒寄出去 */
+.tabs .count.red{background:#DC2626;color:#fff}
+.emwarn{border-color:#FCA5A5;background:#FEF2F2;color:#7F1D1D;margin-bottom:16px}.emwarn p{margin:0}.emwarn p+p{margin-top:8px}

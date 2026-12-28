@@ -466,6 +466,7 @@ const Store={
     return arr(data);
   },
   async adminEmailOverview(){const {data,error}=await DB.rpc('admin_email_overview');if(error)throw error;return data||{};},
+  async adminEmailHealth(){const {data,error}=await DB.rpc('admin_email_health');if(error)throw error;return data||{};},
   async adminListEmails(d){const {data,error}=await DB.rpc('admin_list_emails',{p_limit:300,p_from:(d&&d.from)||null,p_to:(d&&d.to)||null});if(error)throw error;return arr(data);},
   async adminSetNotifyPending(on){const {error}=await DB.rpc('admin_set_notify_pending',{p_on:!!on});if(error)throw error;},
   async adminSetEmailMode(m){const {error}=await DB.rpc('admin_set_email_mode',{p_mode:m});if(error)throw error;},
@@ -1441,10 +1442,10 @@ const ADM_GROUPS=[['老師',[['review','老師審核'],['teachers','老師管理
   ['評價檢舉',[['reports','檢舉'],['reviews','評價管理']]],['平台',[['stats','數據'],['emails','信件'],['fee','營運設定']]]];
 const ADM_TABS=ADM_GROUPS.flatMap(g=>g[1]);
 function admNavHTML(tab,todo){   // todo：各頁待處理的數量；大類顯示加總
-  const cnt=n=>n?`<span class="count" aria-label="${n} 件待處理">${n}</span>`:'',cur=ADM_GROUPS.find(g=>g[1].some(x=>x[0]===tab));
-  const a=(k,n,on,c)=>`<a href="#admin/${k}" class="${on?'active':''}"${on?' aria-current="page"':''}>${n}${cnt(c)}</a>`;
-  return `<nav class="tabs admtop" aria-label="管理者後台分類">${ADM_GROUPS.map(g=>a((g[1].find(x=>todo[x[0]])||g[1][0])[0],g[0],g===cur,g[1].reduce((t,x)=>t+(todo[x[0]]||0),0))).join('')}</nav>
-    <nav class="tabs admsub" aria-label="${cur[0]}">${cur[1].map(([k,n])=>a(k,n,k===tab,todo[k])).join('')}</nav>`;
+  const cnt=(n,red)=>n?`<span class="count${red?' red':''}" aria-label="${red?`${n} 封信沒有寄出去`:`${n} 件待處理`}">${n}</span>`:'',cur=ADM_GROUPS.find(g=>g[1].some(x=>x[0]===tab));
+  const a=(k,n,on,c,red)=>`<a href="#admin/${k}" class="${on?'active':''}"${on?' aria-current="page"':''}>${n}${cnt(c,red)}</a>`;
+  return `<nav class="tabs admtop" aria-label="管理者後台分類">${ADM_GROUPS.map(g=>a((g[1].find(x=>todo[x[0]])||g[1][0])[0],g[0],g===cur,g[1].reduce((t,x)=>t+(todo[x[0]]||0),0),g[1].some(x=>x[0]==='emails'))).join('')}</nav>
+    <nav class="tabs admsub" aria-label="${cur[0]}">${cur[1].map(([k,n])=>a(k,n,k===tab,todo[k],k==='emails')).join('')}</nav>`;
 }
 const ADM_FILTERS=[['all','全部'],['approved','已通過'],['pending','審核中'],['rejected','未通過'],['suspended','已停權']];
 let admFilter='all',admQuery='';
@@ -1472,16 +1473,16 @@ async function renderAdmin(seq,flashMsg){
   try{list=await Store.adminListTeachers();}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}
   if(seq!==navSeq)return;
   const pendingN=list.filter(t=>t.status==='pending').length;
-  let reps=null,cons=[];
-  [reps,cons]=await Promise.all([Store.adminListReports().catch(()=>null),Store.adminListTeacherConsents().catch(()=>[])]);if(seq!==navSeq)return;
+  let reps=null,cons=[],emH={};
+  [reps,cons,emH]=await Promise.all([Store.adminListReports().catch(()=>null),Store.adminListTeacherConsents().catch(()=>[]),Store.adminEmailHealth().catch(()=>({}))]);if(seq!==navSeq)return;
   const cmap=Object.fromEntries(cons.map(c=>[c.teacher_id,c]));list.forEach(t=>{t.consent=cmap[t.id];});
   const repN=arr(reps).filter(x=>x.status==='pending').length;
-  v.innerHTML=`${admNavHTML(tab,{review:pendingN,reports:repN})}
+  v.innerHTML=`${admNavHTML(tab,{review:pendingN,reports:repN,emails:(Number(emH.stuck)||0)+(Number(emH.failed)||0)})}
     ${flashMsg?`<div class="ok" role="status">${esc(flashMsg)}</div>`:''}<div id="admBody"></div>`;
   if(flashMsg){const ok=$('.ok',v);if(ok)ok.scrollIntoView({block:'start'});} // 手機上操作完常已往下捲，把成功提示捲回看得到的位置
   if(tab==='fee')return renderAdminFee(seq);
   if(tab==='stats')return renderAdminStats(seq);
-  if(tab==='emails')return renderAdminEmails(seq);
+  if(tab==='emails')return renderAdminEmails(seq,emH);
   if(tab==='reports')return renderAdminReports(reps);
   if(tab==='requests')return renderAdminRequests(seq);
   if(tab==='reviews')return renderAdminReviews(seq);
@@ -1872,7 +1873,14 @@ const EM_KIND={report:['管理者','收到檢舉，請處理','收到後有處�
 const EM_ST={pending:['等待寄出','pending'],sending:['寄送中','pending'],sent:['已寄出','approved'],skipped:['不用寄','suspended'],failed:['寄送失敗','rejected']};
 const EM_MODE={off:['關閉','不會寄出任何信'],test:['測試','所有信都只寄到您的信箱'],live:['正式','寄給真正的老師和家長']};
 const emTime=v=>v?new Date(v).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}):'';
-async function renderAdminEmails(seq){
+// 有信卡住或失敗：一句話寫原因和怎麼處理；正常時不顯示
+function emHealthHTML(h){
+  const st=Number(h&&h.stuck)||0,f=Number(h&&h.failed)||0,q=Number(h&&h.quota_wait)||0,w=String((h&&h.why)||''),l=[];
+  if(st)l.push(`<b>有 ${st} 封信卡住了</b>，最早的一封應該在 ${emTime(h.since)} 寄出。${h.no_key?'原因：找不到 Resend 金鑰。請到 Supabase 重新填 RESEND_API_KEY，填好後會自動補寄。':'原因：寄信程式沒有正常執行。請把這個畫面截圖給 Claude 處理，修好後會自動補寄。'}`);
+  if(f)l.push(`<b>有 ${f} 封信寄送失敗</b>。${/^40[13]/.test(w)?'原因：Resend 拒絕寄送，可能是金鑰失效或網域有問題。請先處理好，再':/^422/.test(w)?'原因：對方的信箱可能有問題。請先確認信箱，再':/^429/.test(w)?'原因：寄太多，超過 Resend 的額度。請明天再':'原因：可能是一時連不上 Resend。請'}到下面的「失敗」，點開那封信按「重新寄送」。`);
+  return (l.length?`<div class="notice emwarn" role="alert">${l.map(x=>`<p>${x}</p>`).join('')}</div>`:'')+(q?`<div class="notice" role="status">今天的寄信額度用完了，還有 ${q} 封在等，早上 8 點後會自動繼續寄。</div>`:'');
+}
+async function renderAdminEmails(seq,health){
   const v=$('#admBody');if(!v)return;v.innerHTML=loadingHTML;
   let o,list;
   try{[o,list]=await Promise.all([Store.adminEmailOverview(),Store.adminListEmails(admDates.emails)]);}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}
@@ -1888,7 +1896,7 @@ async function renderAdminEmails(seq){
     $('#admCount').textContent=`共 ${l.length} 封${admRange('emails')}${list.length>=300?'，只列最新 300 封，更早的請用日期查':''}`;
     $('#emList').innerHTML=admList('g-em',['時間','信件','狀態'],l.map(row),'沒有符合的信件。');
     $$('[data-emf]',v).forEach(b=>b.setAttribute('aria-pressed',b.dataset.emf===flt));};
-  v.innerHTML=`<div class="card"><h2>寄信開關</h2><div class="emchips">${Object.entries(EM_MODE).map(([k,m])=>`<button type="button" class="emc" data-emm="${k}" aria-pressed="${o.mode===k}">${m[0]}</button>`).join('')}</div>
+  v.innerHTML=`${emHealthHTML(health)}<div class="card"><h2>寄信開關</h2><div class="emchips">${Object.entries(EM_MODE).map(([k,m])=>`<button type="button" class="emc" data-emm="${k}" aria-pressed="${o.mode===k}">${m[0]}</button>`).join('')}</div>
       <p class="note" style="margin:8px 0 0">目前：<b>${EM_MODE[o.mode]?EM_MODE[o.mode].join('，'):''}</b>${o.mode==='test'?`（${esc(o.test_to)}）`:''}</p><div id="emMsg" role="status"></div></div>
     <div class="card"><h2>選用的通知</h2><label class="agree"><input type="checkbox" id="emPending"${o.notify_pending?' checked':''}> <span>有老師等待審核時，寄信通知我（會用掉寄信額度）</span></label><div id="emPendingMsg" role="status"></div></div>
     ${admSec('用量',admTable(null,[['今天已寄',`${Number(o.today)||0}／${Number(o.cap)||100} 封`],['近 30 天',`${Number(o.month)||0}／3000 封`],['等待寄出',`${Number(o.pending)||0} 封`],['失敗',`${Number(o.failed)||0} 封`]])+'<p class="note">寄送順序：1 檢舉（馬上寄，每天保留 10 封）→ 2 家長選擇老師 → 3 其他</p>')}
@@ -2789,7 +2797,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-28 14:10';
+const APP_VERSION='2026-12-28 15:57';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
