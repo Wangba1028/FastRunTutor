@@ -2371,7 +2371,7 @@ async function loadMyRequests(seq){
       const yes=b.dataset.act==='pconfirm';
       let rv=null;
       if(yes){rv=await askPreReview(b.dataset.tname||'');if(!rv)return;}   // 確認上課前必須先評價老師（上課前評價）
-      else if(!await askConfirm('確定要撤回確認嗎？\n\n撤回後會回到上一步，您可以重新確認上課，或按「沒談好，重選老師」。',{title:'撤回確認',ok:'撤回'}))return;
+      else if(!await askConfirm('確定要撤回確認嗎？\n\n撤回後會回到上一步，您可以重新確認上課，或按「沒談好，重選老師」。',{title:'撤回確認',ok:'確定撤回',cancel:'返回'}))return;
       b.disabled=true;
       try{await (yes?Store.parentConfirmMatch(id,rv):Store.parentWithdrawMatch(id));lastReqMsg={id,html:`<p class="ok">${yes?'已送出，等待老師確認。':'已撤回確認。您可以重新確認上課，或重選老師。'}</p>`};}
       catch(e){lastReqMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
@@ -2398,7 +2398,9 @@ async function loadMyRequests(seq){
         select:`確定選擇「${tname}」嗎？\n\n• 選擇老師代表希望與該老師進一步洽談，尚未正式成立家教合作。\n• 被選擇的老師同意後，可以取得您留下的姓名、電話和 Email（有填 LINE 才會提供 LINE）。家長不收費。\n• 老師同意前，您可以取消或重選；老師一旦同意，已取得的資料無法收回。`,
         change:`確定要重選為「${tname}」嗎？\n\n目前選擇的老師會被取消，並看到「${b.dataset.inv==='1'&&b.dataset.unl!=='1'?'家長已取消邀請':'家長已選擇其他老師'}」。${b.dataset.unl==='1'?'\n\n※ 目前選擇的老師已經取得您的聯絡資料，重選也無法收回。':''}\n新選擇的老師同意後，可以取得您的聯絡資料。`,
         cancelsel:b.dataset.unl==='1'?'確定要取消目前選擇的老師嗎？\n\n※ 這位老師已經取得您的聯絡資料，取消選擇也無法收回。':b.dataset.inv==='1'?'確定要取消這位老師的邀請嗎？\n\n• 該老師會看到「家長已取消邀請」\n• 老師會從名單移除，空出名額；之後想找他，可以到老師介紹頁再邀請':'確定要取消目前選擇的老師嗎？\n\n• 該老師會看到「家長已取消選擇」\n• 之後您仍可以重選這位老師或其他老師'}[act];
-      if(!await askConfirm(text))return;
+      const inv=b.dataset.inv==='1'&&b.dataset.unl!=='1',back={cancel:'返回'};
+      const btn={select:{title:'選擇這位老師',ok:'確定選擇',...back},change:{title:'重選這位老師',ok:'確定重選',...back},cancelsel:inv?{title:'取消邀請',ok:'確定取消邀請',...back}:{title:'取消選擇',ok:'確定取消選擇',...back}}[act];
+      if(!await askConfirm(text,btn))return;
       b.disabled=true;
       try{
         await (act==='select'?Store.selectTeacher(id,tid):act==='change'?Store.changeSelection(id,tid):Store.cancelSelection(id));
@@ -2502,7 +2504,7 @@ function setupContact(t){
     if(free.length)$('#sendInvite').onclick=async e=>{
       const b=e.currentTarget,rid=Number((box.querySelector('input[name=invReq]:checked')||{}).value);
       if(!rid)return;
-      if(!await askConfirm(`確定要邀請「${t.name}」嗎？\n\n• 邀請後就等於選擇這位老師，這筆需求原本選擇的老師會被取消。\n• 老師同意後，可以取得您在需求裡留下的姓名、電話和 Email（有填 LINE 才會提供 LINE）。家長不收費。\n• 老師同意前，您可以隨時取消，重選其他老師。`))return;
+      if(!await askConfirm(`確定要邀請「${t.name}」嗎？\n\n• 邀請後就等於選擇這位老師，這筆需求原本選擇的老師會被取消。\n• 老師同意後，可以取得您在需求裡留下的姓名、電話和 Email（有填 LINE 才會提供 LINE）。家長不收費。\n• 老師同意前，您可以隨時取消，重選其他老師。`,{title:'邀請老師',ok:'確定邀請',cancel:'返回'}))return;
       b.disabled=true;
       try{await Store.inviteTeacher(rid,Number(t.id));
         box.innerHTML=`<p class="ok">已邀請「${esc(t.name)}」。老師登入後會看到邀請，同意後就會和您聯絡。您可以在 <a href="#request">我的發布</a> 查看狀態。</p>`;}
@@ -2769,7 +2771,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-28 11:59';
+const APP_VERSION='2026-12-28 12:20';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
