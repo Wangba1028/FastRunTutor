@@ -2189,7 +2189,7 @@ function tFlowHTML(done,fee){
     <p class="note" style="margin:8px 0 12px">家長選擇您之後，按「解鎖」取得家長聯絡資料。需要更多學生，請到「找學生」。</p>`;
 }
 function flowHTML(done){
-  const st=[['您發布需求','登入 Google，發布不收費'],['老師表達意願','老師只看得到需求摘要'],['您選一位老師','到「我的發布」看介紹'],['老師聯絡您','老師同意後取得聯絡資料']];
+  const st=[['您發布需求','登入 Google，發布不收費'],['您選一位老師','從表達意願的老師中選'],['老師聯絡您','老師同意後取得聯絡資料'],['確認上課、媒合成功','談好後按「已談好」，等老師確認']];
   return `<ol class="flow4" aria-label="家長使用流程">${st.map(([b,sm],k)=>`<li><span class="fno">${'ABCD'[k]}</span><b>${b}</b><small>${sm}</small></li>`).join('')}</ol>`;
 }
 async function renderRequest(seq,arg){
@@ -2198,7 +2198,7 @@ async function renderRequest(seq,arg){
   const v=$('#requestView');if(!v)return;
   // 流程圖（A 版）：四步驟橫排，手機兩排兩格
   const intro=`<h2>發布新需求</h2>${flowHTML(0)}
-    <p class="flowpriv">${IC_LOCK}您的姓名、電話、Email、LINE 只有步驟 C 選中的老師看得到，取得後無法收回</p>
+    <p class="flowpriv">${IC_LOCK}您的姓名、電話、Email、LINE 只有步驟 B 選中的老師看得到，取得後無法收回</p>
     <p class="note" style="margin:6px 0 14px">平台不保證媒合、不安排上課、不代收學費。<br>${cfgT('需求 {auto_close_days} 天沒有動靜會自動關閉，可以在「我的發布」延長。','需求太久沒有動靜會自動關閉，可以在「我的發布」延長。')}</p>`;
   if(!DB){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div class="notice" role="alert">目前無法連線到資料庫，暫時無法發布需求。</div>';return;}
   v.innerHTML=loadingHTML;
@@ -2771,7 +2771,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-28 12:20';
+const APP_VERSION='2026-12-28 13:25';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
