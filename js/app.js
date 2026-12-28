@@ -1137,13 +1137,13 @@ async function renderBoard(t,seq,opt={}){
         <div class="rmsg" role="status"></div></div>`;}).join(''):(all.length?'<div class="card empty"><h3>沒有其他可接的需求</h3><p>符合條件的需求您都接過了，可以到「我的接單」查看進度，或勾選「顯示已接單」。</p></div>':list.length?'<div class="card empty"><h3>找不到符合條件的需求</h3><p>請放寬階段、科目或地區條件。</p></div>':'<div class="card empty"><h3>目前沒有開放中的需求</h3><p>有新的需求時會顯示在這裡。</p></div>');
     $$('#boardList [data-act]').forEach(b=>{b.onclick=async()=>{
       const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card),apply=b.dataset.act==='apply';
-      if(!apply&&!await askConfirm('確定要取消對這筆需求的接單意願嗎？\n\n取消後，本週已使用的表達意願次數不會退還。'))return;
+      if(!apply&&!await askConfirm('確定要取消對這筆需求的接單意願嗎？\n\n取消後，本週已使用的表達意願次數不會退還。',{title:'取消接單',ok:'確定取消接單',cancel:'返回'}))return;
       if(apply){
         b.disabled=true;let q=null;try{q=await Store.myApplyQuota();}catch(e){}
         b.disabled=false;if(q)showQuota(q);
         if(q&&q.remaining<=0){msg.innerHTML=`<p class="err">本週表達意願次數已用完（每週 ${q.limit} 次），下週一會重新計算。</p>`;return;}
         const info=card.dataset.info||'';
-        if(!await askConfirm(`${info}\n\n按「我要接單」只是向家長表達意願，家長會在自己的頁面看到您的介紹。表達意願即表示您接受家長的預算。\n\n${q?`本週剩餘表達意願次數：${q.remaining}／${q.limit} 次\n確認後會扣 1 次，之後取消接單也不會退還。`:'目前無法讀取本週剩餘次數。'}`,{title:'確定要對這筆需求表達意願嗎？',ok:'確定送出'}))return;
+        if(!await askConfirm(`${info}\n\n按「我要接單」只是向家長表達意願，家長會在自己的頁面看到您的介紹。表達意願即表示您接受家長的預算。\n\n${q?`本週剩餘表達意願次數：${q.remaining}／${q.limit} 次\n確認後會扣 1 次，之後取消接單也不會退還。`:'目前無法讀取本週剩餘次數。'}`,{title:'確定要接這筆需求嗎？',ok:'確定送出'}))return;
       }
       b.disabled=true;
       try{await (apply?Store.applyToRequest(id):Store.withdrawApplication(id));}
@@ -1398,8 +1398,8 @@ async function renderMyApps(t,seq,opt={}){
     if(b.dataset.act==='unlock'){
       const shown=Number(b.dataset.fee);
       const bud=Number(b.dataset.budget);
-      const text=`確定要解鎖這位家長的聯絡資料嗎？\n\n${bud?`• 家長的預算：${bud} 元／時，解鎖即表示您接受這個價格。\n`:''}• 本次解鎖費用：${ntd(shown)}\n• 解鎖後可取得家長提供的姓名、電話和 Email（家長有填才會有 LINE）。\n• 解鎖後不保證媒合成功，能不能談成由您和家長決定。\n• 聯絡資料僅限這筆需求使用，禁止轉傳、公開或用於其他用途。\n• 解鎖後會留下解鎖紀錄與當時的費用。\n\n按「確定」＝確認解鎖；按「取消」＝不解鎖。`;
-      if(!await askConfirm(text))return;
+      const text=`確定要解鎖這位家長的聯絡資料嗎？\n\n${bud?`• 家長的預算：${bud} 元／時，解鎖即表示您接受這個價格。\n`:''}• 本次解鎖費用：${ntd(shown)}\n• 解鎖後可取得家長提供的姓名、電話和 Email（家長有填才會有 LINE）。\n• 解鎖後不保證媒合成功，能不能談成由您和家長決定。\n• 聯絡資料僅限這筆需求使用，禁止轉傳、公開或用於其他用途。\n• 解鎖後會留下解鎖紀錄與當時的費用。`;
+      if(!await askConfirm(text,{title:'解鎖聯絡資料',ok:'確定解鎖',cancel:'返回'}))return;
       b.disabled=true;
       try{
         const r=await Store.unlockRequest(id,shown);
@@ -1425,7 +1425,8 @@ async function renderMyApps(t,seq,opt={}){
       return;
     }
     {const ap=(appCache&&appCache.list||[]).find(x=>Number(x.request_id)===id);
-    if(!await askConfirm(ap&&ap.source==='parent_invite'?'確定要婉拒這位家長的邀請嗎？婉拒後家長可以重選其他老師。':'確定要取消對這筆需求的接單意願嗎？'))return;}
+    const iv=ap&&ap.source==='parent_invite';
+    if(!await askConfirm(iv?'確定要婉拒這位家長的邀請嗎？婉拒後家長可以重選其他老師。':'確定要取消對這筆需求的接單意願嗎？\n\n取消後，本週已使用的表達意願次數不會退還。',{title:iv?'婉拒邀請':'取消接單',ok:iv?'確定婉拒':'確定取消接單',cancel:'返回'}))return;}
     b.disabled=true;
     try{await Store.withdrawApplication(id);renderMyApps(t,navSeq);}
     catch(e){b.disabled=false;msg.innerHTML=`<p class="err">${esc(friendlyWriteError(e))}</p>`;}
@@ -2768,7 +2769,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-28 11:10';
+const APP_VERSION='2026-12-28 11:12';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
