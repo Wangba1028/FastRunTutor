@@ -1413,10 +1413,10 @@ async function renderMyApps(t,seq,opt={}){
       const pname=(b.closest('[data-rid]').querySelector('.pname strong')||{}).textContent||'';
       let v,rv=null;
       for(;;){
-        v=await askChoice(`${info}\n\n取消後會移到「已結束」，聯絡資料仍可查看；家長會被通知重選老師。\n您的評價會匿名統計，幫其他老師避開聯絡不上的家長。`,{title:'取消媒合？有聯絡上家長嗎？',cancel:'返回',choices:[{value:'ok',label:'有聯絡上',icon:IC_PHONE_CHECK,cls:'cta'},{value:'unreachable',label:'聯絡不上',icon:IC_PHONE_OFF}]});
+        v=await askChoice(info,{title:'取消媒合？有聯絡上家長嗎？',bullets:['取消後會移到「已結束」，聯絡資料仍可查看','家長會被通知重選老師','您的評價會匿名統計，幫其他老師避開聯絡不上的家長'],cancel:'返回',choices:[{value:'ok',label:'有聯絡上',icon:IC_PHONE_CHECK,cls:'cta'},{value:'unreachable',label:'聯絡不上',icon:IC_PHONE_OFF}]});
         if(!v)return;
         if(v==='unreachable')break;
-        rv=await askPreReview(pname,{title:'評價這位家長',q:`和${pname}家長聯絡的感受如何？`,bullets:[],hd:'請評價這位家長',keys:T2P_KEYS,ph:'想補充的話（選填，只有平台看得到）',ok:'送出評價並結束'});
+        rv=await askPreReview(pname,{title:'評價這位家長',q:`和${pname}家長聯絡的感受如何？`,bullets:['結束後會移到「已結束」，家長會被通知重選老師，您之後不能再接這筆'],hd:'請評價這位家長',keys:T2P_KEYS,ph:'想補充的話（選填，只有平台看得到）',ok:'送出評價並結束'});
         if(!rv)return;break;   // 按「取消」就不結束
       }
       b.disabled=true;
@@ -2622,11 +2622,10 @@ function initStatic(){
 /* ---------- 路由 ---------- */
 /* ---------- 站內確認視窗（取代瀏覽器內建的 confirm，不會顯示網址）---------- */
 // 多選項確認視窗：回傳被按按鈕的 value，取消／Esc／點外面回傳 null
-function askChoice(text,{title='請確認',choices=[],cancel='取消'}={}){
+function askChoice(text,{title='請確認',choices=[],cancel='取消',bullets=[]}={}){
   return new Promise(res=>{
-    const d=document.createElement('dialog');d.className='cfm';
-    d.innerHTML=`<h2>${esc(title)}</h2><p class="cfm-text"></p><div class="cfm-btns cfm-col">${choices.map(c=>`<button type="button" class="btn ${c.cls||'ghost'}" data-v="${esc(c.value)}">${c.icon||''}${esc(c.label)}</button>`).join('')}<button type="button" class="btn ghost" data-v="">${esc(cancel)}</button></div>`;
-    $('.cfm-text',d).textContent=text;
+    const d=document.createElement('dialog');d.className='cfm prerev';
+    d.innerHTML=`<h2>${esc(title)}</h2>${dlgHead(text,bullets)}<div class="cfm-btns cfm-col" style="margin-top:16px">${choices.map(c=>`<button type="button" class="btn ${c.cls||'ghost'}" data-v="${esc(c.value)}">${c.icon||''}${esc(c.label)}</button>`).join('')}<button type="button" class="btn ghost" data-v="">${esc(cancel)}</button></div>`;
     const done=v=>{d.close();d.remove();res(v||null);};
     d.addEventListener('cancel',e=>{e.preventDefault();done(null);});
     d.addEventListener('click',e=>{const b=e.target.closest('button');if(b)done(b.dataset.v);else if(e.target===d)done(null);});
@@ -2769,7 +2768,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-28 10:47';
+const APP_VERSION='2026-12-28 11:10';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
