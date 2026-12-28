@@ -1054,9 +1054,9 @@ const actBox=(title,note,btns,one)=>`<div class="selbanner st-todo bnrow actbox$
 // 公開課程需求：只有已審核老師看得到；沒有任何家長聯絡資料
 let boardN=null;
 const setBoardCount=n=>{boardN=n;const el=$('#boardTabCount');if(!el)return;el.textContent=n;el.hidden=!n;el.setAttribute('aria-label',`${n} 筆可接的需求`);};
-// 「公開的需求」框：找學生、我的接單（待解鎖、已解鎖）共用；start＝多一行期望開始
-const pubBox=(a,start)=>`<div class="pubbox"><div class="boxhd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg>公開的需求</span><small>所有老師都看得到</small></div>
-        <div class="kvtbl"><span>上課方式</span><b>${esc(a.mode)}</b><span>預算／上課頻率</span><b>${Number(a.budget)} 元／時｜${esc(a.frequency)}</b>${start?`<span>期望開始</span><b>${esc(startText(a))}</b>`:''}${a.public_note?`<span>公開說明</span><b class="pubtxt">${esc(a.public_note)}</b>`:''}</div></div>`;
+// 「公開的需求」框：找學生、我的接單（待解鎖、已解鎖）共用
+const pubBox=a=>`<div class="pubbox"><div class="boxhd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg>公開的需求</span><small>所有老師都看得到</small></div>
+        <div class="kvtbl"><span>上課方式</span><b>${esc(a.mode)}</b><span>預算／上課頻率</span><b>${Number(a.budget)} 元／時｜${esc(a.frequency)}</b><span>期望開始</span><b>${esc(startText(a))}</b>${a.public_note?`<span>公開說明</span><b class="pubtxt">${esc(a.public_note)}</b>`:''}</div></div>`;
 // 家長信用：只顯示事實（Google 登入、加入時間、成功媒合次數、其他老師的聯絡回饋），讓老師自己判斷
 const caseNo=x=>x&&x.case_no?`<span class="caseno">${esc(x.case_no)}</span>`:'';   // 需求編號 YYMM-NNN
 function credHTML(r){
@@ -1133,7 +1133,7 @@ async function renderBoard(t,seq,opt={}){
         <span class="unlmain">${caseNo(r)}<strong>${esc(r.level)}／${esc(subjLabel(r.subject))}</strong>｜${esc(r.district)}</span>
         <span class="unlsub">已接單 ${Number(r.application_count)}／${Number(r.max_teachers)} 位｜發布於 ${esc(dateText(r.created_at))}</span>${credHTML(r)}</div><div class="todoright"><b class="feeinline">${Number(r.budget)} 元／時</b>${btn}</div></div>
         <details><summary class="todomore" aria-label="展開或收合詳細內容"></summary>
-        ${pubBox(r,true)}${r.applied?'<p style="margin:8px 0 0"><button class="linkbtn" type="button" data-act="withdraw">取消接單</button><small class="note">（本週次數不退還）</small></p>':''}</details>
+        ${pubBox(r)}${r.applied?'<p style="margin:8px 0 0"><button class="linkbtn" type="button" data-act="withdraw">取消接單</button><small class="note">（本週次數不退還）</small></p>':''}</details>
         <div class="rmsg" role="status"></div></div>`;}).join(''):(all.length?'<div class="card empty"><h3>沒有其他可接的需求</h3><p>符合條件的需求您都接過了，可以到「我的接單」查看進度，或勾選「顯示已接單」。</p></div>':list.length?'<div class="card empty"><h3>找不到符合條件的需求</h3><p>請放寬階段、科目或地區條件。</p></div>':'<div class="card empty"><h3>目前沒有開放中的需求</h3><p>有新的需求時會顯示在這裡。</p></div>');
     $$('#boardList [data-act]').forEach(b=>{b.onclick=async()=>{
       const card=b.closest('[data-rid]'),id=Number(card.dataset.rid),msg=$('.rmsg',card),apply=b.dataset.act==='apply';
@@ -1254,7 +1254,7 @@ async function renderMyApps(t,seq,opt={}){
       ${fee?actBox('','付費解鎖後，就能看到家長的聯絡資料。',btn,true):btn}
       ${credHTML(a)}
       <p class="note" style="margin:4px 0 0">${a.source==='parent_invite'?'家長主動邀請':'接單於 '+esc(dateText(a.applied_at))}${a.selected_at?'｜'+(a.source==='parent_invite'?'家長邀請於 ':'家長選擇於 ')+esc(dateText(a.selected_at)):''}</p>
-      ${pubBox(a,true)}
+      ${pubBox(a)}
       <p class="note" style="margin:8px 0 0">尚未正式成立家教合作，解鎖後才能取得家長的聯絡資料。<br>解鎖後不保證媒合成功，能不能談成由您和家長決定。</p>
       ${a.application_status==='active'?`<div class="row" style="margin-top:6px"><button class="btn ghost sm" type="button" data-act="withdraw">${a.source==='parent_invite'?'婉拒邀請':'取消接單'}</button></div>`:''}
       <div class="rmsg" role="status"></div></details>`;};
@@ -1317,7 +1317,7 @@ async function renderMyApps(t,seq,opt={}){
     const wait=appTab==='wait',active=a.application_status==='active';
     return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><b class="feeinline">${Number(a.budget)} 元／時</b><span class="unlsub">${wait&&active&&!['cancelled','other_selected'].includes(a.selection_state)?'<span class="badge waitp">'+IC_CLOCK+'等家長選擇</span>':''}${wait&&active&&a.selection_state==='cancelled'?'<span class="badge waitp">'+IC_USER_X+'家長曾選擇您後取消</span>':''}${wait&&active&&a.selection_state==='other_selected'?'<span class="badge waitp">'+IC_CLOCK+'家長先選了其他老師，您仍在候補</span>':''}${wait?'':endWhy(a)==='家長已取消選擇'?'<span class="badge unreach">'+IC_USER_X+'家長已取消選擇</span>':`<span class="endtag">未媒合</span><span class="warn">${esc(endWhy(a))}</span>`}</span></summary>
       <p class="note" style="margin:6px 0 0">接單於 ${esc(dateText(a.applied_at))}</p>
-      ${pubBox(a,true)}
+      ${pubBox(a)}
       ${wait&&active?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-act="withdraw">取消接單</button></div>':''}
       <div class="rmsg" role="status"></div></details>`;};
   const hint={match:'媒合成功的需求。聯絡資料仍可查看，也可以評價學生。',todo:'家長已選擇您，按「解鎖」取得家長聯絡資料。',unl:'點一下需求即可看到家長聯絡資料；電話、LINE、Email 可直接點開聯絡。',wait:'您已表達接單意願，正在等家長選擇。點一下需求可看詳細內容或取消接單。',done:'結束的需求都在這裡。下一個學生正在「找學生」等您！'};
@@ -2768,7 +2768,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-27 23:04';
+const APP_VERSION='2026-12-28 10:12';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
