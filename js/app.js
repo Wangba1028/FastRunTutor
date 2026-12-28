@@ -2184,12 +2184,12 @@ const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hid
 // 家長流程圖：done＝已完成到第幾步（已完成的步驟顯示綠色 ✓）
 // 老師流程圖：跟家長端同樣式；C 的說明跟著後台解鎖費（0 元＝推廣期間免費）
 function tFlowHTML(done,fee){
-  const st=[['您接單','到「找學生」按「我要接單」'],['家長選擇您','家長看了您的介紹後選擇'],['解鎖聯絡資料',fee&&Number(fee.fee)>0?`付 ${ntd(fee.fee)} 取得聯絡資料`:'推廣期間取得聯絡資料不收費'],['聯絡家長、媒合成功','累積好評，更多家長選您']];
+  const st=[['尋找教學機會','主動接單，或等家長邀請'],['獲得家長選擇','家長看介紹後選擇您'],['取得聯絡資料',fee&&Number(fee.fee)>0?`付 ${ntd(fee.fee)} 解鎖`:'推廣期間免費解鎖'],['聯絡家長、媒合成功','累積好評，更多家長選您']];
   return `<ol class="flow4" aria-label="老師使用流程">${st.map(([b,sm],k)=>`<li><span class="fno">${'ABCD'[k]}</span><b>${b}</b><small>${esc(sm)}</small></li>`).join('')}</ol>
     <p class="note" style="margin:8px 0 12px">家長選擇您之後，按「解鎖」取得家長聯絡資料。需要更多學生，請到「找學生」。</p>`;
 }
 function flowHTML(done){
-  const st=[['您發布需求','登入 Google，發布不收費'],['您選一位老師','從表達意願的老師中選'],['老師聯絡您','老師同意後取得聯絡資料'],['確認上課、媒合成功','談好後按「已談好」，等老師確認']];
+  const st=[['您發布需求','Google 登入，發布不收費'],['您選擇老師','挑選老師或直接邀請'],['老師聯絡您','取得聯絡資料後聯絡您'],['確認上課','談好後雙方確認媒合']];
   return `<ol class="flow4" aria-label="家長使用流程">${st.map(([b,sm],k)=>`<li><span class="fno">${'ABCD'[k]}</span><b>${b}</b><small>${sm}</small></li>`).join('')}</ol>`;
 }
 async function renderRequest(seq,arg){
@@ -2771,7 +2771,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-28 13:31';
+const APP_VERSION='2026-12-28 13:43';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
