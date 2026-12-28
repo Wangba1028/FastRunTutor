@@ -216,6 +216,7 @@ html{scrollbar-gutter:stable}
 /* 找學生：「顯示已接單」勾選框，放在需求筆數旁邊 */
 .showapplied{display:inline-flex;align-items:center;gap:6px;margin-left:14px;font-weight:500;font-size:.88rem;color:var(--muted,#64748B);cursor:pointer}.showapplied input{width:auto;margin:0}
 .tabs .count[hidden]{display:none}
+.tabs .count.soft{background:#E2E8F0;color:#475569}   /* 找學生：只是可接的筆數，不是要處理的事，所以用灰色 */
 /* 手機版：主分頁和小分類都排在同一列，不換行；字和內距縮小一點，真的放不下時可以左右滑 */
 @media(max-width:600px){
  nav.tabs,.subtabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}

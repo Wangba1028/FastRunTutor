@@ -1053,6 +1053,8 @@ const FINGER='<span class="tapfinger" aria-hidden="true"><svg width="28" height=
 const actBox=(title,note,btns,one)=>`<div class="selbanner st-todo bnrow actbox${one?' one':''}"><span class="acttx">${esc(title)}<small class="bnsub">${esc(note)}</small></span><span class="bnbtns">${btns}</span></div>`;
 // 公開課程需求：只有已審核老師看得到；沒有任何家長聯絡資料
 let boardN=null;
+// 「我的接單」分頁數字＝步驟 1～3 要老師處理的筆數（條件要和 renderMyApps 的 grp／rank 1～3 一致）
+const tNeedN=l=>l.filter(a=>a.request_status==='open'&&(a.unlocked_at?a.match_state!=='matched'&&!a.teacher_closed_at&&a.application_status!=='ended':a.selection_state==='selected')).length;
 const setBoardCount=n=>{boardN=n;const el=$('#boardTabCount');if(!el)return;el.textContent=n;el.hidden=!n;el.setAttribute('aria-label',`${n} 筆可接的需求`);};
 // 「公開的需求」框：老師端（找學生、我的接單）和家長端（我的發布、媒合成功）共用
 const pubBox=a=>`<div class="pubbox"><div class="boxhd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4"/></svg>公開的需求</span><small>所有老師都看得到</small></div>
@@ -1330,6 +1332,7 @@ async function renderMyApps(t,seq,opt={}){
   // 「媒合成功」頁籤只放媒合成功的需求；「我的接單」放其他（進行中＋已結束）
   const isM=a=>grp(a)==='match',nM=ordered.filter(a=>rank(a)===4).length;
   {const c=$('#tMatchN');if(c){c.textContent=nM;c.hidden=!nM;}}
+  {const c=$('#tNeedN'),n=tNeedN(list);if(c){c.textContent=n;c.hidden=!n;c.setAttribute('aria-label',`${n} 筆需要您處理`);}}
   const view=myAppsMatchTab?ordered.filter(isM):ordered.filter(a=>!isM(a));
   const act=view.filter(a=>rank(a)<9),ended=view.filter(a=>rank(a)>=9);
   const foldOpen=myAppsFoldOpen||(lastAppMsg&&ended.some(a=>Number(a.request_id)===Number(lastAppMsg.id)));
@@ -2020,11 +2023,11 @@ async function renderDashboard(seq){
       catch(err){b.disabled=false;$('#tcMsg').innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;}};
     return;}
   const tab=location.hash.replace(/^#/,'').split('?')[0].split('/')[1]||(t.status==='approved'?'applications':'profile');  // 預設：審核通過→我的接單；尚未通過→我的介紹
-  let selN=0;  // 被家長選擇的需求數（讓老師登入後一眼看到）
+  let selN=0;  // 要老師處理的需求數（讓老師登入後一眼看到）
   let myApps=null;
-  if(t.status==='approved'){try{myApps=await Store.listMyApplications();selN=myApps.filter(a=>a.selection_state==='selected'&&!a.unlocked_at).length;}catch(e){}}
+  if(t.status==='approved'){try{myApps=await Store.listMyApplications();selN=tNeedN(myApps);}catch(e){}}
   if(seq!==navSeq)return;
-  const tabsHTML=`<nav class="tabs" aria-label="老師管理選單">${[['applications','我的接單','#dashboard/applications'],['match','媒合成功','#dashboard/match'],['requests','找學生','#dashboard/requests'],['profile','我的介紹','#dashboard/profile']].map(x=>`<a href="${x[2]}" class="${tab===x[0]?'active':''}"${x[0]==='requests'?' data-sep="1"':''}${tab===x[0]?' aria-current="page"':''}>${x[1]}${x[0]==='applications'&&selN?`<span class="count" aria-label="${selN} 筆需求被家長選擇">${selN}</span>`:''}${x[0]==='match'?'<span class="count" id="tMatchN" aria-label="待評價家長" hidden></span>':''}${x[0]==='requests'?'<span class="count soft" id="boardTabCount" hidden></span>':''}</a>`).join('')}</nav>`;
+  const tabsHTML=`<nav class="tabs" aria-label="老師管理選單">${[['applications','我的接單','#dashboard/applications'],['match','媒合成功','#dashboard/match'],['requests','找學生','#dashboard/requests'],['profile','我的介紹','#dashboard/profile']].map(x=>`<a href="${x[2]}" class="${tab===x[0]?'active':''}"${x[0]==='requests'?' data-sep="1"':''}${tab===x[0]?' aria-current="page"':''}>${x[1]}${x[0]==='applications'?`<span class="count" id="tNeedN" aria-label="${selN} 筆需要您處理"${selN?'':' hidden'}>${selN}</span>`:''}${x[0]==='match'?'<span class="count" id="tMatchN" aria-label="待評價家長" hidden></span>':''}${x[0]==='requests'?'<span class="count soft" id="boardTabCount" hidden></span>':''}</a>`).join('')}</nav>`;
   if(t.status==='approved')Store.listOpenRequests().then(l=>{boardCache=l;if(seq===navSeq)setBoardCount(l.filter(r=>!r.applied).length);}).catch(()=>{});   // 「找學生」分頁上的數字＝目前可接的需求數
   // 「找學生」是上方獨立按鈕；我的接單的步驟：等家長 → 解鎖資料 → 聯絡家長 → 成功 ｜ 已結束
   if(tab==='requests'){v.innerHTML=tabsHTML+'<h2>找學生</h2><div id="tabBody"></div>';renderBoard(t,seq);return;}   // 每次進入都重新讀取
@@ -2771,7 +2774,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-28 13:43';
+const APP_VERSION='2026-12-28 13:49';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
