@@ -2182,7 +2182,21 @@ function setupAvatarCard(t){
 }
 let reqFlash='',reqTab='mine',pendingInvite=null;  // pendingInvite：從老師介紹頁按「邀請老師」但還沒有需求時，發布後自動邀請
 // 「我有需求」底下的三顆分頁按鈕：我發布的需求／找老師／發布新需求
-const parentTabsHTML=cur=>`<nav class="tabs" aria-label="需求選單">${[['mine','我的發布','#request'],['match','媒合成功','#request/match'],['search','找老師','#search'],['new','發布新需求','#request/new']].map(x=>`<a href="${x[2]}" class="${cur===x[0]?'active':''}"${x[0]==='search'?' data-sep="1"':''}${cur===x[0]?' aria-current="page"':''}>${x[1]}</a>`).join('')}</nav>`;
+const parentTabsHTML=cur=>`<nav class="tabs" aria-label="需求選單">${[['mine','我的發布','#request'],['match','媒合成功','#request/match'],['search','找老師','#search'],['new','發布新需求','#request/new']].map(x=>`<a href="${x[2]}" class="${cur===x[0]?'active':''}"${x[0]==='search'?' data-sep="1"':''}${cur===x[0]?' aria-current="page"':''}>${x[1]}${x[0]==='mine'||x[0]==='match'?`<span class="count" id="p${x[0]==='mine'?'Need':'Match'}N" hidden></span>`:''}</a>`).join('')}</nav>`;
+// 家長分頁上的橘色數字：我的發布＝要家長處理（步驟 1、3）；媒合成功＝還沒評價老師。條件要和 loadMyRequests 的 stateOf 橘色（or）一致
+function setParentCounts(reqs,apps,sels,mts,revs){
+  const need=reqs.filter(r=>{if(r.status!=='open')return false;
+    const sel=sels.find(x=>x.request_id===r.id&&x.status==='active');if(!sel)return true;
+    const a=apps.find(x=>x.request_id===r.id&&Number(x.teacher_id)===Number(sel.teacher_id)),m=mts.find(x=>x.request_id===r.id);
+    return !!(a&&a.unlocked)&&!(m&&m.parent_confirmed_at&&!m.matched_at);}).length;
+  const rate=reqs.filter(r=>r.status==='matched'&&!revs.some(v=>v.request_id===r.id)).length;
+  [['#pNeedN',need,'筆需要您處理'],['#pMatchN',rate,'位老師還沒評價']].forEach(([q,n,t])=>{const c=$(q);if(c){c.textContent=n;c.hidden=!n;c.setAttribute('aria-label',`${n} ${t}`);}});
+}
+async function loadParentCounts(reqs){   // 讀不到就不顯示數字
+  if(!DB)return;await Auth.whenReady;if(!Auth.user)return;
+  try{reqs=reqs||await Store.listMyRequests();if(!reqs.length)return setParentCounts([],[],[],[],[]);
+    setParentCounts(reqs,...await Promise.all([Store.listApplicants(),Store.listSelections(),Store.listMyMatches(),Store.myMatchReviews()]));}catch(e){}
+}
 const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected'],matched:['媒合成功','approved']};
 // 家長流程圖：done＝已完成到第幾步（已完成的步驟顯示綠色 ✓）
 // 老師流程圖：跟家長端同樣式；C 的說明跟著後台解鎖費（0 元＝推廣期間免費）
@@ -2307,19 +2321,20 @@ async function loadMyRequests(seq){
   let list;
   try{list=await Store.listMyRequests();}catch(e){if(seq===navSeq&&$('#myRequests'))$('#myRequests').innerHTML=errorHTML(e);return;}
   if(seq!==navSeq||!$('#myRequests'))return;
-  const isMatchTab=reqTab==='match';
+  const isMatchTab=reqTab==='match',allReqs=list;
   list=list.filter(r=>isMatchTab?r.status==='matched':r.status!=='matched');   // 「媒合成功」分頁只放已媒合；「我的發布」放其他
-  if(!list.length){$('#myRequests').innerHTML=isMatchTab?'<p class="note">目前還沒有媒合成功的需求。老師聯絡您並談好後，請在「我的發布」按「已談好，確認上課」。</p>':'<p class="note">目前沒有開放中的需求。</p><button type="button" class="btn cta" id="goNewReq">發布新需求</button>';const g=$('#goNewReq');if(g)g.onclick=()=>{location.hash='#request/new';};return;}
+  if(!list.length){loadParentCounts(allReqs);$('#myRequests').innerHTML=isMatchTab?'<p class="note">目前還沒有媒合成功的需求。老師聯絡您並談好後，請在「我的發布」按「已談好，確認上課」。</p>':'<p class="note">目前沒有開放中的需求。</p><button type="button" class="btn cta" id="goNewReq">發布新需求</button>';const g=$('#goNewReq');if(g)g.onclick=()=>{location.hash='#request/new';};return;}
   let apps=[],sels=[],appsErr=false,pend=[],mts=[];
   try{[apps,sels]=await Promise.all([Store.listApplicants(),Store.listSelections()]);}catch(e){appsErr=true;}
   try{mts=await Store.listMyMatches();}catch(e){}
   const mByReq={};mts.forEach(m=>{mByReq[m.request_id]=m;});
-  try{(await Store.myMatchReviews()).forEach(v=>{if(mByReq[v.request_id])mByReq[v.request_id].rev=v;});}catch(e){}
+  let revs=null;try{revs=await Store.myMatchReviews();revs.forEach(v=>{if(mByReq[v.request_id])mByReq[v.request_id].rev=v;});}catch(e){}
   try{pend=(await Store.myPendingReviews()).filter(x=>x.role==='parent');}catch(e){}
   const expBy={};if(!isMatchTab){try{(await Store.myRequestExpiry()).forEach(x=>{expBy[x.request_id]=x.expires_at;});}catch(e){}}
   const daysLeft=r=>r.status==='open'&&expBy[r.id]?Math.max(0,Math.ceil((new Date(expBy[r.id])-Date.now())/864e5)):null;   // 剩幾天內才提醒：CFG.close_remind_days
   const leftText=n=>n<=1?'即將自動關閉':`${n} 天後自動關閉`;
   if(seq!==navSeq||!$('#myRequests'))return;
+  if(!appsErr&&revs)setParentCounts(allReqs,apps,sels,mts,revs);
   const byReq={},selReq={};apps.forEach(a=>{(byReq[a.request_id]=byReq[a.request_id]||[]).push(a);});sels.forEach(x=>{(selReq[x.request_id]=selReq[x.request_id]||[]).push(x);});
   const pendSet=new Set(pend.map(x=>x.teacher_id));
   // 每筆需求的目前狀態：橘＝輪到家長動作、綠＝等老師、藍＝還沒有老師、灰＝已結束
@@ -2774,7 +2789,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-28 13:49';
+const APP_VERSION='2026-12-28 14:10';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
@@ -2793,7 +2808,7 @@ async function route(){
   if(name==='request')renderRequest(seq,arg);
   if(name==='admin')renderAdmin(seq);
   if(name==='teacher')await renderTeacher(+arg);
-  if(name==='search'){$('#parentTabs').innerHTML=parentTabsHTML('search');const f=$('#filterForm');f.reset();f.elements.level.value='';f.elements.core.value='';syncOther('',f.elements.subject,'其他科目');const qp=new URLSearchParams(qs||'');
+  if(name==='search'){$('#parentTabs').innerHTML=parentTabsHTML('search');loadParentCounts();const f=$('#filterForm');f.reset();f.elements.level.value='';f.elements.core.value='';syncOther('',f.elements.subject,'其他科目');const qp=new URLSearchParams(qs||'');
     let sv=qp.get('subject')||'',lv=qp.get('level')||'';const m=sv.match(/^(國小|國中|高中)(.+)$/);   // 連結帶「階段＋科目」時，同步階段；國／英／數改按對應按鈕
     if(m&&!lv)lv=m[1];if(lv)f.elements.level.value=lv;
     if(sv&&subjCore(subjLabel(sv))){const c=subjCore(subjLabel(sv));f.elements.core.value=c==='數A'||c==='數B'?(lv==='高中'?c:'數'):c;sv='';}
