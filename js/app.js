@@ -1255,7 +1255,7 @@ async function renderMyApps(t,seq,opt={}){
   const todoCard=a=>{
     const btn=fee?`<button class="btn cta" type="button" data-act="unlock" data-fee="${Number(fee.fee)}" data-budget="${Number(a.budget)}">解鎖 ${esc(ntd(fee.fee))}${FINGER}</button>`:'<span class="note">費用載入失敗</span>';
     return `<details class="unlrow" data-rid="${Number(a.request_id)}"><summary><span class="unlmain">${caseNo(a)}<strong>${esc(a.level)}／${esc(subjLabel(a.subject))}</strong>｜${esc(a.district)}</span><b class="feeinline">${Number(a.budget)} 元／時</b><span class="unlsub"><span class="badge pending lblong">${tno(1,a.source==='parent_invite'?'家長邀請您，請解鎖取得聯絡資料':'家長已選擇您，請解鎖取得聯絡資料')}</span></span></summary>
-      ${fee?actBox('','付費解鎖後，就能看到家長的聯絡資料。',btn,true):btn}
+      ${fee?actBox('',(Number(fee.fee)>0?'付費':'')+'解鎖後，就能看到家長的聯絡資料。',btn,true):btn}
       ${credHTML(a)}
       <p class="note" style="margin:4px 0 0">${a.source==='parent_invite'?'家長主動邀請':'接單於 '+esc(dateText(a.applied_at))}${a.selected_at?'｜'+(a.source==='parent_invite'?'家長邀請於 ':'家長選擇於 ')+esc(dateText(a.selected_at)):''}</p>
       ${pubBox(a)}
@@ -1283,7 +1283,7 @@ async function renderMyApps(t,seq,opt={}){
     const u=unlMap[a.request_id],gone=a.selection_state==='cancelled'||a.selection_state==='other_selected';
     const who=u&&u.parent_name?esc(u.parent_name):'家長';
     const body=u?`<div class="contactbox" style="margin-top:6px">
-        <div class="boxhd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>付費取得的聯絡資料</span><small>解鎖費用 ${esc(ntd(a.unlock_fee))}</small></div>
+        <div class="boxhd"><span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>${Number(a.unlock_fee)>0?'付費':'已'}取得的聯絡資料</span><small>解鎖費用 ${esc(ntd(a.unlock_fee))}</small></div>
         ${u.contact_updated_at?`<div class="ctupd"><b>家長已更新聯絡資料（${esc(emTime(u.contact_updated_at))}）</b>請用下面新的資料聯絡</div>`:''}
         <div class="ctrow"><span>電話</span><a href="${esc(telUrl(u.phone))}">${esc(u.phone)}${(!a.match_state||a.match_state==='rejected')&&a.request_status==='open'&&!a.teacher_closed_at&&a.application_status!=='ended'?FINGER:''}</a></div>
         <div class="ctrow"><span>LINE</span>${u.line_id?`<a href="${esc(lineUrl(u.line_id))}" target="_blank" rel="noopener">${esc(u.line_id)}</a>`:'<span class="ctnote">未填寫</span>'}</div>
@@ -2802,7 +2802,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-29 16:05';
+const APP_VERSION='2026-12-29 16:21';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
