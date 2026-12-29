@@ -2423,8 +2423,8 @@ async function loadMyRequests(seq){
       const act=b.dataset.act,tid=Number(b.dataset.tid||0),tname=b.dataset.tname||'';
       const text={
         select:`確定選擇「${tname}」嗎？\n\n• 選擇老師代表希望與該老師進一步洽談，尚未正式成立家教合作。\n• 被選擇的老師同意後，可以取得您留下的姓名、電話和 Email（有填 LINE 才會提供 LINE）。家長不收費。\n• 老師同意前，您可以取消或重選；老師一旦同意，已取得的資料無法收回。`,
-        change:`確定要重選為「${tname}」嗎？\n\n目前選擇的老師會被取消，並看到「${b.dataset.inv==='1'&&b.dataset.unl!=='1'?'家長已取消邀請':'家長已選擇其他老師'}」。${b.dataset.unl==='1'?'\n\n※ 目前選擇的老師已經取得您的聯絡資料，重選也無法收回。':''}\n新選擇的老師同意後，可以取得您的聯絡資料。`,
-        cancelsel:b.dataset.unl==='1'?'確定要取消目前選擇的老師嗎？\n\n※ 這位老師已經取得您的聯絡資料，取消選擇也無法收回。':b.dataset.inv==='1'?'確定要取消這位老師的邀請嗎？\n\n• 該老師會看到「家長已取消邀請」\n• 老師會從名單移除，空出名額；之後想找他，可以到老師介紹頁再邀請':'確定要取消目前選擇的老師嗎？\n\n• 該老師會看到「家長已取消選擇」\n• 之後您仍可以重選這位老師或其他老師'}[act];
+        change:`確定要重選為「${tname}」嗎？\n\n目前選擇的老師會被取消，並看到「${b.dataset.inv==='1'&&b.dataset.unl!=='1'?'家長已取消邀請':'家長先選了其他老師，您仍在候補'}」。${b.dataset.unl==='1'?'\n\n※ 目前選擇的老師已經取得您的聯絡資料，重選也無法收回。':''}\n新選擇的老師同意後，可以取得您的聯絡資料。`,
+        cancelsel:b.dataset.unl==='1'?'確定要取消目前選擇的老師嗎？\n\n※ 這位老師已經取得您的聯絡資料，取消選擇也無法收回。':b.dataset.inv==='1'?'確定要取消這位老師的邀請嗎？\n\n• 該老師會看到「家長已取消邀請」\n• 老師會從名單移除，空出名額；之後想找他，可以到老師介紹頁再邀請':'確定要取消目前選擇的老師嗎？\n\n• 該老師會看到「家長曾選擇您後取消」\n• 之後您仍可以重選這位老師或其他老師'}[act];
       const inv=b.dataset.inv==='1'&&b.dataset.unl!=='1',back={cancel:'返回'};
       const btn={select:{title:'選擇這位老師',ok:'確定選擇',...back},change:{title:'重選這位老師',ok:'確定重選',...back},cancelsel:inv?{title:'取消邀請',ok:'確定取消邀請',...back}:{title:'取消選擇',ok:'確定取消選擇',...back}}[act];
       if(!await askConfirm(text,btn))return;
@@ -2799,7 +2799,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-29 15:16';
+const APP_VERSION='2026-12-29 15:24';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
