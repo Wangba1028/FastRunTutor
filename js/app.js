@@ -2656,7 +2656,7 @@ function initStatic(){
 /* ---------- 路由 ---------- */
 /* ---------- 站內確認視窗（取代瀏覽器內建的 confirm，不會顯示網址）---------- */
 // 多選項確認視窗：回傳被按按鈕的 value，取消／Esc／點外面回傳 null
-function askChoice(text,{title='請確認',choices=[],cancel='取消',bullets=[]}={}){
+function askChoice(text,{title='請確認',choices=[],cancel='返回',bullets=[]}={}){
   return new Promise(res=>{
     const d=document.createElement('dialog');d.className='cfm prerev';
     d.innerHTML=`<h2>${esc(title)}</h2>${dlgHead(text,bullets)}<div class="cfm-btns cfm-col" style="margin-top:16px">${choices.map(c=>`<button type="button" class="btn ${c.cls||'ghost'}" data-v="${esc(c.value)}">${c.icon||''}${esc(c.label)}</button>`).join('')}<button type="button" class="btn ghost" data-v="">${esc(cancel)}</button></div>`;
@@ -2679,7 +2679,7 @@ function askPreReview(tname,opt={}){
       ${KEYS.map((k,i)=>`<div class="prerev-row" data-i="${i}"><span>${k}</span><span class="stars" role="radiogroup" aria-label="${k}">${[1,2,3,4,5].map(n=>`<button type="button" class="star" data-n="${n}" role="radio" aria-checked="false" aria-label="${n} 星">★</button>`).join('')}</span></div><p class="prerev-err" hidden>請點選${k}的星等</p>`).join('')}
       <textarea class="prerev-note" maxlength="500" rows="2" placeholder="${esc(opt.ph||'想補充的話（選填，只有平台看得到）')}"></textarea>
       
-      <div class="cfm-btns"><button type="button" class="btn ghost" data-a="cancel">${esc(opt.cancel||'取消')}</button><button type="button" class="btn cta" data-a="ok">${esc(opt.ok||'送出評價並確認')}</button></div>`;
+      <div class="cfm-btns"><button type="button" class="btn ghost" data-a="cancel">${esc(opt.cancel||'返回')}</button><button type="button" class="btn cta" data-a="ok">${esc(opt.ok||'送出評價並確認')}</button></div>`;
     const sc=KEYS.map(()=>0);
     const paint=i=>{const row=$(`.prerev-row[data-i="${i}"]`,d);$$('.star',row).forEach(b=>{const on=Number(b.dataset.n)<=sc[i];b.classList.toggle('on',on);b.setAttribute('aria-checked',String(Number(b.dataset.n)===sc[i]));});};
     const done=v=>{d.close();d.remove();res(v);};
@@ -2710,7 +2710,7 @@ async function openReport(dir,id,who){
     <p class="prerev-hd">發生了什麼事 <span class="req">*必填</span></p>
     <textarea class="prerev-note rpnote" maxlength="1000" aria-label="發生了什麼事" placeholder="請寫下經過，例如時間、對話內容"></textarea><p class="prerev-err noteerr" hidden>請至少寫 5 個字</p>
     <p class="note" style="margin:8px 0">我們不會告訴對方是誰檢舉的。如果有立即危險，請先撥打 110。</p><div class="rpmsg" role="status"></div>
-    <div class="cfm-btns"><button type="button" class="btn ghost" data-a="cancel">取消</button><button type="button" class="btn cta" data-a="ok">送出檢舉</button></div>`;
+    <div class="cfm-btns"><button type="button" class="btn ghost" data-a="cancel">返回</button><button type="button" class="btn cta" data-a="ok">送出檢舉</button></div>`;
   const done=()=>{d.close();d.remove();};
   d.addEventListener('cancel',e=>{e.preventDefault();done();});
   d.addEventListener('change',()=>{if($('input:checked',d))$('.reasonerr',d).hidden=true;});
@@ -2740,7 +2740,7 @@ function askCloseFeedback(warn=''){   // warn：正在談或等老師確認時�
       <p class="prerev-hd">評價快跑家教 <span class="req">*每項必填</span></p>
       ${KEYS.map((k,i)=>`<div class="prerev-row" data-i="${i}"><span>${k}</span><span class="stars" role="radiogroup" aria-label="${k}">${[1,2,3,4,5].map(n=>`<button type="button" class="star" data-n="${n}" role="radio" aria-checked="false" aria-label="${n} 星">★</button>`).join('')}</span></div><p class="prerev-err" hidden>請點選${k}的星等</p>`).join('')}
       <textarea class="prerev-note" maxlength="500" rows="2" placeholder="想對我們說的話（選填）"></textarea>
-      <div class="cfm-btns"><button type="button" class="btn ghost" data-a="cancel">取消</button><button type="button" class="btn cta" data-a="ok">送出評價並關閉需求</button></div>`;
+      <div class="cfm-btns"><button type="button" class="btn ghost" data-a="cancel">返回</button><button type="button" class="btn cta" data-a="ok">送出評價並關閉需求</button></div>`;
     const sc=[0,0,0];
     const paint=i=>{const row=$(`.prerev-row[data-i="${i}"]`,d);$$('.star',row).forEach(b=>{b.classList.toggle('on',Number(b.dataset.n)<=sc[i]);b.setAttribute('aria-checked',String(Number(b.dataset.n)===sc[i]));});};
     const done=v=>{d.close();d.remove();res(v);};
@@ -2791,7 +2791,7 @@ async function showMyRequestDetail(r,saved){
   };
   if(saved)$('.mdbody',d).insertAdjacentHTML('afterbegin','<p class="ok" role="status">已更新聯絡資料。</p>');
 }
-function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
+function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
   return new Promise(res=>{
     const d=document.createElement('dialog');d.className='cfm';
     d.innerHTML=`<h2>${esc(title)}</h2><p class="cfm-text"></p><div class="cfm-btns"><button type="button" class="btn ghost" value="0">${esc(cancel)}</button><button type="button" class="btn cta" value="1">${esc(ok)}</button></div>`;
@@ -2802,7 +2802,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-29 16:21';
+const APP_VERSION='2026-12-29 16:34';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
