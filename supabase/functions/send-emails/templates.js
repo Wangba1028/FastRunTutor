@@ -18,7 +18,7 @@ export function content(d){
     body:d.searchable===false?'您目前設定為不公開，家長搜尋不到您。您可以到「找學生」主動表達意願，也可以到「我的介紹」改成公開。':'家長現在可以找到您並送出邀請。您也可以到「找學生」，主動對需求表達意願。',
     rows:[],btn:'去找學生',url:SITE+'#dashboard/requests',tip:'',why:'您在快跑家教登記成為老師'}:{
     subject:'【快跑家教】審核未通過，請修改您的介紹',hi:`${d.teacher_name}老師您好`,title:'您的介紹審核未通過',
-    body:'請依照下面的原因修改，儲存後會自動重新送審。',rows:[['原因',d.reason||'請查看我的介紹']],btn:'修改我的介紹',url:SITE+'#dashboard/profile',tip:'',why:'您在快跑家教登記成為老師'};
+    body:'請依照下面的原因修改，改完要按「改好了，重新送審」，我們才會再審核。',rows:[['原因',d.reason||'請查看我的介紹']],btn:'修改我的介紹',url:SITE+'#dashboard/profile',tip:'',why:'您在快跑家教登記成為老師'};
   const s=subj(d),list=(d.teachers||[]).slice(0,3).map(t=>[t.name,t.school]),n=(d.teachers||[]).length;
   const rows=[['學生',s],['地區',`台北市${d.district}`],['預算',`${d.budget} 元／時`],['上課頻率',d.frequency]].filter(r=>r[1]);
   if(d.kind==='teacher_selected')return d.reinvited?{
