@@ -2802,7 +2802,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-29 16:43';
+const APP_VERSION='2026-12-29 20:27';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
@@ -2894,5 +2894,13 @@ function setupVersion(){
 // 點目前所在頁面的連結（例如已經是藍色的「我有需求」）：網址沒變不會觸發 hashchange，這裡手動重新顯示並收起選單
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey)return;
   const h=a.getAttribute('href');if(h.length<2||h!==location.hash)return;e.preventDefault();route();window.scrollTo(0,0);});
+// 選單「我有家教需求」：沒登入、或還沒發布過需求的人先到「找老師」；發布過的人到「我的發布」
+$('#navLinks [data-nav="request"]').addEventListener('click',async e=>{
+  if(!DB||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  e.preventDefault();const seq=navSeq;let h='#request';
+  try{await Auth.whenReady;if(!Auth.user||!(await Store.listMyRequests()).length)h='#search';}catch(err){}   // 讀不到就照舊到「我的發布」
+  if(seq!==navSeq)return;   // 等待時已經去別頁
+  if(location.hash===h)route();else location.hash=h;
+});
 initStatic();loadCfg().catch(()=>{});window.addEventListener('hashchange',route);route();Auth.init();setupVersion();
 })();
