@@ -2284,15 +2284,15 @@ function applicantsHTML(r,list,sels,failed,pend,m){
     ?`<div class="selbanner st-todo bnrow" role="status"><span>${m&&m.teacher_rejected_at?`老師已同意：${esc(active.teacher_name)}`:`${esc(active.teacher_name)}老師應該已經聯絡您`}</span>${r.status==='open'?`<span class="bnbtns"><button class="btn cta" type="button" data-act="pconfirm" data-tname="${esc(active.teacher_name)}">已談好，確認上課${FINGER}</button><button class="btn ghost sm" type="button" data-act="restart" data-tname="${esc(active.teacher_name)}">沒談好，重選老師</button></span>`:''}</div><p class="note selnote" style="margin:4px 0 0">${m&&m.teacher_rejected_at?'老師表示尚未媒合，如有疑問請直接聯絡老師。':'<b class="bncall">請和老師談好上課時間、地點與學費。</b>談好了，請按「已談好，確認上課」；沒談好，請按「沒談好，重選老師」。<br>還沒接到聯絡的話，請留意電話和訊息。'}</p>`
     :`<div class="selbanner st-info bnrow" role="status"><span>等待老師聯絡：${esc(active.teacher_name)}</span>${r.status==='open'?'<button class="btn ghost sm" type="button" data-act="cancelsel" data-unl="0"'+(activeApp&&activeApp.source==='parent_invite'?' data-inv="1"':'')+'>取消選擇，重選老師</button>':''}</div><p class="note selnote" style="margin:4px 0 0">老師同意後，才會取得您的聯絡資料並主動聯絡您。</p>`;
   else if(sels[0]&&sels[0].cancel_reason==='parent_not_agreed'&&r.status==='open')
-    head=`<div class="selbanner st-todo" role="status">請重選老師</div><p class="note selnote" style="margin:4px 0 0">您和${esc(sels[0].teacher_name)}沒談好，${list.length?'請從下方表達意願的老師中重選一位。':'等其他老師表達意願後，再從下方選擇。'}</p>`;
+    head=`<div class="selbanner st-todo" role="status">請重選老師</div><p class="note selnote" style="margin:4px 0 0">您和${esc(sels[0].teacher_name)}沒談好，${list.length?'請從下方表達意願的老師中重選一位。':'可以等其他老師表達意願，或到「找老師」主動邀請。'}</p>`;
   else if(sels[0]&&['teacher_unreachable','teacher_ended','teacher_rejected'].includes(sels[0].cancel_reason)&&r.status==='open')   // 老師結束聯絡：跟「請選擇老師」同版型，多一行黃色提醒
-    head=`<div class="selbanner st-todo" role="status">請重選老師<span class="reqwarn">${IC_ALERT}${esc(sels[0].teacher_name)}${{teacher_unreachable:'聯絡不上您',teacher_ended:'已取消媒合',teacher_rejected:'不同意媒合'}[sels[0].cancel_reason]}</span></div>${sels[0].cancel_reason==='teacher_unreachable'?'<p class="note selnote" style="margin:4px 0 0">請確認您留的聯絡資料是否正確，以免下一位老師也聯絡不上。</p>':''}${list.length?'':'<p class="note selnote" style="margin:4px 0 0">目前還沒有老師表達意願；老師表達意願後會顯示在下方，您可以查看介紹再選擇。</p>'}`;
+    head=`<div class="selbanner st-todo" role="status">請重選老師<span class="reqwarn">${IC_ALERT}${esc(sels[0].teacher_name)}${{teacher_unreachable:'聯絡不上您',teacher_ended:'已取消媒合',teacher_rejected:'不同意媒合'}[sels[0].cancel_reason]}</span></div>${sels[0].cancel_reason==='teacher_unreachable'?'<p class="note selnote" style="margin:4px 0 0">請確認您留的聯絡資料是否正確，以免下一位老師也聯絡不上。</p>':''}${list.length?'':'<p class="note selnote" style="margin:4px 0 0">目前還沒有老師表達意願。您可以再等等，也可以到「找老師」主動邀請。</p>'}`;
   else if(sels[0]&&['teacher_withdrew','teacher_unavailable'].includes(sels[0].cancel_reason))
-    head=`<div class="selbanner st-todo" role="status">請重選老師<span class="reqwarn">${IC_ALERT}${esc(sels[0].teacher_name)}${sels[0].cancel_reason==='teacher_withdrew'?'這次無法接':'目前無法被選擇'}</span></div><p class="note selnote" style="margin:4px 0 0">${list.length?'請從下方老師中重選一位。':'目前還沒有老師表達意願；老師表達意願後會顯示在下方，您可以查看介紹再選擇。'}</p>`;
+    head=`<div class="selbanner st-todo" role="status">請重選老師<span class="reqwarn">${IC_ALERT}${esc(sels[0].teacher_name)}${sels[0].cancel_reason==='teacher_withdrew'?'這次無法接':'目前無法被選擇'}</span></div><p class="note selnote" style="margin:4px 0 0">${list.length?'請從下方老師中重選一位。':'目前還沒有老師表達意願。您可以再等等，也可以到「找老師」主動邀請。'}</p>`;
   else if(r.status==='open'&&list.length)
     head=`<div class="selbanner st-todo" role="status">請選擇老師</div><p class="note selnote" style="margin:4px 0 0">請從下方表達意願的老師中，選一位洽談。喜歡哪位老師，請按「選擇這位老師」。</p>`;
   else if(r.status==='open')
-    head=`<div class="selbanner st-todo" role="status">請選擇老師</div><p class="note selnote" style="margin:4px 0 0">目前還沒有老師表達意願；老師表達意願後會顯示在下方，您可以查看介紹再選擇。</p>`;
+    head=`<div class="selbanner st-todo" role="status">請選擇老師</div><p class="note selnote" style="margin:4px 0 0">目前還沒有老師表達意願。您可以再等等，也可以到「找老師」主動邀請。</p>`;
   // 狀態框下方的灰色說明，搬進狀態框裡（標題下面一行）
   head=head.replace(/^(<div class="selbanner[^"]*"[^>]*>)([\s\S]*?)(<\/div>)((?:<p class="note selnote"[^>]*>[\s\S]*?<\/p>)+)/,(all,o,inner,c,ps)=>{
     const sub=[...ps.matchAll(/<p class="note selnote"[^>]*>([\s\S]*?)<\/p>/g)].map(x=>x[1]).filter(Boolean).map(x=>`<small class="bnsub">${x}</small>`).join('');
@@ -2418,7 +2418,7 @@ async function loadMyRequests(seq){
     if(b.dataset.act==='restart'){
       const rv=await askPreReview(b.dataset.tname||'',{title:'沒談好，重選老師',ok:'送出評價並重選老師',q:`確定和「${b.dataset.tname||''}」沒談好，要重選老師嗎？`,bullets:['這筆需求會回到第 1 步「請選擇老師」，空出來的名額可以讓其他老師表達意願','這位老師已經取得的聯絡資料無法收回']});if(!rv)return;   // 重選老師前也必須先評價這位老師
       b.disabled=true;
-      try{await Store.restartSelection(id,rv);lastReqMsg={id,html:'<p class="ok">已回到「請選擇老師」，請從表達意願的老師中重選。</p>'};}
+      try{await Store.restartSelection(id,rv);lastReqMsg={id,html:'<p class="ok">已回到「請選擇老師」。</p>'};}
       catch(e){lastReqMsg={id,html:`<p class="err">${esc(friendlyWriteError(e))}</p>`};}
       loadMyRequests(navSeq);return;
     }
@@ -2802,7 +2802,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-29 15:46';
+const APP_VERSION='2026-12-29 16:05';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
