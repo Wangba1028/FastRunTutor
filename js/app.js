@@ -2531,7 +2531,8 @@ function setupContact(t){
     if(free.length)$('#sendInvite').onclick=async e=>{
       const b=e.currentTarget,rid=Number((box.querySelector('input[name=invReq]:checked')||{}).value);
       if(!rid)return;
-      if(!await askConfirm(`確定要邀請「${t.name}」嗎？\n\n• 邀請後就等於選擇這位老師，這筆需求原本選擇的老師會被取消。\n• 老師同意後，可以取得您在需求裡留下的姓名、電話和 Email（有填 LINE 才會提供 LINE）。家長不收費。\n• 老師同意前，您可以隨時取消，重選其他老師。`,{title:'邀請老師',ok:'確定邀請',cancel:'返回'}))return;
+      const rq=free.find(r=>Number(r.id)===rid);
+      if(!await askConfirm(`確定要邀請「${t.name}」嗎？\n需求：${rq.level}／${subjLabel(rq.subject)}｜${rq.district}｜${Number(rq.budget)} 元／時\n\n• 邀請後就等於選擇這位老師，這筆需求原本選擇的老師會被取消。\n• 老師同意後，可以取得您在需求裡留下的姓名、電話和 Email（有填 LINE 才會提供 LINE）。家長不收費。\n• 老師同意前，您可以隨時取消，重選其他老師。`,{title:'邀請老師',ok:'確定邀請',cancel:'返回'}))return;
       b.disabled=true;
       try{await Store.inviteTeacher(rid,Number(t.id));
         box.innerHTML=`<p class="ok">已邀請「${esc(t.name)}」。老師登入後會看到邀請，同意後就會和您聯絡。您可以在 <a href="#request">我的發布</a> 查看狀態。</p>`;}
@@ -2798,7 +2799,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-29 14:34';
+const APP_VERSION='2026-12-29 15:16';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
