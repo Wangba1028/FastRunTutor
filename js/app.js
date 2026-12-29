@@ -2199,7 +2199,7 @@ function setParentCounts(reqs,apps,sels,mts,revs){
     const a=apps.find(x=>x.request_id===r.id&&Number(x.teacher_id)===Number(sel.teacher_id)),m=mts.find(x=>x.request_id===r.id);
     return !!(a&&a.unlocked)&&!(m&&m.parent_confirmed_at&&!m.matched_at);}).length;
   const rate=reqs.filter(r=>r.status==='matched'&&!revs.some(v=>v.request_id===r.id)).length;
-  [['#pNeedN',need,'筆需要您處理'],['#pMatchN',rate,'位老師還沒評價']].forEach(([q,n,t])=>{const c=$(q);if(c){c.textContent=n;c.hidden=!n;c.setAttribute('aria-label',`${n} ${t}`);}});
+  [['#pNeedN',need,'筆需要您處理'],['#pMatchN',rate,'位老師還沒評價']].forEach(([q,n,t])=>{$$(q).forEach(c=>{c.textContent=n;c.hidden=!n;c.setAttribute('aria-label',`${n} ${t}`);});});   // 「找老師」頁也有一排同樣的分頁，兩排都要更新
 }
 async function loadParentCounts(reqs){   // 讀不到就不顯示數字
   if(!DB)return;await Auth.whenReady;if(!Auth.user)return;
@@ -2798,7 +2798,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='取消'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-29 10:46';
+const APP_VERSION='2026-12-29 14:34';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
