@@ -1491,7 +1491,7 @@ async function renderAdmin(seq,flashMsg){
   let list;
   try{list=await Store.adminListTeachers();}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}
   if(seq!==navSeq)return;
-  const pendingN=list.filter(t=>t.status==='pending').length;
+  const pendingN=list.filter(t=>t.status==='pending'||(t.edit&&t.edit.status==='pending')).length;   // 新登記＋修改介紹，都算待審核
   let reps=null,cons=[],emH={};
   [reps,cons,emH]=await Promise.all([Store.adminListReports().catch(()=>null),Store.adminListTeacherConsents().catch(()=>[]),Store.adminEmailHealth().catch(()=>({}))]);if(seq!==navSeq)return;
   const cmap=Object.fromEntries(cons.map(c=>[c.teacher_id,c]));list.forEach(t=>{t.consent=cmap[t.id];});
@@ -2829,7 +2829,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-30 18:09';
+const APP_VERSION='2026-12-30 19:50';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
