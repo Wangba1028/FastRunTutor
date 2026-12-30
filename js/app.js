@@ -706,7 +706,6 @@ const TUTOR_FIELDS=[   // 老師介紹：1～4 區為快速介紹（必填寫在
  {type:'section',no:'1',kind:'tpv',label:'聯絡資料',hint:'不公開'},
  {name:'email',label:'Email',type:'email',required:true,inline:true,noMark:true,attrs:'maxlength="100" autocomplete="email"'},
  {name:'phone',label:'電話',type:'tel',required:true,inline:true,noMark:true,errInBox:true,attrs:'maxlength="20" autocomplete="tel" placeholder="必填，09xx-xxx-xxx"'},
- {name:'line',label:'LINE ID',required:true,inline:true,noMark:true,errInBox:true,attrs:'maxlength="50" autocomplete="off" placeholder="必填，英文、數字、. _ -"',pattern:'^[A-Za-z0-9._-]{1,50}$',patternMsg:'LINE ID 只能包含英文字母、數字、. _ -'},
  {type:'section',no:'2',kind:'tpub',label:'基本資料（必填）',hint:'家長看得到'},
  {name:'name',label:'姓名',required:true,inline:true,noMark:true,attrs:'maxlength="50" autocomplete="name"'},
  {name:'university',label:'學校科系',required:true,inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：台灣大學 電機系"'},
@@ -734,10 +733,10 @@ const CONSENT_VERSION='v5-2026-12-26';   // 同意文字改版就要換版本號
 const LEGAL_LINK=(h,t)=>`<a href="#${h}" target="_blank" rel="noopener">《${t}》</a>`;   // 新分頁打開，不會清掉填到一半的需求
 const CONSENT_HTML=`我已閱讀並同意${LEGAL_LINK('terms','服務條款')}與${LEGAL_LINK('privacy','隱私權政策')}，並了解：<br>①「本次學生需求」（學生階段、科目、地區、上課方式、預算、上課頻率與公開說明）會公開給通過審核的老師；<br>②「家長聯絡資料」（姓名、電話、Email、LINE ID 與私人說明）只有我選擇的老師同意後，才會提供給該位老師；<br>③ 我填寫的資料真實、正確；<br>④ 平台只提供媒合服務，上課時間、地點、費用與教學內容，由我和老師自行約定。`;
 // 老師送出介紹前的確認（文字改版：這裡、資料庫 teacher_consent_version()、consent_versions.md 要一起換版本號）
-const TCONSENT_VERSION='t2-2026-12-26';
+const TCONSENT_VERSION='t3-2026-12-30';
 const TCONSENT=[
  ['terms','條款與隱私',`我已閱讀並同意${LEGAL_LINK('terms','服務條款')}與${LEGAL_LINK('privacy','隱私權政策')}。`],
- ['public','公開範圍','我知道姓名、學校科系、成績、經歷、自我介紹、時薪和照片會公開；電話、Email、LINE ID 不會公開，只供平台聯絡使用。'],
+ ['public','公開範圍','我知道姓名、學校科系、成績、經歷、自我介紹、時薪和照片會公開；電話、Email 不會公開，只供平台聯絡使用。'],
  ['truth','資料真實','我填寫的資料和照片都真實，而且我有權使用。如有不實，由我自行負責，平台可以退回、隱藏或停權。我已滿 18 歲，未滿者已取得法定代理人同意。'],
  ['role','平台角色','平台只提供媒合，不是我的雇主，也不保證接到學生。上課時間、地點、學費和付款，由我和家長自行約定。'],
  ['privacy','家長個資','取得的家長聯絡資料，只用在該筆需求，不會轉傳、公開或做其他用途。'],
@@ -2063,7 +2062,7 @@ async function renderDashboard(seq){
       <div class="fbar"><i style="width:${fullPct(t)}%"></i></div><small>介紹完整度 ${fullPct(t)}%</small></div>`}
     ${t.status==='suspended'?'':`<div class="card" id="searchCard"><h2>搜尋設定</h2><label class="agree"><input type="checkbox" id="searchToggle"${t.searchable?' checked':''}> <span>在「找老師」公開我的介紹，讓家長可以搜尋並邀請我</span></label>
       <p class="note" style="margin:6px 0 0">關閉後：家長搜尋不到您，也無法主動邀請您；您仍然可以在「找學生」接單，被您接單的家長看得到您的介紹。切換不需要重新審核，立即生效。</p><div id="searchMsg" role="status"></div></div>${SHOW_SOCIAL?`<div class="card" id="socialCard"><h2>社群宣傳</h2><label class="agree"><input type="checkbox" id="socialToggle"${tcon.social?' checked':''}> <span>${SOCIAL_TEXT}</span></label><div id="socialMsg" role="status"></div></div>`:''}`}
-    <p class="note">${rej?'電話、Email 與 LINE 不會公開。</p>':`修改姓名、學校、科系、身分、教學經驗、自我介紹、教學理念，以及高中母校、會考與學測成績、其他成績與檢定、獎項、教學特色後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、學生階段、科目、上課地區、上課時段與試教會立即生效。電話、Email 與 LINE 不會公開。</p>`}
+    <p class="note">${rej?'電話與 Email 不會公開。</p>':`修改姓名、學校、科系、身分、教學經驗、自我介紹、教學理念，以及高中母校、會考與學測成績、其他成績與檢定、獎項、教學特色後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、學生階段、科目、上課地區、上課時段與試教會立即生效。電話與 Email 不會公開。</p>`}
     <div class="card avcard" id="avatarCard"><h2>大頭照</h2>
       <div class="avrow"><div id="avPreview">${avatarTag(t,'av lg')}</div>
         <div><p class="note" style="margin:0 0 8px">支援 JPG、PNG、WebP，單張最大 2MB。上傳前會自動裁成正方形並壓縮。${rej?'換好後請按最下面的「改好了，重新送審」。':'更換照片不需要重新審核。'}</p>
@@ -2088,7 +2087,7 @@ async function renderDashboard(seq){
     catch(err){cb.checked=!on;cb.disabled=false;$('#searchMsg').innerHTML=`<p class="err">${esc(friendlyWriteError(err))}</p>`;}
   };
   setupForm($('#dashForm'),TUTOR_FIELDS,async d=>{
-    const ch=diffTeacher(t,d),pc=!p||d.email!==p.email||d.phone!==p.phone||(d.line||'')!==(p.line||'');
+    const ch=diffTeacher(t,d),pc=!p||d.email!==p.email||d.phone!==p.phone;
     const base=ed?Object.assign({},t,Object.fromEntries(REVIEW_FIELDS.map(k=>[k,ed[k]]))):t;   // 有修改申請時，以修改內容當作目前表單的起點
     if(!rej&&!Object.keys(diffTeacher(base,d)).length&&!pc&&!(ed&&ed.status==='rejected'))return {saved:true,message:'沒有任何變更。'};
     if(t.status==='approved'&&REVIEW_FIELDS.some(k=>k in ch)&&!await askConfirm('您修改了需要審核的介紹內容。審核期間，家長仍會看到上次通過的內容，您也不會被下架。確定要送出審核嗎？',{title:'送出審核',ok:'確定送審',cancel:'返回'}))return {cancelled:true};
@@ -2580,7 +2579,7 @@ async function renderTeacher(id){
     +tpRow('時段',t.slots.map(x=>`<span class="tpchip">${esc(x)}</span>`).join(''))+tpRow('試教',t.trial?`<span class="tpchip ok">${esc(t.trial)}</span>`:''))}
   ${t.reviews.length?'':revCard}
   </div>
-  <aside class="card"><h2>邀請老師</h2><p class="note">按「邀請老師」並選擇您的需求，老師就會收到邀請。老師同意後，會用您在需求裡留下的方式聯絡您（家長不收費）；老師的電話、Email 與 LINE 不會公開。平台不代收學費。</p>
+  <aside class="card"><h2>邀請老師</h2><p class="note">按「邀請老師」並選擇您的需求，老師就會收到邀請。老師同意後，會用您在需求裡留下的方式聯絡您（家長不收費）；老師的電話與 Email 不會公開。平台不代收學費。</p>
   <button class="btn cta" id="contactBtn" type="button">邀請老師${FINGER}</button><div id="contactMsg" role="status" aria-live="polite"></div>
   <p class="rplink"><button type="button" data-report="p2t" data-id="${Number(t.id)}" data-who="${esc('老師：'+t.name)}">檢舉這位老師</button></p>
   </aside></div>`;   // 「評價這位老師」區塊暫時拿掉（使用者之後再找地方放回；renderReviewBox 保留）
@@ -2802,7 +2801,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-30 08:32';
+const APP_VERSION='2026-12-30 08:40';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
