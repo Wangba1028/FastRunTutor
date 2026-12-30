@@ -2203,9 +2203,11 @@ function setParentCounts(reqs,apps,sels,mts,revs){
   const rate=reqs.filter(r=>r.status==='matched'&&!revs.some(v=>v.request_id===r.id)).length;
   [['#pNeedN',need,'筆需要您處理'],['#pMatchN',rate,'位老師還沒評價']].forEach(([q,n,t])=>{$$(q).forEach(c=>{c.textContent=n;c.hidden=!n;c.setAttribute('aria-label',`${n} ${t}`);});});   // 「找老師」頁也有一排同樣的分頁，兩排都要更新
 }
+// 新手（沒登入，或沒發布過需求、也沒登記老師）：「找老師」「發布新需求」兩個分頁出現小手
+const newbieHands=()=>$$('nav.tabs[aria-label="需求選單"]').forEach(n=>$$('a[href="#search"],a[href="#request/new"]',n).forEach(a=>{if(!$('.tapfinger',a))a.insertAdjacentHTML('beforeend',FINGER);}));
 async function loadParentCounts(reqs){   // 讀不到就不顯示數字
-  if(!DB)return;await Auth.whenReady;if(!Auth.user)return;
-  try{reqs=reqs||await Store.listMyRequests();if(!reqs.length)return setParentCounts([],[],[],[],[]);
+  if(!DB)return;await Auth.whenReady;if(!Auth.user)return newbieHands();
+  try{reqs=reqs||await Store.listMyRequests();if(!reqs.length){setParentCounts([],[],[],[],[]);if(!(await Store.getMyTeacher()).teacher)newbieHands();return;}
     setParentCounts(reqs,...await Promise.all([Store.listApplicants(),Store.listSelections(),Store.listMyMatches(),Store.myMatchReviews()]));}catch(e){}
 }
 const REQ_ST={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected'],matched:['媒合成功','approved']};
@@ -2231,7 +2233,7 @@ async function renderRequest(seq,arg){
   if(!DB){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div class="notice" role="alert">目前無法連線到資料庫，暫時無法發布需求。</div>';return;}
   v.innerHTML=loadingHTML;
   await Auth.whenReady;if(seq!==navSeq)return;
-  if(!Auth.user){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div id="reqLogin"></div>';renderLoginPrompt($('#reqLogin'),'發布需求前，請先使用 Google 帳號登入。');return;}
+  if(!Auth.user){v.innerHTML=parentTabsHTML(reqTab)+intro+'<div id="reqLogin"></div>';newbieHands();renderLoginPrompt($('#reqLogin'),'發布需求前，請先使用 Google 帳號登入。');return;}
   try{await loadCfg();}catch(e){if(seq===navSeq)v.innerHTML=parentTabsHTML(reqTab)+errorHTML(e);return;}if(seq!==navSeq)return;
   let banned=false;try{banned=await Store.myParentBanned();}catch(e){}if(seq!==navSeq)return;   // 讀不到就照常顯示，資料庫仍會擋
   v.innerHTML=`${reqFlash?`<div class="ok" role="status">${esc(reqFlash)}</div>`:''}
@@ -2801,7 +2803,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-30 08:40';
+const APP_VERSION='2026-12-30 08:43';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
