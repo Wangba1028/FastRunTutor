@@ -837,7 +837,7 @@ function setupForm(form,allFields,submit,label,done,opts){
   opts=opts||{};const fields=allFields.filter(f=>f.type!=='section');
   const notice=opts.demo===false?'':'<div class="notice">展示模式：目前尚未串接資料庫，送出後資料不會被儲存。</div>';
   const trap=opts.honeypot?'<div style="position:absolute;left:-9999px" aria-hidden="true"><label>請勿填寫<input name="website" tabindex="-1" autocomplete="off"></label></div>':'';
-  form.innerHTML=allFields.map(field).join('')+(opts.consent?tconsentHTML(opts.consent):'')+trap+notice+`<button class="btn cta" type="submit">${label}</button><div id="${form.id}Msg" role="status" aria-live="polite"></div>`;
+  form.innerHTML=allFields.map(field).join('')+(opts.consent?tconsentHTML(opts.consent):'')+trap+notice+`<button class="btn cta" type="submit">${label}${opts.finger?FINGER:''}</button><div id="${form.id}Msg" role="status" aria-live="polite"></div>`;
   // 分區標題之後的欄位包進同一個底色框（公開＝淡藍、私人＝淡灰）
   $$('.fsec[data-kind]',form).forEach(h=>{const box=document.createElement('div');box.className='fbox '+h.dataset.kind;box.dataset.sec='';h.before(box);
     let n=h;while(n&&(n===h||(n.matches('[data-f]')))){const nx=n.nextElementSibling;box.appendChild(n);n=nx;if(n&&n.classList.contains('fsec'))break;}});
@@ -1041,7 +1041,7 @@ async function renderBecome(seq){
     if(fm&&fm._phs&&created){let bad=0;for(const x of fm._phs){try{await Store.addPhoto({id:created.id},x.blob);}catch(e){bad++;}}
       if(bad)flash+=`（有 ${bad} 張照片上傳失敗，請在「我的介紹」的「更多照片」重新上傳）`;}
     return {saved:true,message:flash,after:toDash};
-  },'送出登記','',{demo:false,consent:'6',values:{name:Auth.displayName(),email:Auth.user.email||''}});
+  },'送出登記','',{demo:false,finger:true,consent:'6',values:{name:Auth.displayName(),email:Auth.user.email||''}});
   setupHighlights($('#tutorForm'),null);
   setupRegPhotos($('#tutorForm'));
 }
@@ -1205,7 +1205,7 @@ async function renderMyApps(t,seq,opt={}){
   if(seq!==navSeq||!$('#tabBody'))return;
   appCache={list,fee,unl,unlErr,pend,myCls};
   }
-    if(!list.length&&!opt.stepsOnly){$('#tabBody').innerHTML=tFlowHTML(0,null)+'<div class="card empty"><h3>您還沒有接過單</h3><p>到「找學生」看看有沒有適合的需求。</p><a class="btn cta" href="#dashboard/requests">瀏覽需求</a></div>';return;}
+    if(!list.length&&!opt.stepsOnly){$('#tabBody').innerHTML=tFlowHTML(0,null)+'<div class="card empty"><h3>您還沒有接過單</h3><p>到「找學生」看看有沒有適合的需求。</p><a class="btn cta" href="#dashboard/requests">瀏覽需求'+FINGER+'</a></div>';return;}
   const unlMap={};unl.forEach(u=>{unlMap[u.request_id]=u;});
   const RS={open:['開放中','approved'],closed:['已關閉','suspended'],hidden:['已下架','rejected']};
   const selBanner=a=>({
@@ -2075,7 +2075,7 @@ async function renderDashboard(seq){
     ${p?'':'<div class="notice">尚未儲存聯絡資料（Email、電話），請填寫後按「儲存修改」。</div>'}
     <form class="card form" id="dashForm" novalidate></form>
     <div class="row"><button class="btn ghost" type="button" id="dashLogout">登出</button></div><div id="dashLogoutMsg" role="status"></div>
-    ${rej?'<div class="rspad"></div><div class="rsbar"><p id="rsMsg" role="status">還沒送審，平台看不到您的修改</p><button class="btn cta" type="button" id="rsGo">改好了，重新送審</button></div>':''}`;
+    ${rej?'<div class="rspad"></div><div class="rsbar"><p id="rsMsg" role="status">還沒送審，平台看不到您的修改</p><button class="btn cta" type="button" id="rsGo">改好了，重新送審'+FINGER+'</button></div>':''}`;
   flash='';
   if($('#socialToggle'))$('#socialToggle').onchange=async e=>{
     const cb=e.currentTarget,on=cb.checked;cb.disabled=true;
@@ -2247,7 +2247,7 @@ async function renderRequest(seq,arg){
       try{await Store.inviteTeacher(Number(rid),pi.tid);msg=`需求已發布，並已邀請「${pi.name}」。老師登入後會看到邀請，同意後就能和您聯絡。`;}
       catch(e){msg='需求已發布，但邀請老師失敗：'+friendlyWriteError(e);}}
     return {saved:true,message:msg,after:()=>{reqFlash=msg;if(location.hash==='#request')renderRequest(++navSeq);else location.hash='#request';}};
-  },'發布需求','',{demo:false,values:{startMode:'盡快',maxT:String(CFG.max_teachers),email:Auth.user.email||'',parent:Auth.displayName()}});
+  },'發布需求','',{demo:false,finger:true,values:{startMode:'盡快',maxT:String(CFG.max_teachers),email:Auth.user.email||'',parent:Auth.displayName()}});
   { // 科目跟著學生階段變動
     const rf=$('#requestForm');
     const syncReq=()=>{const lv=rf.elements.level.value;if(lv)syncSubject(lv,rf.elements.subject,'請選擇');else rf.elements.subject.innerHTML='<option value="">請先選擇學生階段</option>';};
@@ -2335,7 +2335,7 @@ async function loadMyRequests(seq){
   if(seq!==navSeq||!$('#myRequests'))return;
   const isMatchTab=reqTab==='match',allReqs=list;
   list=list.filter(r=>isMatchTab?r.status==='matched':r.status!=='matched');   // 「媒合成功」分頁只放已媒合；「我的發布」放其他
-  if(!list.length){loadParentCounts(allReqs);$('#myRequests').innerHTML=isMatchTab?'<p class="note">目前還沒有媒合成功的需求。老師聯絡您並談好後，請在「我的發布」按「已談好，確認上課」。</p>':'<p class="note">目前沒有開放中的需求。</p><button type="button" class="btn cta" id="goNewReq">發布新需求</button>';const g=$('#goNewReq');if(g)g.onclick=()=>{location.hash='#request/new';};return;}
+  if(!list.length){loadParentCounts(allReqs);$('#myRequests').innerHTML=isMatchTab?'<p class="note">目前還沒有媒合成功的需求。老師聯絡您並談好後，請在「我的發布」按「已談好，確認上課」。</p>':'<p class="note">目前沒有開放中的需求。</p><button type="button" class="btn cta" id="goNewReq">發布新需求'+FINGER+'</button>';const g=$('#goNewReq');if(g)g.onclick=()=>{location.hash='#request/new';};return;}
   let apps=[],sels=[],appsErr=false,pend=[],mts=[];
   try{[apps,sels]=await Promise.all([Store.listApplicants(),Store.listSelections()]);}catch(e){appsErr=true;}
   try{mts=await Store.listMyMatches();}catch(e){}
@@ -2520,7 +2520,7 @@ function setupContact(t){
     catch(e){btn.disabled=false;box.innerHTML=errorHTML(e);return;}
     btn.disabled=false;
     if(!reqs.length){
-      box.innerHTML=`<div class="invitebox"><p style="margin:0 0 8px">您還沒有開放中的需求。先發布一筆需求（不收費），發布後會自動邀請「${esc(t.name)}」。</p><button type="button" class="btn cta sm" id="goInviteNew">發布需求並邀請</button></div>`;
+      box.innerHTML=`<div class="invitebox"><p style="margin:0 0 8px">您還沒有開放中的需求。先發布一筆需求（不收費），發布後會自動邀請「${esc(t.name)}」。</p><button type="button" class="btn cta sm" id="goInviteNew">發布需求並邀請${FINGER}</button></div>`;
       $('#goInviteNew').onclick=()=>{pendingInvite={tid:Number(t.id),name:t.name};location.hash='#request/new';};
       return;}
     const free=reqs.filter(r=>!busy[r.id]),talk=reqs.filter(r=>busy[r.id]);
@@ -2529,7 +2529,7 @@ function setupContact(t){
       ${free.map((r,i)=>`<label class="invpick"><input type="radio" name="invReq" value="${Number(r.id)}"${i?'':' checked'}> ${esc(r.level)}／${esc(subjLabel(r.subject))}｜${esc(r.district)}｜${Number(r.budget)} 元／時</label>`).join('')}${talk.map(r=>`<label class="invpick off"><input type="radio" disabled> <span>${esc(r.level)}／${esc(subjLabel(r.subject))}｜${esc(r.district)}｜${Number(r.budget)} 元／時<b>${busy[r.id].same?'已經在和這位老師談':`正在和${esc(busy[r.id].name)}談，不能邀請別人`}</b></span></label>`).join('')}
       ${talk.some(r=>!busy[r.id].same)?`<p class="note" style="margin:6px 0">要換老師，請先到 <a href="#request">我的發布</a> ${howTo}。</p>`:''}
       ${free.length?`<p class="note" style="margin:6px 0">邀請後就等於選擇這位老師；同一筆需求原本選擇的老師會被取消。</p>
-      <button type="button" class="btn cta sm" id="sendInvite">送出邀請</button>`:'<a class="btn cta sm" href="#request">到我的發布</a>'} <a class="btn ghost sm" href="#request/new" id="inviteNewReq">用新需求邀請</a><div id="inviteMsg" role="status"></div></div>`;
+      <button type="button" class="btn cta sm" id="sendInvite">送出邀請${FINGER}</button>`:'<a class="btn cta sm" href="#request">到我的發布</a>'} <a class="btn ghost sm" href="#request/new" id="inviteNewReq">用新需求邀請</a><div id="inviteMsg" role="status"></div></div>`;
     $('#inviteNewReq').onclick=()=>{pendingInvite={tid:Number(t.id),name:t.name};};
     if(free.length)$('#sendInvite').onclick=async e=>{
       const b=e.currentTarget,rid=Number((box.querySelector('input[name=invReq]:checked')||{}).value);
@@ -2581,7 +2581,7 @@ async function renderTeacher(id){
   ${t.reviews.length?'':revCard}
   </div>
   <aside class="card"><h2>邀請老師</h2><p class="note">按「邀請老師」並選擇您的需求，老師就會收到邀請。老師同意後，會用您在需求裡留下的方式聯絡您（家長不收費）；老師的電話、Email 與 LINE 不會公開。平台不代收學費。</p>
-  <button class="btn cta" id="contactBtn" type="button">邀請老師</button><div id="contactMsg" role="status" aria-live="polite"></div>
+  <button class="btn cta" id="contactBtn" type="button">邀請老師${FINGER}</button><div id="contactMsg" role="status" aria-live="polite"></div>
   <p class="rplink"><button type="button" data-report="p2t" data-id="${Number(t.id)}" data-who="${esc('老師：'+t.name)}">檢舉這位老師</button></p>
   </aside></div>`;   // 「評價這位老師」區塊暫時拿掉（使用者之後再找地方放回；renderReviewBox 保留）
   $$('.phopen',v).forEach(b=>{b.onclick=()=>{const i=$('img',b);openPhoto(i.src,i.alt);};});
@@ -2802,7 +2802,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-30 08:15';
+const APP_VERSION='2026-12-30 08:32';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

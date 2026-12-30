@@ -1042,6 +1042,8 @@ details.admtr[open]{background:#EEF4FF;border-bottom:1.5px solid var(--blue)}.ad
 @media(prefers-reduced-motion:reduce){.tapfinger,.tapfinger .ray{animation:none!important}}
 :is(.btn,a):has(>.tapfinger){position:relative;overflow:visible}:is(.btn,a)>.tapfinger{right:auto;left:calc(50% - 10px);bottom:-18px}.btn:disabled>.tapfinger{display:none}
 .contactbox a:has(>.tapfinger){display:inline-block}
+aside:has(#contactMsg .btn) #contactBtn>.tapfinger{display:none}   /* 已打開下一步：小手只留在下一步的按鈕 */
+.rsbar .btn>.tapfinger{bottom:-11px}   /* 固定在畫面最下面：不要被螢幕邊切到 */
 .bnbtns .btn>.tapfinger,.okbtn>.tapfinger{bottom:-24px}   /* 小顆按鈕：手指放低一點，不壓到字 */
 .contactbox a>.tapfinger{left:calc(100% + 6px);bottom:-3px;animation-name:tapfingerL}.contactbox a>.tapfinger svg{transform:scaleY(-1) rotate(-90deg)}   /* 電話：放在號碼右邊往左指，不蓋住號碼 */
 @keyframes tapfingerL{0%,27%,55%,100%{transform:none}14%,41%{transform:translateX(-5px)}}
