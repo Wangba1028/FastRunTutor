@@ -1076,3 +1076,11 @@ nav.tabs a>.tapfinger{bottom:-19px}nav.tabs:has(.tapfinger){padding-bottom:22px}
 .acctiles a:hover{background:#EEF4FF}.acctiles a:focus-visible,.accout:focus-visible{outline:3px solid #93B4F5;outline-offset:2px}
 .acctiles a>.tapfinger{position:static;margin-top:auto}
 .accout{display:block;margin:22px auto 0;padding:10px 34px;border:1.5px solid #94A3B8;border-radius:999px;background:#fff;color:#334155;font:inherit;font-size:1.05rem;cursor:pointer}.accout:hover{background:#F1F5F9}.accout:disabled{opacity:.5}
+
+/* 老師時薪三格（國小／國中／高中） */
+#tutorForm .rate3,#dashForm .rate3{margin-left:calc(4.8em + 10px)}
+.rate3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rate3 label,#tutorForm .rate3 label,#dashForm .rate3 label{display:flex;flex-direction:column;gap:2px;margin:0;font-weight:600}
+.rate3 span{font-size:.85rem;color:#475569}.rate3 input{width:100%;font-weight:400;padding-inline:10px}
+#tutorForm fieldset[data-f="rates"]>.note,#dashForm fieldset[data-f="rates"]>.note{display:block;clear:both;margin-left:calc(4.8em + 10px)}
+.tphead .tprate span{display:inline-block;white-space:nowrap;margin-right:10px}

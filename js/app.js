@@ -57,12 +57,16 @@ function loadCfg(){
 // 資料庫欄位 → 畫面使用的格式（teachers_public 的 reviews 已是 {from,scores,overall,text}）
 const normalizeTeacher=r=>({
   id:Number(r.id),name:r.name||'',gender:r.gender||'',university:r.university||'',dept:r.dept||'',grade:r.grade||'',
-  exp:r.exp||'',intro:r.intro||'',philosophy:r.philosophy||'',rate:Number(r.rate)||0,photo_url:r.photo_url||null,avatar_url:r.avatar_url||null,
+  exp:r.exp||'',intro:r.intro||'',philosophy:r.philosophy||'',rate:Number(r.rate)||0,rates:r.rates||{},photo_url:r.photo_url||null,avatar_url:r.avatar_url||null,
   high_school:r.high_school||'',cap_score:r.cap_score||'',gsat:r.gsat||'',scores:r.scores||'',awards:r.awards||'',features:r.features||'',slots:arr(r.slots),trial:r.trial||'',
   levels:arr(r.levels),subjects:arr(r.subjects),districts:arr(r.districts),is_demo:!!r.is_demo,searchable:r.searchable!==false,match_count:Number(r.match_count)||0,is_founder:!!r.is_founder,
   photos:arr(r.photos).slice(0,3),
   reviews:arr(r.reviews).map(x=>({from:x.from||'家長／學生',scores:x.scores||{},overall:Number(x.overall)||0,text:x.text||''}))
 });
+// 時薪分階段：rates 只有老師有教的階段；rate＝最低價。lv＝家長選的階段（沒選就用最低價）
+const rateList=t=>CONFIG.levels.filter(l=>t.rates&&Number(t.rates[l])).map(l=>[l,Number(t.rates[l])]);
+const rateOf=(t,lv)=>(lv&&t.rates&&Number(t.rates[lv]))||Number(t.rate)||0;
+const rateUnit=(t,lv)=>lv&&t.rates&&Number(t.rates[lv])?`${lv} 元／時`:`元／時${new Set(rateList(t).map(x=>x[1])).size>1?' 起':''}`;
 const friendlyError=e=>/fetch|network|failed|load/i.test((e&&e.message)||'')
   ?'無法連線到資料庫，請檢查網路後再試一次。':'資料暫時無法讀取，請稍後再試。';
 const REVIEW_FIELDS=['name','university','dept','grade','exp','intro','philosophy','high_school','cap_score','gsat','scores','awards','features'];
@@ -161,13 +165,14 @@ function diffTeacher(t,d){
   REVIEW_FIELDS.filter(k=>k!=='dept').forEach(k=>{if((d[k]||'')!==(t[k]||''))ch[k]=d[k]||'';});
   ['levels','subjects','districts','slots'].forEach(k=>{if(!sameSet(d[k],t[k]))ch[k]=arr(d[k]);});
   if((d.trial||'')!==(t.trial||''))ch.trial=d.trial||'';
-  if(Number(d.rate)!==Number(t.rate))ch.rate=Number(d.rate);
+  if(d.rates&&CONFIG.levels.some(l=>(Number(d.rates[l])||0)!==(Number((t.rates||{})[l])||0)))ch.rates=d.rates;
   return ch;
 }
 const PARENT_BANNED_TEXT='您的帳號已被停權，目前無法發布需求或邀請老師。如有疑問請來信 service@kcghq.com。';
 function friendlyWriteError(e){
   const code=e&&e.code,m=(e&&e.message)||'';
   if(/ERR_AUTH/.test(m))return '請先使用 Google 登入。';
+  if(/ERR_RATES/.test(m))return '請填寫每個有教階段的時薪（三位數或四位數）。';
   if(/ERR_PARENT_BANNED/.test(m))return PARENT_BANNED_TEXT;
   if(/ERR_TCONSENT_OLD/.test(m))return '確認事項已經更新，請重新整理頁面後再送出。';
   if(/ERR_TCONSENT_ITEMS/.test(m))return '請先勾選所有必勾的確認事項。';
@@ -280,7 +285,7 @@ const Store={
     if(!DB||!Auth.user)throw new Error('請先登入');
     await this.recordTeacherConsent(consent);
     const row={user_id:Auth.user.id,name:d.name,university:d.university,dept:'',grade:d.grade,exp:d.exp,intro:d.intro,
-      philosophy:d.philosophy||'',levels:d.levels,subjects:d.subjects,city:CITY.name,districts:d.districts,rate:Number(d.rate),
+      philosophy:d.philosophy||'',levels:d.levels,subjects:d.subjects,city:CITY.name,districts:d.districts,rates:d.rates,rate:Math.min(...Object.values(d.rates)),
       high_school:d.high_school||'',cap_score:d.cap_score||'',gsat:d.gsat||'',scores:d.scores||'',awards:d.awards||'',features:d.features||'',slots:arr(d.slots),trial:d.trial||''};
     const {data,error}=await DB.from('teachers').insert(row).select('id,status').single();
     if(error)throw error;
@@ -645,7 +650,15 @@ const Validate={
     fields.forEach(f=>{
       const box=$(`[data-f="${f.name}"]`,form);let msg='';
       let val;
-      if(f.type==='checks'){val=$$(`input[name="${f.name}"]:checked`,form);if(!val.length)msg=f.name==='levels'?'請至少選擇一個學生階段':`請至少選擇一項${f.label}`;
+      if(f.type==='rates'){   // 時薪：有勾的階段一定要填，沒勾的階段不能填
+        const ins=$$(`input[name="${f.name}"]`,form),lv=$$('input[name="levels"]:checked',form).map(i=>i.value),v=i=>i.value.trim();
+        const bad=ins.filter(i=>v(i)&&!/^[1-9][0-9]{2,3}$/.test(v(i))),miss=ins.filter(i=>lv.includes(i.dataset.lv)&&!v(i)),extra=ins.filter(i=>lv.length&&!lv.includes(i.dataset.lv)&&v(i)),n=a=>a.map(i=>i.dataset.lv).join('、');
+        if(!ins.some(v))msg='請填寫時薪，有教的階段才填';
+        else if(bad.length)msg=`${n(bad)}的時薪請輸入三位數或四位數的數字，例如 600 或 1200`;
+        else if(miss.length)msg=`請填寫${n(miss)}的時薪`;
+        else if(extra.length)msg=`有填${n(extra)}的時薪，但下面沒有勾「${n(extra)}」，請勾選或清空`;
+        const red=!ins.some(v)?ins:bad.length?bad:miss.length?miss:extra;ins.forEach(i=>i.setAttribute('aria-invalid',msg&&red.includes(i)?'true':'false'));}
+      else if(f.type==='checks'){val=$$(`input[name="${f.name}"]:checked`,form);if(!val.length)msg=f.name==='levels'?'請至少選擇一個學生階段':`請至少選擇一項${f.label}`;
         else if(f.name==='subjects'&&form.querySelector('input[name="levels"]')){   // 有勾的階段，每個至少勾一科
           const miss=$$('input[name="levels"]:checked',form).map(i=>i.value).filter(l=>!val.some(x=>x.value.startsWith(l)));
           if(miss.length)msg=`${miss.join('、')}至少勾選一科，或取消勾選「${miss.join('、')}」`;}}
@@ -690,11 +703,12 @@ const field=(f)=>{
   else if(f.type==='agree')c=`<label class="agree"><input type="checkbox" id="${f.name}" name="${f.name}" value="1"><span>${f.html||esc(f.text)}</span></label>`;
   else if(f.type==='checks'&&f.groups)c=f.groups.map(g=>`<div class="chkgroup"><strong>${esc(g.label)}</strong><div class="checks">${g.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(subjLabel(o))}</label>`).join('')}</div></div>`).join('');
   else if(f.type==='checks')c=`<div class="checks">${f.options.map(o=>`<label><input type="checkbox" name="${f.name}" value="${esc(o)}">${esc(o)}</label>`).join('')}</div>`;
+  else if(f.type==='rates')c=`<div class="rate3">${CONFIG.levels.map((l,i)=>`<label><span>${esc(l)}</span><input id="${f.name}${i}" name="${f.name}" data-lv="${esc(l)}" type="text" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="例600"></label>`).join('')}</div>`;   // 三格時薪
   else c=`<input id="${f.name}" name="${f.name}" type="${f.type||'text'}" ${f.attrs||''}>`;
   const lbl=f.type==='agree'?`<strong>${f.label}</strong><span class="req" aria-label="必填">*</span>`:`${f.label}${f.noMark?'':f.required?'<span class="req" aria-label="必填">*</span>':f.requiredIf?'':'<span class="opt">選填</span>'}`;   // 必填用紅色 *，選填用灰色小字，標題比較短
   const hint=(f.hint?`<small class="note">${f.hint}</small>`:'')+(f.tips?`<ul class="ftips">${f.tips.map(x=>`<li${x.startsWith('⚠')?' class="warn"':''}>${x.startsWith('⚠')?IC_ALERT+esc(x.replace(/^⚠\s*/,'')):esc(x)}</li>`).join('')}</ul>`:'');
   const cls=[f.half&&'half',f.inline&&'inl'].filter(Boolean).join(' '),ca=cls?` class="${cls}"`:'';   // inl＝標題在左、輸入在右
-  return f.type==='checks'
+  return f.type==='checks'||f.type==='rates'
     ?`<fieldset data-f="${f.name}"${ca}><legend>${lbl}</legend>${c}${hint}<span class="err" role="alert"></span></fieldset>`
     :f.type==='agree'
     ?`<div data-f="${f.name}"${f.half?' class="half"':''}><div>${lbl}</div>${c}${hint}<span class="err" role="alert"></span></div>`
@@ -710,7 +724,7 @@ const TUTOR_FIELDS=[   // 老師介紹：1～4 區為快速介紹（必填寫在
  {name:'name',label:'姓名',required:true,inline:true,noMark:true,attrs:'maxlength="50" autocomplete="name"'},
  {name:'university',label:'學校科系',required:true,inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：台灣大學 電機系"'},
  {name:'grade',label:'身分',type:'select',options:CONFIG.grades,optLabels:{'現役學生':'大學生（含研究生）','社會人士':'社會人士（已畢業或在職）'},required:true,inline:true,noMark:true},
- {name:'rate',label:'時薪',required:true,inline:true,noMark:true,attrs:'maxlength="4" inputmode="numeric" placeholder="例如：600（元／時）"',pattern:'^[1-9][0-9]{2,3}$',patternMsg:'請輸入三位數或四位數的數字，例如 600 或 1200'},
+ {name:'rates',label:'時薪',type:'rates',required:true,inline:true,noMark:true,hint:'有教的才填（元／時）'},
  {name:'high_school',label:'高中母校',inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：建國中學、北一女中 數理資優班"'},
  {name:'cap_score',label:'會考成績',type:'select',first:'選填',options:['5A++','5A+','5A','4A 以上','不提供'],inline:true,noMark:true},
  {name:'gsat',label:'學測成績',inline:true,noMark:true,attrs:'maxlength="20" placeholder="例如：數學 15、英文 14"'},
@@ -727,7 +741,7 @@ const TUTOR_FIELDS=[   // 老師介紹：1～4 區為快速介紹（必填寫在
  {name:'awards',label:'獎項',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：全國科展物理科第二名'},
  {name:'features',label:'教學特色',type:'textarea',noMark:true,max:1000,placeholder:'一行一項，例如：\n每週整理錯題本\n依學生程度調整題目量'},
  {name:'trial',label:'試教',type:'select',inline:true,noMark:true,options:['免費試教','比照正式薪資','可討論','不提供']}];
-TUTOR_FIELDS.forEach(f=>{if(f.name&&f.type!=='checks')f.errInBox=true;});   // 老師介紹：沒填的提示一律放進格子裡
+TUTOR_FIELDS.forEach(f=>{if(f.name&&f.type!=='checks'&&f.type!=='rates')f.errInBox=true;});   // 老師介紹：沒填的提示一律放進格子裡
 const MODES=['到府面對面','外地點面對面（如圖書館、咖啡廳）','皆可'];
 const CONSENT_VERSION='v5-2026-12-26';   // 同意文字改版就要換版本號（資料庫會記錄家長同意的是哪一版；各版文字見 supabase/consent_versions.md）
 const LEGAL_LINK=(h,t)=>`<a href="#${h}" target="_blank" rel="noopener">《${t}》</a>`;   // 新分頁打開，不會清掉填到一半的需求
@@ -794,6 +808,7 @@ const reqFields=()=>{
 function collect(form,fields){
   const d={};
   fields.forEach(f=>{
+    if(f.type==='rates'){d[f.name]=Object.fromEntries($$(`input[name="${f.name}"]`,form).map(i=>[i.dataset.lv,Number(i.value.trim())]).filter(x=>x[1]));return;}
     if(f.type==='checks'){
       d[f.name]=$$(`input[name="${f.name}"]:checked`,form).map(i=>i.value);
       if(f.name==='subjects'&&form.querySelector('input[name="levels"]')){const lv=$$('input[name="levels"]:checked',form).map(i=>i.value);d.subjects=d.subjects.filter(x=>lv.some(l=>x.startsWith(l)));}
@@ -806,6 +821,7 @@ function collect(form,fields){
 function fillForm(form,fields,values){
   fields.forEach(f=>{
     const v=values[f.name];if(v===undefined||v===null)return;
+    if(f.type==='rates'){$$(`input[name="${f.name}"]`,form).forEach(i=>{i.value=v[i.dataset.lv]||'';});return;}
     if(f.type==='checks'){$$(`input[name="${f.name}"]`,form).forEach(i=>{i.checked=v.includes(i.value);});return;}
     const el=form.elements[f.name];
     if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===String(v))){const o=document.createElement('option');o.value=o.textContent=String(v);el.appendChild(o);}
@@ -868,7 +884,7 @@ function setupForm(form,allFields,submit,label,done,opts){
 }
 
 /* ---------- 畫面 ---------- */
-const cardHTML=(t,dim)=>{
+const cardHTML=(t,dim,pl)=>{   // pl＝家長選的階段：時薪顯示那個階段的價錢
   // 全版照片卡片：照片鋪滿；右上評價、右中學校、右下價格、左下姓名與教學範圍；整張卡片可點
   const lv=['國小','國中','高中'].filter(x=>t.subjects.some(s=>String(s).startsWith(x)));
   const dist=t.districts.length>=12?'全台北':t.districts.length>1?t.districts[0]+` 等 ${t.districts.length} 區`:t.districts.join('、');
@@ -882,7 +898,7 @@ const cardHTML=(t,dim)=>{
     ${arr(t.slots).length?`<span class="tcxslots">${slotParts(t.slots).map(x=>`<span>${esc(x)}</span>`).join('')}</span>`:''}
     ${t.match_count?`<span class="tcxmatch">成功媒合 ${t.match_count} 次</span>`:''}<span class="tcxchip tcxrate">${rating}</span>
     <span class="tcxname">${idTag(t.grade)}<span class="tcxnbox"><strong>${esc(t.name)}</strong><small class="tcxuni">${esc([t.university,t.dept].filter(Boolean).join(' '))}</small></span></span>
-    <span class="tcxprice"><strong>${Number(t.rate)}</strong><small>元／時</small></span></a>`;
+    <span class="tcxprice"><strong>${rateOf(t,pl)}</strong><small>${rateUnit(t,pl)}</small></span></a>`;
   return t.is_founder?`<div class="tcxfr"><span class="tcxfrtab" aria-hidden="true">★ 創始會員 ★</span>${card}</div>`:card;   // 創始會員：金屬外框＋光暈＋上方標籤（G 款）
 };
 const loadingHTML='<p class="note" role="status">載入中…</p>';
@@ -986,8 +1002,9 @@ function setupHighlights(form,base){
   const pv=document.createElement('div');pv.className='hiprev';pv.innerHTML='<p class="hipl">家長在卡片上會看到：</p><div class="hicard" aria-hidden="true"></div>';box.appendChild(pv);
   const v=n=>{const el=form.elements[n];return el&&typeof el.value==='string'&&!el.length?el.value.trim():(el&&el.tagName==='SELECT'?el.value:'');};
   const ck=n=>$$(`input[name="${n}"]:checked`,form).map(i=>i.value);
+  const ratesNow=()=>{const o=Object.fromEntries($$('input[name="rates"]',form).map(i=>[i.dataset.lv,Number(i.value.trim())]).filter(x=>x[1]>=100)),a=Object.values(o);return {rates:o,rate:a.length?Math.min(...a):0};};
   const draw=()=>{const t={id:(base&&base.id)||1,reviews:(base&&base.reviews)||[],match_count:(base&&base.match_count)||0,avatar_url:base?base.avatar_url:null,photo_url:base?base.photo_url:null,dept:'',
-      name:v('name')||'（姓名）',university:v('university')||'（學校）',grade:v('grade'),rate:Number(v('rate'))||0,subjects:ck('subjects'),districts:ck('districts'),
+      name:v('name')||'（姓名）',university:v('university')||'（學校）',grade:v('grade'),...ratesNow(),subjects:ck('subjects'),districts:ck('districts'),
       high_school:v('high_school'),cap_score:v('cap_score'),gsat:v('gsat'),slots:ck('slots'),trial:v('trial')};
     $('.hicard',pv).innerHTML=cardHTML(t,'');
     if(form._avUrl){const ph=$('.hicard .tcxphoto',pv);if(ph)ph.outerHTML=`<img class="tcxphoto avimg" src="${form._avUrl}" alt="">`;}};
@@ -1605,7 +1622,7 @@ function admTeacherRow(t){
   if(edp)acts.unshift(['eapprove','通過修改','cta'],['ereject','退回修改','ghost']);
   return admTr('g-tea',`data-tid="${Number(t.id)}"`,[tpDate(t.created_at),`<b>${esc(t.name||'（未填姓名）')}</b><small>${esc(t.university||'')}${t.dept?' '+esc(t.dept):''}</small>`,Number(t.apply_count)||0,Number(t.unlock_count)||0,
       admBadge(st,t.status)+(edp?admBadge('修改審核中','pending'):ed?admBadge('修改未通過','info'):'')+(t.searchable===false?'<small>不公開</small>':'')],`
-    <div class="admhead">${avatarTag(t)}<div class="admmeta">${[t.grade,Number(t.rate)?Number(t.rate)+' 元／時':''].filter(Boolean).map(esc).join('｜')||'—'}</div></div>
+    <div class="admhead">${avatarTag(t)}<div class="admmeta">${[t.grade,rateList(t).length?rateList(t).map(x=>x.join(' ')).join('、')+' 元／時':Number(t.rate)?Number(t.rate)+' 元／時':''].filter(Boolean).map(esc).join('｜')||'—'}</div></div>
     <div class="contactbox" style="margin-top:6px">
       ${t.phone?`<div class="ctrow"><span>電話</span><a href="${esc('tel:'+String(t.phone).replace(/[^\d+]/g,''))}">${esc(t.phone)}</a></div>`:''}
       ${t.line?`<div class="ctrow"><span>LINE</span><span>${esc(t.line)}</span></div>`:''}
@@ -2099,7 +2116,7 @@ async function renderDashboard(seq){
     return {saved:true,message:flash,after:()=>renderDashboard(++navSeq)};
   },'儲存修改','',{demo:false,disabled:t.status==='suspended',values:{
     name:t.name,email:(p&&p.email)||Auth.user.email||'',phone:(p&&p.phone)||'',line:(p&&p.line)||'',university:[t.university,t.dept].filter(Boolean).join(' '),grade:t.grade,
-    levels:t.levels,subjects:t.subjects,districts:t.districts,rate:t.rate,exp:t.exp,intro:t.intro,philosophy:t.philosophy,
+    levels:t.levels,subjects:t.subjects,districts:t.districts,rates:t.rates,exp:t.exp,intro:t.intro,philosophy:t.philosophy,
     high_school:t.high_school,cap_score:t.cap_score,gsat:t.gsat,scores:t.scores,awards:t.awards,features:t.features,slots:t.slots,trial:t.trial,
     ...(ed?Object.fromEntries(REVIEW_FIELDS.map(k=>[k,ed[k]||''])):{})}});
   if(rej){   // 未通過：整頁只有最下面一個按鈕，按下去先存檔再送審
@@ -2325,7 +2342,7 @@ function applicantsHTML(r,list,sels,failed,pend,m){
     const n=Number(a.review_count)||0;
     const tags=[a.source==='parent_invite'?'您邀請的':''].filter(Boolean).join('・');
     // 卡片跟「找老師」一模一樣（點卡片開介紹）；狀態文字與按鈕放在卡片下方
-    return `<li class="appitem${isSel?' picked':''}">${cardHTML({...a,id:tid},'')}
+    return `<li class="appitem${isSel?' picked':''}">${cardHTML({...a,id:tid},'',r.level)}
       <div class="appbar"><span class="apptxt">${tags}</span><span class="appbtns">${action}<a class="btn ghost sm" href="#teacher/${tid}">看介紹</a></span></div></li>`;}).join('')}</ul>`;
 }
 let lastReqMsg=null;const reqOpen=new Set();let endFoldOpen=false;   // 記住哪幾筆需求是展開的
@@ -2570,7 +2587,7 @@ async function renderTeacher(id){
   <div class="detail"><div class="tpmain">
   <div class="card tphead">${avatarTag(t,'av lg')}<div><h1>${esc(t.name)}</h1>
     <p>${esc([t.university,t.dept].filter(Boolean).join(' '))}</p><p>${idTag(t.grade)}${isFull(t)?' <span class="badge info">完整介紹</span>':''}</p>
-    <p class="tprate">${t.rate} 元／時</p><p class="star">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則評價）`:'尚無評價'}${t.match_count?` <span class="tpmatch">成功媒合 ${t.match_count} 次</span>`:''}</p></div>
+    <p class="tprate">${rateList(t).length?rateList(t).map(([l,n])=>`<span>${l} ${n}</span>`).join(''):Number(t.rate)}<span>元／時</span></p><p class="star">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則評價）`:'尚無評價'}${t.match_count?` <span class="tpmatch">成功媒合 ${t.match_count} 次</span>`:''}</p></div>
     ${photosHTML(t)}</div>
   ${tpCard('學歷與成績',tpNote((hiList(t).length?`<div class="tphi">${[['高中',t.high_school],['會考',capOk(t)?t.cap_score:''],['學測',t.gsat]].filter(x=>x[1]).map(x=>`<div><small>${x[0]}</small><b>${esc(x[1])}</b></div>`).join('')}</div>`:'')
     +tpSub('其他成績與檢定',t.scores&&linesHTML(t.scores))+tpSub('獎項',t.awards&&linesHTML(t.awards)),'學經歷由老師自行填寫，平台沒有逐一驗證，上課前可以請老師出示證明。'))}
@@ -2608,17 +2625,18 @@ async function runSearch(){
   let all;
   try{all=await Store.listTeachers();}
   catch(e){cnt.textContent='';box.innerHTML=errorHTML(e);return;}
+  const plv=g('level')||(g('subject').match(/^(國小|國中|高中)/)||[])[1]||'';   // 家長選的階段（只選科目時，用科目的階段）
   const base=all.filter(t=>   // 區域以外的條件
     (!g('level')||t.levels.includes(g('level')))&&(!g('subject')||t.subjects.includes(g('subject')))&&
     (!g('core')||t.subjects.some(x=>coreMatch(g('core'),subjLabel(x))&&(!g('level')||x.startsWith(g('level')))))&&(!g('university')||uniMatch(t,g('university')))&&
     (!g('grade')||t.grade===g('grade'))&&(!g('cap')||capRank(t.cap_score)>=+g('cap'))&&
-    (!g('min')||t.rate>=+g('min'))&&(!g('max')||t.rate<=+g('max')));
+    (!g('min')||rateOf(t,plv)>=+g('min'))&&(!g('max')||rateOf(t,plv)<=+g('max')));
   $$('#distMap button').forEach(b=>{const n=b.dataset.val?base.filter(t=>t.districts.includes(b.dataset.val)).length:base.length;const c=$('.dc',b);if(c)c.textContent=`${n} 位`;b.classList.toggle('z',!n);});   // 地圖每區顯示符合其他條件的老師人數
   let list=base.filter(t=>!g('district')||t.districts.includes(g('district')));
   const s=g('sort'),dim=SCORE_DIMS.some(d=>d[0]===s)?s:'';
-  if(s==='rateAsc'||s==='rateDesc')list.sort((a,b)=>s==='rateAsc'?a.rate-b.rate:b.rate-a.rate);else sortByRating(list,dim);
+  if(s==='rateAsc'||s==='rateDesc')list.sort((a,b)=>(s==='rateAsc'?1:-1)*(rateOf(a,plv)-rateOf(b,plv)));else sortByRating(list,dim);
   cnt.textContent=`共找到 ${list.length} 位老師（${CITY.name}）`;
-  box.innerHTML=list.length?list.map(t=>cardHTML(t,dim)).join(''):(all.length?emptyHTML:'<div class="card empty"><h3>目前還沒有老師</h3><p>老師審核通過後會顯示在這裡。</p></div>');
+  box.innerHTML=list.length?list.map(t=>cardHTML(t,dim,plv)).join(''):(all.length?emptyHTML:'<div class="card empty"><h3>目前還沒有老師</h3><p>老師審核通過後會顯示在這裡。</p></div>');
 }
 function initStatic(){
   $('#hotSubjects').innerHTML=['國小數學','國中數學','國中英文','國中理化','高中數學A','高中英文','高中物理'].map(s=>`<a href="#search?subject=${encodeURIComponent(s)}">${s}</a>`).join('');
@@ -2803,7 +2821,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-30 08:43';
+const APP_VERSION='2026-12-30 13:09';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
