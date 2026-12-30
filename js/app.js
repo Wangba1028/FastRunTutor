@@ -931,12 +931,12 @@ function renderLogin(){
   if(!Auth.user){
     v.innerHTML=`<div class="card form"><h2>使用 Google 帳號登入</h2>
       <p>家長、學生與老師都使用 Google 帳號登入或註冊，不需要另外設定快跑家教密碼。</p>
-      <button class="btn cta" type="button" id="googleBtn">使用 Google 登入</button>${msg}
+      <button class="btn cta" type="button" id="googleBtn">使用 Google 登入${FINGER}</button>${msg}
       <p class="note">Google 登入只代表帳號登入成功，不代表已驗證身分，老師所刊登之介紹、學歷、經歷、教學專長、證照及其他相關資訊，均由老師自行填寫及提供。</p></div>`;
     $('#googleBtn').onclick=async e=>{
       const b=e.currentTarget;b.disabled=true;b.textContent='前往 Google…';Auth.error='';
       try{await Auth.signIn();}
-      catch(err){b.disabled=false;b.textContent='使用 Google 登入';Auth.error='無法啟動 Google 登入，請稍後再試。';renderLogin();}
+      catch(err){b.disabled=false;b.innerHTML='使用 Google 登入'+FINGER;Auth.error='無法啟動 Google 登入，請稍後再試。';renderLogin();}
     };
     return;
   }
@@ -955,12 +955,12 @@ function renderLogin(){
 function renderLoginPrompt(box,msg){
   if(IAB){box.innerHTML=`<div class="card form">${iabCard()}<p class="note">Google 登入只代表帳號登入成功，不代表已驗證身分，老師所刊登之介紹、學歷、經歷、教學專長、證照及其他相關資訊，均由老師自行填寫及提供。</p></div>`;iabBind(box);return;}
   box.innerHTML=`<div class="card form"><h2>請先使用 Google 登入</h2><p>${esc(msg)}</p>
-    <button class="btn cta" type="button" id="promptLogin">使用 Google 登入</button><div id="promptMsg" role="alert"></div>
+    <button class="btn cta" type="button" id="promptLogin">使用 Google 登入${FINGER}</button><div id="promptMsg" role="alert"></div>
     <p class="note">Google 登入只代表帳號登入成功，不代表已驗證身分，老師所刊登之介紹、學歷、經歷、教學專長、證照及其他相關資訊，均由老師自行填寫及提供。</p></div>`;
   $('#promptLogin').onclick=async e=>{
     const b=e.currentTarget;b.disabled=true;b.textContent='前往 Google…';
     try{await Auth.signIn();}
-    catch(err){b.disabled=false;b.textContent='使用 Google 登入';$('#promptMsg').innerHTML='<p class="err">無法啟動 Google 登入，請稍後再試。</p>';}
+    catch(err){b.disabled=false;b.innerHTML='使用 Google 登入'+FINGER;$('#promptMsg').innerHTML='<p class="err">無法啟動 Google 登入，請稍後再試。</p>';}
   };
 }
 // 「我的亮點」：三格包成黃框，下面放找老師卡片的即時預覽（跟著表單內容更新）
@@ -2802,7 +2802,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-29 20:34';
+const APP_VERSION='2026-12-30 08:15';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
