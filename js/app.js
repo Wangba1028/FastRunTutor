@@ -92,8 +92,27 @@ const cardHL=t=>hiList(t);   // 卡片左下：三項亮點（上課時段放右
 const fullPct=t=>Math.round(100*[t.high_school,t.cap_score,t.gsat,t.scores,arr(t.slots).length,t.trial].filter(Boolean).length/6);
 const linesHTML=x=>`<ul class="tlines">${String(x||'').split(/\n+/).map(l=>l.replace(/^[\s・\-•]+/,'').trim()).filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
 // 修改申請：列出和公開版不同的欄位（家長目前看到 vs 送審中／被退回）
-const editCompareHTML=(t,ed,newLbl)=>REVIEW_FIELDS.filter(k=>(ed[k]||'')!==(t[k]||'')).map(k=>`<div class="edcmp"><small>${REVIEW_LABEL[k]}<span class="edtag">已修改</span></small>
-  <div class="edrow"><span class="k">家長目前看到</span><span class="old">${esc(t[k]||'（空白）')}</span><span class="k">${newLbl}</span><span class="new">${esc(ed[k]||'（空白）')}</span></div></div>`).join('')||'<p class="note">（這次修改的內容和公開版相同）</p>'; // 修改後需重新審核（由資料庫觸發器實際執行）
+// 逐行比對：刪掉的行標紅、新加的行標綠，行內真正改到的字再加深；沒改的行不標。全部經過 esc()
+function lineDiff(a,b){
+  const A=String(a||'').split('\n'),B=String(b||'').split('\n'),n=A.length,m=B.length,L=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const O=[],N=[];let i=0,j=0,del=[],add=[];
+  const row=(c,x,o)=>{   // o＝另一邊對應的行：頭尾相同的字不加深
+    if(o===undefined)return `<span class="${c}">${esc(x)||' '}</span>`;
+    const X=Array.from(x),Y=Array.from(o);let p=0,q=0;while(p<X.length&&p<Y.length&&X[p]===Y[p])p++;
+    while(q<X.length-p&&q<Y.length-p&&X[X.length-1-q]===Y[Y.length-1-q])q++;
+    const mid=X.slice(p,X.length-q).join('');
+    return `<span class="${c}">${esc(X.slice(0,p).join(''))}${mid?`<mark>${esc(mid)}</mark>`:''}${esc(X.slice(X.length-q).join(''))||(mid||p?'':' ')}</span>`;};
+  const flush=()=>{const k=del.length===add.length;del.forEach((x,z)=>O.push(row('dl',x,k?add[z]:undefined)));add.forEach((x,z)=>N.push(row('ad',x,k?del[z]:undefined)));del=[];add=[];};
+  while(i<n||j<m){
+    if(i<n&&j<m&&A[i]===B[j]){flush();const h=`<span>${esc(A[i])||' '}</span>`;O.push(h);N.push(h);i++;j++;}
+    else if(j>=m||(i<n&&L[i+1][j]>=L[i][j+1]))del.push(A[i++]);
+    else add.push(B[j++]);
+  }
+  flush();return [O.join(''),N.join('')];
+}
+const editCompareHTML=(t,ed,newLbl)=>REVIEW_FIELDS.filter(k=>(ed[k]||'')!==(t[k]||'')).map(k=>{const o=t[k]||'',w=ed[k]||'',[dO,dN]=o&&w?lineDiff(o,w):[o?`<span class="dl">${esc(o)}</span>`:'（空白）',w?`<span class="ad">${esc(w)}</span>`:'（空白）'];return `<div class="edcmp"><small>${REVIEW_LABEL[k]}<span class="edtag">已修改</span></small>
+  <div class="edrow"><span class="k">家長目前看到</span><span class="old">${dO}</span><span class="k">${newLbl}</span><span class="new">${dN}</span></div></div>`;}).join('')||'<p class="note">（這次修改的內容和公開版相同）</p>'; // 修改後需重新審核（由資料庫觸發器實際執行）
 const sameSet=(a,b)=>arr(a).slice().sort().join('\u0001')===arr(b).slice().sort().join('\u0001');
 /* ---------- 老師大頭照：資料庫只存 Storage 路徑，畫面組成公開網址；沒有照片時顯示姓名首字（預設頭像）---------- */
 const AVATAR_BUCKET='teacher-photos',AVATAR_MAX=2*1024*1024,AVATAR_TYPES=['image/jpeg','image/png','image/webp'],AVATAR_SIZE=512;
@@ -2829,7 +2848,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-30 19:50';
+const APP_VERSION='2026-12-30 20:38';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

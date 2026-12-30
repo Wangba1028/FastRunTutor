@@ -1103,3 +1103,8 @@ dialog.pvw[open]{display:flex;flex-direction:column}dialog.pvw::backdrop{backgro
 
 /* 我的介紹：綠色盾牌＝改了要審核的欄位 */
 .rvs{display:inline-block;line-height:1;white-space:nowrap;margin:0 2px}.rvs svg{vertical-align:-1.5px}#dashForm label:has(.rvs){white-space:nowrap}
+
+/* 審核修改：刪掉的行紅底、新加的行綠底，改到的字加深 */
+.edrow .old>span,.edrow .new>span{display:block;padding:0 6px;border-radius:4px;white-space:pre-wrap}
+.edrow .dl{background:#FEE2E2;color:#7F1D1D}.edrow .ad{background:#DCFCE7;color:#14532D}
+.edrow mark{color:inherit;border-radius:3px;padding:0 2px}.edrow .dl mark{background:#FCA5A5;text-decoration:line-through}.edrow .ad mark{background:#86EFAC}
