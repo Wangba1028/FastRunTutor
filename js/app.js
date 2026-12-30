@@ -997,10 +997,28 @@ function setupHighlights(form,base){
   const draw=()=>{const t={id:(base&&base.id)||1,reviews:(base&&base.reviews)||[],match_count:(base&&base.match_count)||0,avatar_url:base?base.avatar_url:null,photo_url:base?base.photo_url:null,dept:'',
       name:v('name')||'（姓名）',university:v('university')||'（學校）',grade:v('grade'),...ratesNow(),subjects:ck('subjects'),districts:ck('districts'),
       high_school:v('high_school'),cap_score:v('cap_score'),gsat:v('gsat'),slots:ck('slots'),trial:v('trial')};
+    form._cur=()=>({...t,levels:ck('levels'),intro:v('intro')||'（自我介紹）',scores:v('scores'),awards:'',exp:'',philosophy:'',features:'',photos:base?arr(base.photos):[],photoUrls:base?null:(form._phs||[]).map(x=>x.url)});
     $('.hicard',pv).innerHTML=cardHTML(t,'');
     if(form._avUrl){const ph=$('.hicard .tcxphoto',pv);if(ph)ph.outerHTML=`<img class="tcxphoto avimg" src="${form._avUrl}" alt="">`;}};
   form._hiDraw=draw;
   form.addEventListener('input',draw);form.addEventListener('change',draw);draw();
+  // 預覽我的履歷：用表單目前的內容畫出家長看到的整頁，只看、不存檔
+  const sb=$('button[type=submit]',form);if(!sb||sb.disabled)return;
+  const pb=document.createElement('button');pb.type='button';pb.className='btn ghost pvbtn';pb.textContent='預覽我的履歷';sb.before(pb);
+  pb.onclick=async()=>{const t=form._cur();
+    if(base&&base.status==='approved'){pb.disabled=true;try{const x=await Store.getTeacher(base.id);if(x)Object.assign(t,{reviews:x.reviews,match_count:x.match_count});}catch(e){}pb.disabled=false;}
+    openResume(t,form._avUrl);};
+}
+function openResume(t,avUrl){
+  const d=document.createElement('dialog');d.className='pvw';d.setAttribute('aria-label','預覽我的履歷');
+  d.innerHTML=`<div class="pvwh"><div><b>家長看到的樣子</b><small>這是預覽，還沒有存檔</small></div><button type="button" class="btn ghost sm" data-x>返回</button></div><div class="pvwb"><div class="tpmain">${teacherMainHTML(t)}</div></div>`;
+  if(avUrl){const a=$('.tphead .av',d);if(a)a.outerHTML=`<img class="av lg avimg" src="${esc(avUrl)}" alt="大頭照">`;}
+  const off=()=>d.close();
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-x]'))d.close();});
+  d.addEventListener('close',()=>{removeEventListener('hashchange',off);document.documentElement.classList.remove('pvwon');d.remove();});
+  addEventListener('hashchange',off);
+  $$('.phopen',d).forEach(b=>{b.onclick=()=>{const i=$('img',b);openPhoto(i.src,i.alt);};});
+  document.documentElement.classList.add('pvwon');document.body.appendChild(d);d.showModal();$('.pvwb',d).scrollTop=0;
 }
 // 登記表單的「更多照片」：跟「我的介紹」同樣放第 3 區（後面的編號往後順延）；先選好，送出登記成功後才上傳
 const PHOTO_RULES='照片裡有其他人時，請先取得對方同意；未成年學生需家長同意。<br>上傳學生證、成績單或獎狀時，請先遮住學號、身分證字號、生日等個資。';
@@ -2558,27 +2576,21 @@ const tpSub=(h,body)=>body?`<div class="tpsub"><h3>${h}</h3>${body}</div>`:'';
 const tpNote=(body,note)=>body?`${body}<p class="note tpnote">${note}</p>`:'';   // 有內容才加說明
 const tpRow=(h,body)=>body?`<div class="tprow"><b>${h}</b><div>${body}</div></div>`:'';
 const subjByLevel=t=>CONFIG.levels.map(l=>{const a=t.subjects.filter(x=>x.startsWith(l)).map(x=>x.slice(l.length));return a.length?`<p><b>${esc(l)}</b>${a.map(esc).join('、')}</p>`:'';}).join('');
-const photosHTML=t=>{const a=t.photos.map(avatarSrc).filter(Boolean);return a.length?`<div class="tpphotos">${a.map((u,i)=>`<button type="button" class="phopen" data-i="${i}" aria-label="放大照片 ${i+1}"><img src="${esc(u)}" alt="${esc(t.name)} 的照片 ${i+1}" onerror="this.parentNode.remove()"></button>`).join('')}</div>`:'';};
+const photosHTML=t=>{const a=t.photoUrls||t.photos.map(avatarSrc).filter(Boolean);return a.length?`<div class="tpphotos">${a.map((u,i)=>`<button type="button" class="phopen" data-i="${i}" aria-label="放大照片 ${i+1}"><img src="${esc(u)}" alt="${esc(t.name)} 的照片 ${i+1}" onerror="this.parentNode.remove()"></button>`).join('')}</div>`:'';};
 function openPhoto(src,alt){
   const d=document.createElement('dialog');d.className='phview';
   d.innerHTML=`<img src="${esc(src)}" alt="${esc(alt)}"><button type="button" class="btn ghost">關閉</button>`;
   d.onclick=()=>d.close();d.addEventListener('close',()=>d.remove());
   document.body.appendChild(d);d.showModal();
 }
-async function renderTeacher(id){
-  const v=$('#teacherView');v.innerHTML=loadingHTML;
-  let t;
-  try{t=await Store.getTeacher(id);}
-  catch(e){v.innerHTML='<a href="#search">← 回到搜尋結果</a>'+errorHTML(e);return;}
-  if(!t){v.innerHTML='<h1>找不到這位老師</h1><p class="notice">這位老師不存在或已下架。</p><a class="btn cta" href="#search">回到找老師</a>';return;}
+// 老師履歷內容：家長看的介紹頁、老師按「預覽我的履歷」都用這一份，兩邊一定一樣
+function teacherMainHTML(t){
   const n=t.reviews.length;   // 評價：只顯示平均分數，家長的留言只有後台看得到；還沒有評價的留在最下面
   const revCard=tpCard('家長評價',n?`<div class="ravg"><div class="ravgn"><b>${avg(t).toFixed(1)}</b><span>★</span><small>${n} 則平均</small></div>
     <div class="ravgd">${SCORE_DIMS.map(([k,l])=>{const x=dimAvg(t,k);return x?`<span>${l}</span><i><u style="width:${x*20}%"></u></i><b>${x.toFixed(1)}</b>`:'';}).join('')}</div></div>`:'<p class="note">目前還沒有評價。</p>');
-  v.innerHTML=`<a href="#search">← 回到搜尋結果</a>
-  <div class="detail"><div class="tpmain">
-  <div class="card tphead">${avatarTag(t,'av lg')}<div><h1>${esc(t.name)}</h1>
+  return `<div class="card tphead">${avatarTag(t,'av lg')}<div><h1>${esc(t.name)}</h1>
     <p>${esc([t.university,t.dept].filter(Boolean).join(' '))}</p><p>${idTag(t.grade)}${isFull(t)?' <span class="badge info">完整介紹</span>':''}</p>
-    <p class="tprate">${rateList(t).length?rateList(t).map(([l,n])=>`<span>${l} ${n}</span>`).join(''):Number(t.rate)}<span>元／時</span></p><p class="star">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則評價）`:'尚無評價'}${t.match_count?` <span class="tpmatch">成功媒合 ${t.match_count} 次</span>`:''}</p></div>
+    <p class="tprate">${rateList(t).length?rateList(t).map(([l,n])=>`<span>${l} ${n}</span>`).join(''):Number(t.rate)||'（時薪）'}<span>元／時</span></p><p class="star">${t.reviews.length?`★ ${avg(t).toFixed(1)}（${t.reviews.length} 則評價）`:'尚無評價'}${t.match_count?` <span class="tpmatch">成功媒合 ${t.match_count} 次</span>`:''}</p></div>
     ${photosHTML(t)}</div>
   ${tpCard('學歷與成績',tpNote((hiList(t).length?`<div class="tphi">${[['高中',t.high_school],['會考',capOk(t)?t.cap_score:''],['學測',t.gsat]].filter(x=>x[1]).map(x=>`<div><small>${x[0]}</small><b>${esc(x[1])}</b></div>`).join('')}</div>`:'')
     +tpSub('成績與獎項',t.scores&&`<p class="pre">${esc(t.scores)}</p>`)+tpSub('獎項',t.awards&&linesHTML(t.awards)),'學經歷由老師自行填寫，平台沒有逐一驗證，上課前可以請老師出示證明。'))}
@@ -2587,7 +2599,17 @@ async function renderTeacher(id){
   ${tpCard('教學方式',tpSub('教學經驗',t.exp&&`<p class="pre">${esc(t.exp)}</p>`)+tpSub('教學理念',t.philosophy&&`<p class="pre">${esc(t.philosophy)}</p>`)+tpSub('教學特色',t.features&&linesHTML(t.features)))}
   ${tpCard('上課資訊',tpRow('科目',subjByLevel(t))+tpRow('地區',t.districts.length===CITY.districts.length?`${esc(CITY.name)}全部 ${t.districts.length} 區`:t.districts.map(esc).join('、'))
     +tpRow('時段',t.slots.map(x=>`<span class="tpchip">${esc(x)}</span>`).join(''))+tpRow('試教',t.trial?`<span class="tpchip ok">${esc(t.trial)}</span>`:''))}
-  ${t.reviews.length?'':revCard}
+  ${t.reviews.length?'':revCard}`;
+}
+async function renderTeacher(id){
+  const v=$('#teacherView');v.innerHTML=loadingHTML;
+  let t;
+  try{t=await Store.getTeacher(id);}
+  catch(e){v.innerHTML='<a href="#search">← 回到搜尋結果</a>'+errorHTML(e);return;}
+  if(!t){v.innerHTML='<h1>找不到這位老師</h1><p class="notice">這位老師不存在或已下架。</p><a class="btn cta" href="#search">回到找老師</a>';return;}
+  v.innerHTML=`<a href="#search">← 回到搜尋結果</a>
+  <div class="detail"><div class="tpmain">
+  ${teacherMainHTML(t)}
   </div>
   <aside class="card"><h2>邀請老師</h2><p class="note">按「邀請老師」並選擇您的需求，老師就會收到邀請。老師同意後，會用您在需求裡留下的方式聯絡您（家長不收費）；老師的電話與 Email 不會公開。平台不代收學費。</p>
   <button class="btn cta" id="contactBtn" type="button">邀請老師${FINGER}</button><div id="contactMsg" role="status" aria-live="polite"></div>
@@ -2812,7 +2834,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-30 16:59';
+const APP_VERSION='2026-12-30 17:13';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

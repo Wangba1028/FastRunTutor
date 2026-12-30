@@ -1088,3 +1088,13 @@ nav.tabs a>.tapfinger{bottom:-19px}nav.tabs:has(.tapfinger){padding-bottom:22px}
 /* 自己排版的大格子 */
 #tutorForm textarea[name=scores],#dashForm textarea[name=scores]{min-height:150px}
 #tutorForm textarea[name=intro],#dashForm textarea[name=intro]{min-height:260px}
+
+/* 預覽我的履歷 */
+.pvbtn{display:block;margin:0 0 10px}
+@media(max-width:600px){.pvbtn{width:100%}}
+html.pvwon{overflow:hidden}
+dialog.pvw{width:min(760px,calc(100vw - 32px));max-width:none;height:min(92dvh,1100px);max-height:none;padding:0;border:0;border-radius:16px;background:#F5F8FF;overflow:hidden}
+dialog.pvw[open]{display:flex;flex-direction:column}dialog.pvw::backdrop{background:rgba(15,23,42,.55)}
+.pvwh{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;background:#fff;border-bottom:1px solid #DCE6F7}
+.pvwh b{display:block;color:var(--blue)}.pvwh small{color:#475569}.pvwb{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px}
+@media(max-width:600px){dialog.pvw{width:100%;height:100dvh;border-radius:0;margin:0}.pvwb{padding:10px}}
