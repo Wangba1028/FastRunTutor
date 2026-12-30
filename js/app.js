@@ -656,9 +656,9 @@ const Validate={
         if(!ins.some(v))msg='請填寫時薪，有教的階段才填';
         else if(bad.length)msg=`${n(bad)}的時薪請輸入三位數或四位數的數字，例如 600 或 1200`;
         else if(miss.length)msg=`請填寫${n(miss)}的時薪`;
-        else if(extra.length)msg=`有填${n(extra)}的時薪，但下面沒有勾「${n(extra)}」，請勾選或清空`;
+        else if(extra.length)msg=`有填${n(extra)}的時薪，但下面沒有勾${n(extra)}的科目，請勾選科目或清空時薪`;
         const red=!ins.some(v)?ins:bad.length?bad:miss.length?miss:extra;ins.forEach(i=>i.setAttribute('aria-invalid',msg&&red.includes(i)?'true':'false'));}
-      else if(f.type==='checks'){val=$$(`input[name="${f.name}"]:checked`,form);if(!val.length)msg=f.name==='levels'?'請至少選擇一個學生階段':`請至少選擇一項${f.label}`;
+      else if(f.type==='checks'){val=$$(`input[name="${f.name}"]:checked`,form);if(f.required&&!val.length)msg=`請至少選擇一項${f.label}`;
         else if(f.name==='subjects'&&form.querySelector('input[name="levels"]')){   // 有勾的階段，每個至少勾一科
           const miss=$$('input[name="levels"]:checked',form).map(i=>i.value).filter(l=>!val.some(x=>x.value.startsWith(l)));
           if(miss.length)msg=`${miss.join('、')}至少勾選一科，或取消勾選「${miss.join('、')}」`;}}
@@ -735,7 +735,7 @@ const TUTOR_FIELDS=[   // 順序跟家長看到的老師介紹頁一樣
  {type:'section',no:'4',kind:'tpub',label:'自我介紹（必填）',hint:'家長看得到'},
  {name:'intro',label:'自我介紹',type:'textarea',required:true,noMark:true,min:20,max:2000,big:true,placeholder:'至少 20 字，自己排版就好。可以寫：\n・教過哪些學生、教多久\n・您的教學方式、教學理念\n・上課會準備什麼、怎麼回報進度'},
  {type:'section',no:'5',kind:'tpub',label:'上課資訊（必填）',hint:'家長看得到'},
- {name:'levels',label:'學生階段',type:'checks',options:CONFIG.levels,required:true,inline:true,noMark:true},
+ {name:'levels',label:'學生階段',type:'checks',options:CONFIG.levels,inline:true,noMark:true},
  {name:'subjects',label:'可教科目',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true,noMark:true},
  {name:'districts',label:`上課地區（${CITY.name}，可複選）`,type:'checks',options:DISTRICTS,required:true,noMark:true}];
 TUTOR_FIELDS.forEach(f=>{if(f.name&&f.type!=='checks'&&f.type!=='rates')f.errInBox=true;});   // 老師介紹：沒填的提示一律放進格子裡
@@ -830,20 +830,10 @@ function fillForm(form,fields,values){
 // 階段與科目連動：取消階段→該階段科目全部取消（同一次編輯內重新勾回會還原）；勾科目→自動勾該階段
 function linkLevels(form){
   if(!form.querySelector('input[name="levels"]')||!form.querySelector('input[name="subjects"]'))return;
-  const memo={},subs=l=>$$('input[name="subjects"]',form).filter(i=>i.value.startsWith(l));
-  // 舊資料若有「科目有勾、階段沒勾」，載入時把階段補勾，讓畫面一致
-  $$('input[name="levels"]',form).forEach(lv=>{if(!lv.checked&&subs(lv.value).some(x=>x.checked))lv.checked=true;});
-  form.addEventListener('change',e=>{
-    const i=e.target;if(!i||i.type!=='checkbox')return;
-    if(i.name==='levels'){
-      const l=i.value;
-      if(!i.checked){memo[l]=subs(l).filter(x=>x.checked).map(x=>x.value);subs(l).forEach(x=>{x.checked=false;});}
-      else if(memo[l]&&!subs(l).some(x=>x.checked))subs(l).forEach(x=>{x.checked=memo[l].includes(x.value);});
-    }else if(i.name==='subjects'&&i.checked){
-      const lv=$$('input[name="levels"]',form).find(x=>i.value.startsWith(x.value));
-      if(lv&&!lv.checked){lv.checked=true;delete memo[lv.value];}
-    }
-  });
+  // 學生階段不用老師勾：有勾哪個階段的科目，就是有教那個階段（格子藏起來，資料照樣存）
+  const lvs=$$('input[name="levels"]',form),sync=()=>lvs.forEach(l=>{l.checked=$$('input[name="subjects"]',form).some(i=>i.checked&&i.value.startsWith(l.value));});
+  const box=lvs[0].closest('[data-f]');if(box)box.hidden=true;
+  sync();form.addEventListener('change',e=>{if(e.target&&e.target.name==='subjects')sync();},true);
 }
 function setupForm(form,allFields,submit,label,done,opts){
   opts=opts||{};const fields=allFields.filter(f=>f.type!=='section');
@@ -1002,6 +992,8 @@ function setupHighlights(form,base){
     if(form._avUrl){const ph=$('.hicard .tcxphoto',pv);if(ph)ph.outerHTML=`<img class="tcxphoto avimg" src="${form._avUrl}" alt="">`;}};
   form._hiDraw=draw;
   form.addEventListener('input',draw);form.addEventListener('change',draw);draw();
+  // 已通過的老師：小卡片補上真的評價與媒合次數（跟家長看到的一樣）；讀不到就維持原樣
+  if(base&&base.status==='approved')Store.getTeacher(base.id).then(x=>{if(x){base.reviews=x.reviews;base.match_count=x.match_count;draw();}}).catch(()=>{});
   // 預覽我的履歷：用表單目前的內容畫出家長看到的整頁，只看、不存檔
   const sb=$('button[type=submit]',form);if(!sb||sb.disabled)return;
   const pb=document.createElement('button');pb.type='button';pb.className='btn ghost pvbtn';pb.textContent='預覽我的履歷';sb.before(pb);
@@ -2088,7 +2080,7 @@ async function renderDashboard(seq){
       <div class="fbar"><i style="width:${fullPct(t)}%"></i></div><small>介紹完整度 ${fullPct(t)}%</small></div>`}
     ${t.status==='suspended'?'':`<div class="card" id="searchCard"><h2>搜尋設定</h2><label class="agree"><input type="checkbox" id="searchToggle"${t.searchable?' checked':''}> <span>在「找老師」公開我的介紹，讓家長可以搜尋並邀請我</span></label>
       <p class="note" style="margin:6px 0 0">關閉後：家長搜尋不到您，也無法主動邀請您；您仍然可以在「找學生」接單，被您接單的家長看得到您的介紹。切換不需要重新審核，立即生效。</p><div id="searchMsg" role="status"></div></div>${SHOW_SOCIAL?`<div class="card" id="socialCard"><h2>社群宣傳</h2><label class="agree"><input type="checkbox" id="socialToggle"${tcon.social?' checked':''}> <span>${SOCIAL_TEXT}</span></label><div id="socialMsg" role="status"></div></div>`:''}`}
-    <p class="note">${rej?'電話與 Email 不會公開。</p>':`修改姓名、學校、科系、身分、高中母校、會考與學測成績、成績與獎項、自我介紹後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、學生階段、科目、上課地區、上課時段與試教會立即生效。電話與 Email 不會公開。</p>`}
+    <p class="note">${rej?'電話與 Email 不會公開。</p>':`修改姓名、學校、科系、身分、高中母校、會考與學測成績、成績與獎項、自我介紹後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、科目、上課地區、上課時段與試教會立即生效。電話與 Email 不會公開。</p>`}
     <div class="card avcard" id="avatarCard"><h2>大頭照</h2>
       <div class="avrow"><div id="avPreview">${avatarTag(t,'av lg')}</div>
         <div><p class="note" style="margin:0 0 8px">支援 JPG、PNG、WebP，單張最大 2MB。上傳前會自動裁成正方形並壓縮。${rej?'換好後請按最下面的「改好了，重新送審」。':'更換照片不需要重新審核。'}</p>
@@ -2834,7 +2826,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-30 17:13';
+const APP_VERSION='2026-12-30 17:17';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

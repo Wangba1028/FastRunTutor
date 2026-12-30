@@ -1098,3 +1098,5 @@ dialog.pvw[open]{display:flex;flex-direction:column}dialog.pvw::backdrop{backgro
 .pvwh{flex:none;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;background:#fff;border-bottom:1px solid #DCE6F7}
 .pvwh b{display:block;color:var(--blue)}.pvwh small{color:#475569}.pvwb{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px}
 @media(max-width:600px){dialog.pvw{width:100%;height:100dvh;border-radius:0;margin:0}.pvwb{padding:10px}}
+
+[data-f="levels"][hidden]{display:none!important}
