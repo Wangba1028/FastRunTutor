@@ -39,8 +39,8 @@ function parse(raw){
   let m;
   // 小標題（單獨一行的「教學科目」「成績」…）底下的每一行都算那一段
   const HEAD=[['edu',/^(?:學歷|學經歷|(?:就學|求學|學習)經歷|就讀學校|學校|基本資料|個人資料|學歷背景)$/],['subrate',/^可?教學科目與時薪$/],['sub',/^(?:教學|授課|可教|任教|可教學)?(?:科目|範圍|項目)$/],['score',/^(?:考試|學測|會考|個人|大考|各項|考試)?成績(?:背景|與語言檢定)?$|^(?:學業|學科|大考|高中學業)表現(?:經歷)?$|^檢定與學業表現$|^我的成績$/],['awards',/^(?:特殊|得獎|獲獎|其他|競賽|個人)?(?:經歷|獎項|事蹟|表現|紀錄)$/],['exp',/^(?:教學|家教|任教|過去)?(?:經驗|資歷)(?:僅.*)?$|^(?:教學|家教|授課|相關)經歷(?:僅.*)?$/],['rate',/^(?:期望|期待|希望)?(?:薪資|待遇|薪資待遇|時薪|費用|收費|收費標準|鐘點費?|授課費用|報價)(?:可議|線上.*|每堂.*)?$/],['area',/^(?:上課|授課|教學)?(?:地點|地區|區域)(?:其他.*)?$/],['time',/^(?:上課|可上課|授課|教學|可授課|可配合)?(?:時間|時段)$/],['intro',/^(?:自我介紹|關於我|簡介|自介|個人特質|特質|個人簡歷)$/],['philosophy',/^(?:教學理念|理念)(?:與自我介紹|及方法)?$|^個人特色與教學理念$/],['features',/^(?:教學特色|教學方式|教學方法|上課方式|特色|教學風格(?:與專長)?|教學方式與個人特質|我的教學方式|提供資源)$/],['contact',/^(?:聯絡方式|聯絡|聯絡資訊|聯絡我)$/]];
-  {let sec='';lines.forEach(l=>{const c=l.x.replace(/\([^)]*\)?/g,'').replace(/[^\u4e00-\u9fa5a-z0-9]/gi,'');if(!c)return;const h=HEAD.find(x=>x[1].test(c));if(h&&(!/\d/.test(c)||/線上/.test(c))){sec=h[0];l.head=true;used.add(l);}else l.sec=sec;});}
-  lines.forEach(l=>{if(l.sec==='sub'||l.sec==='subrate')l.x=l.x.replace(/高[一二三]/g,'高中').replace(/國[一二三]/g,'國中');if(/^\s*#/.test(l.r))used.add(l);});
+  {let sec='';lines.forEach(l=>{const c=l.x.replace(/\([^)]*\)?/g,'').replace(/[^\u4e00-\u9fa5a-z0-9]/gi,'');if(!c){if(l.x.trim())l.sec=sec;return;}const h=HEAD.find(x=>x[1].test(c));if(h&&(!/\d/.test(c)||/線上/.test(c))){sec=h[0];l.head=true;used.add(l);}else l.sec=sec;});}
+  lines.forEach(l=>{if(l.sec==='sub'||l.sec==='subrate')l.x=l.x.replace(/高[一二三]/g,'高中').replace(/國[一二三]/g,'國中');if(/^\s*#/.test(l.r)||/^\s*[^\u4e00-\u9fa5]{0,4}(?:誠)?(?:徵|找)學生.{0,12}$/.test(l.x))used.add(l);});
   const inSec=k=>lines.filter(l=>l.sec===k&&l.x.trim()&&!contact.includes(l));
   lines.forEach(l=>{if(l.sec==='contact'&&l.x.trim()&&!contact.includes(l)){contact.push(l);used.add(l);}});
   const bad=/大學|學生|老師|台大|師大|政大|一位|一名|個|系|畢業|目前|來自|國立|家教|女生|男生|很|的/;
@@ -108,7 +108,7 @@ function parse(raw){
   {const ds=new Set();lines.forEach(l=>{if(used.has(l)||['edu','score','exp'].includes(l.sec)&&!/地點|地區/.test(l.x))return;const ctx=/地區|地點|區域|範圍|上課|可到|到府|捷運|台北|臺北/.test(l.x);DIST.forEach(d=>{const b=d.slice(0,2);let i=-1;while((i=l.x.indexOf(b,i+1))>=0){const af=l.x.slice(i+2);const full=af[0]==='區';if(!full&&(/^(大學|女|高中|高工|國中|國小|國際|紀念)/.test(af)))continue;const many=DIST.filter(z=>l.x.includes(z.slice(0,2))).length>=2;if(full||ctx||many){ds.add(d);mark('districts',l.s+i,l.s+i+2+(full?1:0));}}});});
     const ST=[['中正區',/公館|古亭|台電大樓|台大|臺大/],['大安區',/公館|大安站|師大|台大|臺大|信義安和|東門/],['文山區',/木柵|景美|萬芳|辛亥|政大|萬隆/],['北投區',/石牌|淡水|陽明校區|北投/],['士林區',/士林|劍潭|芝山/],['松山區',/小巨蛋|南京三民/],['信義區',/市政府站|象山|北醫/],['內湖區',/內湖|港墘|西湖/]];
     const AL=lines.filter(l=>(l.sec==='area'||/地點|地區|捷運|到府/.test(l.x))&&!['edu','score','exp','awards'].includes(l.sec)&&!/高中|高級|國小|國中/.test(l.x));
-    if(!ds.size&&!AL.some(l=>/全(?:台|臺)北|(?:台|臺)北市?(?:皆|都|全區)/.test(l.x))){const xs=new Set();AL.forEach(l=>ST.forEach(([d,re])=>{if(re.test(l.x)){xs.add(d);mark('districts',l.s,l.e);}}));if(xs.size)set('districts',DIST.filter(d=>xs.has(d)),'chk','原文寫捷運站或學校，照位置先勾，請確認');}
+    if(!ds.size&&!AL.some(l=>/全(?:台|臺)北|(?:台|臺)北市?(?:皆|都|全區|[^\n、,]{0,8}(?:皆|都|均)可)/.test(l.x))){const xs=new Set();AL.forEach(l=>ST.forEach(([d,re])=>{if(re.test(l.x)){xs.add(d);mark('districts',l.s,l.e);}}));if(xs.size)set('districts',DIST.filter(d=>xs.has(d)),'chk','原文寫捷運站或學校，照位置先勾，請確認');}
     if(ds.size)set('districts',DIST.filter(d=>ds.has(d)));
     else if(!F.districts){const l=AL.find(l=>/台北|臺北|雙北|北捷/.test(l.x))||lines.find(l=>/^#|(?:台|臺)北市?(?:皆|都|全)/.test(l.x.trim())&&/台北|臺北|雙北/.test(l.x));if(l){set('districts',DIST.slice(),'chk',`原文是「${clean(l.r).slice(0,24)}」，先勾全部`);mark('districts',l.s,l.e);}}}
   // 時段
@@ -130,7 +130,7 @@ function parse(raw){
   const put=(k,ls,j)=>{if(!ls.length)return;const v=ls.map(l=>clean(l.r)).join(j||'\n');F[k]?F[k].v+='\n'+v:set(k,v);ls.forEach(l=>{used.add(l);mark(k,l.s,l.e);});};
   const free=k=>inSec(k).filter(l=>!used.has(l));const EX=/多益|托福|雅思|TOEIC|IELTS|TOEFL|英檢|JLPT|日檢|英聽|作文\s*\d/i;
   put('scores',[...free('score').filter(l=>!/學測\s*$/.test(l.x)&&!M.some(([a,b,k])=>(k==='gsat'||k==='cap_score')&&a<l.e&&b>l.s)),...free('awards').filter(l=>EX.test(l.x))]);
-  put('awards',free('awards'));put('awards',free('edu').filter(l=>/獎|第[一二三]名/.test(l.x)));
+  put('awards',free('awards'));put('awards',free('edu').filter(l=>/獎|第[一二三]名|國中.*(?:資優|數理|語文|科學)班/.test(l.x)));
   {const ls=free('exp');put('exp',ls,ls.length>3&&ls.every(l=>l.x.trim().length<=12)?'、':'\n');}
   put('philosophy',free('philosophy'));put('features',free('features'));put('intro',free('intro'));
   ['score','edu','rate','sub','subrate','area','time'].forEach(k=>free(k).forEach(l=>used.add(l)));
@@ -148,7 +148,7 @@ function parse(raw){
   for(let j=rest.length-1;j>=0;j--)if(/^(?:時薪|薪資|費用|地點|時間|地區)\s*[:：|｜]/.test(rest[j]))rest.splice(j,1);
   const extra=[];{for(let j=rest.length-1;j>=0;j--)if(/^(?:1\d\d)?\s*(?:會考|分科|分科測驗|.{0,4}模擬考)/.test(rest[j]))extra.unshift(rest.splice(j,1)[0]);}
   if(F.cap_score&&F.cap_score.raw&&![...extra,V('scores')].some(x=>/會考.*5A|會考.*4A/.test(x)))extra.unshift(F.cap_score.raw);
-  const sc=[...extra,V('scores'),V('awards')].filter(Boolean).join('\n').split('\n').filter(x=>!/^.{0,10}[:：]$/.test(x)&&!/以上皆可提供證明|學測\d+\/60/.test(x)).join('\n');
+  const sc=[...extra,V('scores'),V('awards')].filter(Boolean).join('\n').split('\n').filter(x=>!/^.{0,10}[:：]$/.test(x)&&!/以上皆可提供證明|學測\d+\/60|^\d{3}\s*(?:會考|學測)$/.test(x)).join('\n');
   const intro=[box('教學經驗',V('exp')),box('教學方式',[V('philosophy'),V('features')].filter(Boolean).join('\n')),box('我的特色',[V('intro'),...rest].filter(Boolean).join('\n')),box('上課安排',arr)].filter(Boolean).join('\n\n');
   ['exp','philosophy','features','intro','scores','awards'].forEach(k=>delete F[k]);M.forEach(x=>{if(['exp','philosophy','features'].includes(x[2]))x[2]='intro';if(x[2]==='awards')x[2]='scores';});
   if(sc)set('scores',sc);if(intro)set('intro',intro,intro.length<20?'chk':'ok',intro.length<20?`只有 ${intro.length} 字，至少要 20 字`:'');
