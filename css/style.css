@@ -841,9 +841,9 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
   #filterForm>.distfs{grid-column:1;grid-row:1/span 7;margin-right:28px}
   #filterForm .distmap button{padding:12px 2px 9px}
   #filterForm>:not(.distfs){grid-column:2/-1}
-  #filterForm>fieldset.frow:nth-of-type(2){grid-row:1}#filterForm>fieldset.frow:nth-of-type(3){grid-row:2}#filterForm>fieldset.frow:nth-of-type(4){grid-row:3}#filterForm>fieldset.frow:nth-of-type(5){grid-row:4}
-  #filterForm>label.frow{grid-row:6}
-  #filterForm>details.morefilters{grid-row:5}
+  #filterForm>fieldset.frow:nth-of-type(2){grid-row:1}#filterForm>fieldset.frow:nth-of-type(3){grid-row:2}#filterForm>fieldset.frow:nth-of-type(4){grid-row:3}#filterForm>fieldset.frow:nth-of-type(5){grid-row:4}#filterForm>fieldset.frow:nth-of-type(6){grid-row:5}
+  #filterForm>label.frow{grid-row:7}
+  #filterForm>details.morefilters{grid-row:6}
   #filterForm>button{grid-row:7;align-self:end;justify-self:end;padding:8px 22px;font-size:.92rem;min-height:0;width:auto}
   #filterForm>#clearBtn{grid-column:3}
   #filterForm>button[type="submit"]{grid-column:4;padding:8px 30px}
@@ -865,7 +865,7 @@ li.card.tcx.picked{outline-offset:-4px;z-index:0}li.card.tcx.picked::after{conte
 .mapfilter>label.frow select{max-width:20em}
 @media(min-width:861px){   /* 按鈕移到「大學／鐘點費」右邊的空位，篩選框再矮一行 */
   #filterForm>details.morefilters,#filterForm>label.frow{grid-column:2}
-  #filterForm>button{grid-row:5/span 2;align-self:center}
+  #filterForm>button{grid-row:6/span 2;align-self:center}
 }
 @media(min-width:861px){   /* 電腦版篩選框壓扁：行距、地圖方塊、內距都縮小 */
   #filterForm{row-gap:7px;padding:14px 22px}

@@ -2637,6 +2637,7 @@ async function runSearch(){
   if(['university','min','max'].some(n=>g(n)))$('#moreFilters').open=true; // 有套用隱藏中的條件時自動展開，避免看不出為何結果變少
   $$('#levelBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('level'))));
   $$('#gradeBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('grade'))));
+  $$('#slotBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('slot'))));
   $$('#capBtns .segbtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.val===g('cap'))));
   syncOther(g('level'),f.elements.subject,'其他科目');   // 其他科目選項跟著階段變動
   { // 科目按鈕：選高中時「數學」換成「數學A／數學B」
@@ -2656,7 +2657,7 @@ async function runSearch(){
   const base=all.filter(t=>   // 區域以外的條件
     (!g('level')||t.levels.includes(g('level')))&&(!g('subject')||t.subjects.includes(g('subject')))&&
     (!g('core')||t.subjects.some(x=>coreMatch(g('core'),subjLabel(x))&&(!g('level')||x.startsWith(g('level')))))&&(!g('university')||uniMatch(t,g('university')))&&
-    (!g('grade')||t.grade===g('grade'))&&(!g('cap')||capRank(t.cap_score)>=+g('cap'))&&
+    (!g('grade')||t.grade===g('grade'))&&(!g('cap')||capRank(t.cap_score)>=+g('cap'))&&(!g('slot')||arr(t.slots).some(x=>x===g('slot')||x==='時間可討論'))&&
     (!g('min')||rateOf(t,plv)>=+g('min'))&&(!g('max')||rateOf(t,plv)<=+g('max')));
   $$('#distMap button').forEach(b=>{const n=b.dataset.val?base.filter(t=>t.districts.includes(b.dataset.val)).length:base.length;const c=$('.dc',b);if(c)c.textContent=`${n} 位`;b.classList.toggle('z',!n);});   // 地圖每區顯示符合其他條件的老師人數
   let list=base.filter(t=>!g('district')||t.districts.includes(g('district')));
@@ -2689,12 +2690,15 @@ function initStatic(){
   f.university.innerHTML=opts(CONFIG.universities,'不限');$('#gradeBtns').innerHTML=['不限'].concat(CONFIG.grades).map(v=>`<button type="button" class="segbtn" data-val="${v==='不限'?'':esc(v)}" aria-pressed="false">${esc(v==='不限'?v:idLabel(v))}</button>`).join('');
   $('#gradeBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;
     f.grade.value=(b.dataset.val&&f.grade.value===b.dataset.val)?'':b.dataset.val;f.grade.dispatchEvent(new Event('change',{bubbles:true}));});
+  $('#slotBtns').innerHTML=['不限','平日白天','平日晚上','週六','週日'].map(v=>`<button type="button" class="segbtn" data-val="${v==='不限'?'':v}" aria-pressed="false">${v}</button>`).join('');   // 時段：勾「時間可討論」的老師，選哪個時段都會出現
+  $('#slotBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;
+    f.slot.value=(b.dataset.val&&f.slot.value===b.dataset.val)?'':b.dataset.val;f.slot.dispatchEvent(new Event('change',{bubbles:true}));});
   $('#capBtns').addEventListener('click',e=>{const b=e.target.closest('.segbtn');if(!b)return;   // 會考成績：再點一次同一顆＝回到不限
     f.cap.value=(b.dataset.val&&f.cap.value===b.dataset.val)?'':b.dataset.val;f.cap.dispatchEvent(new Event('change',{bubbles:true}));});
   $('#filterForm').addEventListener('submit',e=>{e.preventDefault();runSearch();});
   {const mq=matchMedia('(min-width:861px)'),sync=()=>{if(mq.matches)$('#moreFilters').open=true;};sync();mq.addEventListener('change',sync);}   // 電腦版：更多篩選直接展開，不用點
   $('#filterForm').addEventListener('change',runSearch);
-  $('#clearBtn').onclick=()=>{$('#filterForm').reset();$('#filterForm').elements.level.value='';$('#filterForm').elements.core.value='';$('#filterForm').elements.grade.value='';$('#filterForm').elements.cap.value='';runSearch();};  // 隱藏欄位的 value 會變成預設值，reset 無法還原，所以手動清空
+  $('#clearBtn').onclick=()=>{$('#filterForm').reset();$('#filterForm').elements.level.value='';$('#filterForm').elements.core.value='';$('#filterForm').elements.grade.value='';$('#filterForm').elements.cap.value='';$('#filterForm').elements.slot.value='';runSearch();};  // 隱藏欄位的 value 會變成預設值，reset 無法還原，所以手動清空
   document.addEventListener('click',e=>{if(e.target.closest('[data-retry]')){Store._cache.p=null;route();}});
   $('#menuBtn').onclick=e=>{const o=$('#navLinks').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o);};
 }
@@ -2848,7 +2852,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-31 08:54';
+const APP_VERSION='2026-12-31 09:04';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
