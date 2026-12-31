@@ -1,5 +1,5 @@
 /* 後台「邀請卡」：貼上老師的貼文 → 判讀成欄位 → 存檔 → 長圖＋文字傳給老師。只有管理者打開那一頁時才會載入；權限由資料庫的 admin_invite_* 函式把關 */
-window.FRTInvite=({$,$$,arr,esc,DB,CONFIG,idLabel,normalizeTeacher,cardHTML,teacherMainHTML,errorHTML,loadingHTML,admError,askChoice,loadJS,seq:nowSeq})=>{
+window.FRTInvite=({$,$$,arr,esc,DB,CONFIG,idLabel,normalizeTeacher,cardHTML,teacherMainHTML,errorHTML,loadingHTML,admError,askChoice,loadJS,noRate,seq:nowSeq})=>{
 const CSS=`.ic .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:18px;align-items:start}
 .ic .pane{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}.ic .left{position:sticky;top:10px}.ic .pane>h2,.ic .ivlist>h2{font-size:1.1rem;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ic textarea,.ic input[type=text],.ic select{width:100%;padding:8px 11px;border:1px solid #CBD5E1;border-radius:10px;font:inherit;font-size:.95rem;background:#fff;color:var(--ink)}
@@ -15,7 +15,7 @@ const CSS=`.ic .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1
 #ivFs textarea[data-i=intro]{line-height:1.6}.ic .rt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ic .rt label{display:flex;flex-direction:column;align-items:stretch;gap:2px;font-size:.9rem;font-weight:400;margin:0}.ic .rt label span{flex:none}.ic .rt label.off{opacity:.45}.ic .rt input{min-width:0}
 @media(max-width:800px){.ic .cols{grid-template-columns:minmax(0,1fr)}.ic .left{position:static}.ic #ivSrc,.ic #ivView{height:300px}.ic .fr{grid-template-columns:72px minmax(0,1fr)}}
 .ic{margin-top:4px}.ic .lnk{font:inherit;font-size:.86rem;border:1px solid var(--blue);color:var(--blue);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer}.ic .lnk.del{border-color:#DC2626;color:#DC2626}
-.ic .ivcard a{pointer-events:none}.ic .ivdup{border-radius:12px;padding:12px 14px;margin:0 0 12px;background:#FEF3C7}.ic .ivdup b{font-size:1.05rem}.ic .ivdup p{margin:2px 0 8px;font-size:.92rem}.ic .ivdup.no{background:#FEE2E2}.ic .ivdup.in{background:#DCFCE7}.ic .ivbtns{display:flex;gap:8px;flex-wrap:wrap}
+.ic .ivlater{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:.92rem;font-weight:400}.ic .ivlater input{width:18px;height:18px;margin:0}.ic .ivcard a{pointer-events:none}.ic .ivdup{border-radius:12px;padding:12px 14px;margin:0 0 12px;background:#FEF3C7}.ic .ivdup b{font-size:1.05rem}.ic .ivdup p{margin:2px 0 8px;font-size:.92rem}.ic .ivdup.no{background:#FEE2E2}.ic .ivdup.in{background:#DCFCE7}.ic .ivbtns{display:flex;gap:8px;flex-wrap:wrap}
 .ic .ivdone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}.ic .ivimg{height:420px;overflow:hidden;border:1px solid #CBD5E1;border-radius:12px;margin:0 0 10px;position:relative}.ic .ivscale{transform-origin:0 0;width:520px}
 .ic .ivmsg{white-space:pre-wrap;border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;margin:0 0 10px;font-size:.96rem;line-height:1.7;word-break:break-word}.ic .ivcode{color:#C2410C;font-weight:700;letter-spacing:1px}.ic .ivdone .btn{width:100%;margin:0}.ic .ivlinks{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .ic .ivlist{margin-top:26px}.ic .ivrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px}.ic .ivrow>div{flex:1 1 200px}.ic .ivrow small{display:block;color:var(--mute)}
@@ -172,12 +172,12 @@ const errText=e=>{const m=(e&&e.message)||'';
   if(/ERR_INVITE_GONE/.test(m))return '這張卡片已經過期或刪除了。';if(/ERR_INVITE_DATA/.test(m))return '有欄位不符合規定，請檢查後再存檔。';return admError(e);};
 const lvs=()=>LV.filter(L=>arr(D.subjects).some(x=>x.startsWith(L)));
 const okRate=n=>Number.isInteger(n)&&n>=100&&n<=9999;
-const has=k=>k==='rates'?lvs().length>0&&lvs().every(L=>okRate((D.rates||{})[L])):Array.isArray(D[k])?D[k].length>0:!!String(D[k]||'').trim();
+const has=k=>k==='rates'?!!D.rate_later||lvs().length>0&&lvs().every(L=>okRate((D.rates||{})[L])):Array.isArray(D[k])?D[k].length>0:!!String(D[k]||'').trim();
 const bad=k=>(k==='intro'||k==='scores')&&PHONE.test(D[k]||'')?'裡面有電話、LINE 或 Email，請刪掉':k==='intro'&&has(k)&&D.intro.length<20?`只有 ${D.intro.length} 字，至少要 20 字`:'';
-const stOf=f=>{const [k,,need]=f;if(bad(k))return 'miss';if(!has(k))return need?'miss':'opt';const x=R&&R.F[k];return x&&x.st==='chk'&&!x.done?'chk':'ok';};
+const stOf=f=>{const [k,,need]=f;if(bad(k))return 'miss';if(!has(k))return need?'miss':'opt';const x=R&&R.F[k];if(k==='rates'&&D.rate_later)return 'chk';return x&&x.st==='chk'&&!x.done?'chk':'ok';};
 const whyOf=(f,st)=>{const k=f[0],x=R&&R.F[k];if(bad(k))return bad(k);
   if(st==='miss')return k==='rates'?(lvs().length?`請填${lvs().filter(L=>!okRate((D.rates||{})[L])).join('、')}的時薪（100～9999）`:'請先勾可教科目'):(x&&x.why)||'原文沒寫，請補上';
-  return st==='chk'?x.why:'';};
+  return k==='rates'&&D.rate_later?'圖片上會寫「時薪由您填寫」，老師加入時一定要填':st==='chk'?x.why:'';};
 const teacher=d=>normalizeTeacher(Object.assign({id:5,is_founder:info.founder},d,{rate:Math.min(...Object.values(d.rates||{}).map(Number).filter(Boolean),99999)%99999,levels:LV.filter(L=>arr(d.subjects).some(x=>x.startsWith(L)))}));
 
 async function load(){try{info=await rpc('admin_invite_list');info.list=arr(info.list);}catch(e){const m=q('#ivList');if(m)m.innerHTML=errorHTML(e);}}
@@ -198,7 +198,7 @@ function form(){
   q('#ivView').onclick=e=>{const m=e.target.closest('mark');if(!m)return;const r=light(m.dataset.k);if(r&&r[1])r[1].scrollIntoView({block:'center',behavior:'smooth'});};
   const fs=q('#ivFs');
   fs.addEventListener('focusin',e=>{const f=e.target.closest('.fr');if(f){const r=light(f.dataset.f),p=q('#ivView');if(r[0]&&p.scrollHeight>p.clientHeight)p.scrollTop=r[0].offsetTop-p.offsetTop-60;}});
-  fs.addEventListener('change',e=>{const L=e.target.dataset.r,k=e.target.dataset.i;if(L){D.rates=Object.assign({},D.rates);const n=Number(e.target.value.replace(/[^\d]/g,''));if(n)D.rates[L]=n;else delete D.rates[L];done('rates');draw();}else if(k){D[k]=e.target.value.trim();done(k);draw();}});
+  fs.addEventListener('change',e=>{if('later' in e.target.dataset){D.rate_later=e.target.checked;D.rates={};draw();return;}const L=e.target.dataset.r,k=e.target.dataset.i;if(L){D.rates=Object.assign({},D.rates);const n=Number(e.target.value.replace(/[^\d]/g,''));if(n)D.rates[L]=n;else delete D.rates[L];done('rates');draw();}else if(k){D[k]=e.target.value.trim();done(k);draw();}});
   fs.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=b.dataset.c,a=new Set(arr(D[k])),v=b.dataset.v;a.has(v)?a.delete(v):a.add(v);const all=k==='subjects'?LV.flatMap(L=>SBL[L].map(y=>L+y)):k==='slots'?SLOT:DIST;D[k]=all.filter(x=>a.has(x));done(k);draw();light(k);});
   q('#ivGo').onclick=save;q('#ivClr').onclick=()=>{reset();form();q('#ivSrc').focus();};
   view(!!R&&!!src);draw();list();
@@ -216,7 +216,7 @@ function light(k){$$('mark.on,.fr.on',box).forEach(e=>e.classList.remove('on'));
 function draw(){
   const n={ok:0,chk:0,miss:0},on=!!(R||editId);
   q('#ivFs').innerHTML=FD.map(f=>{const [k,l,need,ty,op]=f,st=stOf(f),v=D[k];if(st in n)n[st]++;let x;const lab=`aria-label="${l}"`;
-    if(ty==='r'){const g=lvs();x=`<div class="rt">${LV.map(L=>`<label class="${g.includes(L)?'':'off'}"><span>${L}</span><input type="text" inputmode="numeric" maxlength="4" data-r="${L}" value="${esc((v||{})[L]||'')}" placeholder="${g.includes(L)?'':'沒有教'}"></label>`).join('')}</div>`;}
+    if(ty==='r'){const g=lvs();x=`<div class="rt">${LV.map(L=>`<label class="${g.includes(L)?'':'off'}"><span>${L}</span><input type="text" inputmode="numeric" maxlength="4" data-r="${L}" value="${esc((v||{})[L]||'')}" placeholder="${g.includes(L)?'':'沒有教'}"${D.rate_later?' disabled':''}></label>`).join('')}</div>${on&&(D.rate_later||!Object.keys(v||{}).length)?`<label class="ivlater"><input type="checkbox" data-later${D.rate_later?' checked':''}> 等老師加入時自己填</label>`:''}`;}
     else if(ty==='t')x=`<input type="text" ${lab} data-i="${k}" maxlength="${op||100}" value="${esc(v||'')}">`;
     else if(ty==='a')x=`<textarea ${lab} data-i="${k}" maxlength="${op}" rows="${Math.min(k==='intro'?14:7,Math.max(2,String(v||'').split('\n').reduce((s,z)=>s+1+Math.floor(z.length/17),0)))}">${esc(v||'')}</textarea>`;
     else if(ty==='s')x=`<select ${lab} data-i="${k}"><option value="">${need?'請選擇':'沒有寫'}</option>${op.map(y=>`<option value="${y}"${y===v?' selected':''}>${esc(k==='grade'?idLabel(y):y)}</option>`).join('')}</select>`;
@@ -225,7 +225,7 @@ function draw(){
     const w=on?whyOf(f,st):'';return `<div class="fr f-${on?st:'opt'}" data-f="${k}"><b>${l}</b><div>${x}</div>${w?`<span class="why">${esc(w)}</span>`:''}</div>`;}).join('');
   q('#ivSum').innerHTML=on?`<span style="background:#DCFCE7;color:#15803D">抓到 ${n.ok} 項</span>${n.chk?`<span style="background:#FFEDD5;color:#C2410C">請確認 ${n.chk} 項</span>`:''}${n.miss?`<span style="background:#FEF9C3;color:#A16207">要補 ${n.miss} 項</span>`:''}`:'<span style="background:#E2E8F0;color:#475569">還沒貼上文字</span>';
   q('#ivSkip').innerHTML=R&&R.contact.length?'<p class="note" style="margin:8px 0">左邊劃掉的是<strong>聯絡方式</strong>，不會放進老師介紹；電話等老師加入時自己填。</p>':'';
-  q('#ivCard').innerHTML=on&&D.name?cardHTML(teacher(D))+'<p class="note" style="text-align:center;margin:4px 0 0">家長會看到的卡片</p>':'';
+  q('#ivCard').innerHTML=on&&D.name?cardHTML(teacher(D))+'<p class="note" style="text-align:center;margin:4px 0 0">家長會看到的卡片</p>':'';noRate(q('#ivCard'),D);
   q('#ivGo').disabled=!on||n.miss>0||block();q('#ivMsg').textContent=on&&n.miss?`還有 ${n.miss} 項要補`:'';check();
 }
 /* 有沒有傳過：姓名＋學校都有時才查 */
@@ -248,7 +248,7 @@ function dupDraw(){
   el.onclick=e=>{const x=(e.target.closest('[data-x]')||{dataset:{}}).dataset.x;if(x==='next'){reset();form();q('#ivSrc').focus();}else if(x==='open')show(d.invite);else if(x==='force'){force=true;draw();}};
 }
 async function save(){
-  const b=q('#ivGo'),m=q('#ivMsg'),d={};KEYS.forEach(k=>{if(k==='rates'){d.rates={};lvs().forEach(L=>{d.rates[L]=D.rates[L];});}else d[k]=D[k]||(['slots','subjects','districts'].includes(k)?[]:'');});
+  const b=q('#ivGo'),m=q('#ivMsg'),d={};KEYS.forEach(k=>{if(k==='rates'){d.rates={};if(D.rate_later)d.rate_later=true;else lvs().forEach(L=>{d.rates[L]=D.rates[L];});}else d[k]=D[k]||(['slots','subjects','districts'].includes(k)?[]:'');});
   b.disabled=true;m.textContent='存檔中…';
   try{const r=await rpc('admin_invite_save',{p_id:editId,p_data:d,p_group:group});await load();show(r);}
   catch(e){m.textContent=errText(e);b.disabled=false;dupKey='';check();}
@@ -273,7 +273,7 @@ function show(i){
     <section class="pane"><h2><span>2. 再傳這段文字</span></h2><div class="ivmsg" id="ivTxt"></div><button class="btn cta" type="button" id="ivCp">複製文字</button><p class="note" id="ivCpM" role="status" style="margin:6px 0 0">按了複製，就會記住這位已經傳過。</p>
     <div class="ivlinks"><button class="lnk" type="button" data-a="next">做下一位</button><button class="lnk" type="button" data-a="edit">修改這一位</button><button class="lnk del" type="button" data-a="del">刪除</button></div></section></div></div>`;
   const st=()=>{q('#ivSt').innerHTML=`邀請碼 <span class="ivcode">${esc(i.code)}</span>　${i.sent_at?`${day(i.sent_at)} 傳過，還沒加入`:'還沒傳出去'}，${left(i.expires_at)} 天後自動刪除`;};st();
-  q('#ivTxt').textContent=msgOf(i);const fit=()=>{const a=q('.ivimg');if(a)q('.ivscale').style.transform=`scale(${a.clientWidth/520})`;else removeEventListener('resize',fit);};fit();addEventListener('resize',fit);
+  noRate($('#ivLong'),i.data);q('#ivTxt').textContent=msgOf(i);const fit=()=>{const a=q('.ivimg');if(a)q('.ivscale').style.transform=`scale(${a.clientWidth/520})`;else removeEventListener('resize',fit);};fit();addEventListener('resize',fit);
   q('#ivDl').onclick=async()=>{const b=q('#ivDl'),m=q('#ivDlM');b.disabled=true;m.textContent='圖片製作中…';
     try{await lib();const bl=await window.htmlToImage.toBlob($('#ivLong'),{pixelRatio:2,skipFonts:true,backgroundColor:'#F5F8FF'});if(!bl)throw new Error('empty');const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=`快跑家教_${i.data.name}_${i.code}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);m.textContent='已下載，請到「下載」資料夾找。';}
     catch(e){m.textContent='圖片沒有做成功，請再按一次。';}b.disabled=false;};
