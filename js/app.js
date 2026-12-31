@@ -747,7 +747,7 @@ const TUTOR_FIELDS=[   // 順序跟家長看到的老師介紹頁一樣
  {name:'rates',label:'時薪',type:'rates',required:true,inline:true,noMark:true,hint:'有教的才填（元／時）'},
  {name:'high_school',label:'高中母校',inline:true,noMark:true,attrs:'maxlength="100" placeholder="選填，例如：建國中學、北一女中 數理資優班"'},
  {name:'cap_score',label:'會考成績',type:'select',first:'選填',options:['5A 以上','4A 以上','不提供'],inline:true,noMark:true},
- {name:'gsat',label:'學測成績',inline:true,noMark:true,attrs:'maxlength="20" placeholder="選填，例如：數學 15、英文 14"'},
+ {name:'gsat',label:'學測成績',inline:true,noMark:true,attrs:'maxlength="40" placeholder="選填，例如：數學 15、英文 14"'},
  {name:'slots',label:'上課時段',type:'checks',inline:true,required:true,noMark:true,options:['平日白天','平日晚上','週六','週日','時間可討論']},
  {name:'trial',label:'試教',type:'select',first:'選填',inline:true,noMark:true,options:['免費試教','比照正式薪資','可討論','不提供']},
  {type:'section',no:'3',kind:'tpub',label:'成績與獎項（選填）',hint:'家長看得到'},
@@ -2852,7 +2852,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-31 11:40';
+const APP_VERSION='2026-12-31 11:55';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
