@@ -84,10 +84,10 @@ const uniKey=x=>String(x||'').replace(/臺/g,'台').replace(/^(國立|市立|私
 const capOk=t=>t.cap_score&&t.cap_score!=='不提供';
 const hiList=t=>[t.high_school,capOk(t)?'會考 '+t.cap_score:'',t.gsat?'學測 '+t.gsat:''].filter(Boolean);
 const isFull=t=>!!t&&hiList(t).length>=2;
-const slotsText=sl=>{const a=['平日白天','平日晚上','週六','週日'].filter(x=>arr(sl).includes(x));   // 平日白天＋平日晚上都勾 → 平日白天/晚上
+const slotsText=sl=>{const a=['平日白天','平日晚上','週六','週日','時間可討論'].filter(x=>arr(sl).includes(x));   // 平日白天＋平日晚上都勾 → 平日白天/晚上
   return (a.includes('平日白天')&&a.includes('平日晚上')?['平日白天/晚上'].concat(a.filter(x=>!x.startsWith('平日'))):a).join('、');};
 const slotParts=sl=>{const a=arr(sl),wd=['平日白天','平日晚上'].filter(x=>a.includes(x)),we=['週六','週日'].filter(x=>a.includes(x));   // 卡片上分兩格：平日／週末
-  return [wd.length===2?'平日白天/晚上':wd.join(''),we.join('、')].filter(Boolean);};
+  return [wd.length===2?'平日白天/晚上':wd.join(''),we.join('、'),a.includes('時間可討論')?'時間可討論':''].filter(Boolean);};
 const cardHL=t=>hiList(t);   // 卡片左下：三項亮點（上課時段放右側中間、免費試教放最上排中間）
 const fullPct=t=>Math.round(100*[t.high_school,t.cap_score,t.gsat,t.scores,arr(t.slots).length,t.trial].filter(Boolean).length/6);
 const linesHTML=x=>`<ul class="tlines">${String(x||'').split(/\n+/).map(l=>l.replace(/^[\s・\-•]+/,'').trim()).filter(Boolean).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
@@ -748,7 +748,7 @@ const TUTOR_FIELDS=[   // 順序跟家長看到的老師介紹頁一樣
  {name:'high_school',label:'高中母校',inline:true,noMark:true,attrs:'maxlength="100" placeholder="選填，例如：建國中學、北一女中 數理資優班"'},
  {name:'cap_score',label:'會考成績',type:'select',first:'選填',options:['5A++','5A+','5A','4A 以上','不提供'],inline:true,noMark:true},
  {name:'gsat',label:'學測成績',inline:true,noMark:true,attrs:'maxlength="20" placeholder="選填，例如：數學 15、英文 14"'},
- {name:'slots',label:'上課時段',type:'checks',inline:true,required:true,noMark:true,options:['平日白天','平日晚上','週六','週日']},
+ {name:'slots',label:'上課時段',type:'checks',inline:true,required:true,noMark:true,options:['平日白天','平日晚上','週六','週日','時間可討論']},
  {name:'trial',label:'試教',type:'select',first:'選填',inline:true,noMark:true,options:['免費試教','比照正式薪資','可討論','不提供']},
  {type:'section',no:'3',kind:'tpub',label:'成績與獎項（選填）',hint:'家長看得到'},
  {name:'scores',label:'成績與獎項',noMark:true,type:'textarea',max:2000,big:true,placeholder:'自己排版就好，例如：\n分科測驗國文 60 級分\n多益 930\n全國科展物理科第二名'},
@@ -2848,7 +2848,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-30 20:38';
+const APP_VERSION='2026-12-31 08:54';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
