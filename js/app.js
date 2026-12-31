@@ -1066,10 +1066,14 @@ let invMem=null;
 // 這次開啟網頁是不是剛從 Google 選完帳號回來。邀請加入一定要老師自己選過帳號（go:1 去選、go:2 選好了，uid 是選的帳號），不看瀏覽器原本登入誰
 const OAUTH_BACK=/[?&]code=/.test(location.search)||/access_token=/.test(location.hash);
 {const m=location.search.match(INV_URL);if(m&&!/error_description=/.test(location.hash)){invSet({code:m[1].toUpperCase()});try{if(!sessionStorage.getItem('frt_return'))history.replaceState(null,'',location.pathname+location.search+'#become');}catch(e){location.hash='#become';}}}
-const invBoxHTML=m=>`<form class="card form" id="invForm" novalidate><h2>有收到邀請碼嗎？</h2><p class="note" style="margin:0 0 8px">輸入圖片上的 6 個字，就能看到我們幫您做好的介紹。</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="invCode" aria-label="邀請碼" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如：KP74M2" style="flex:1 1 9em;min-width:0;text-transform:uppercase;letter-spacing:2px"><button class="btn ghost" type="submit" style="margin:0">看我的介紹</button></div><div id="invMsg" role="alert">${m?`<p class="err">${esc(m)}</p>`:''}</div></form>`;
+// 平常只是一行小字，點了才出現輸入格；沒有邀請碼的老師不會覺得自己少了什麼
+const invBoxHTML=m=>`<p class="note" style="margin:0"${m?' hidden':''}><button type="button" class="linkbtn" id="invOpen" style="color:inherit">輸入邀請碼</button></p><form class="card form" id="invForm" novalidate${m?'':' style="display:none"'}><p class="note" style="margin:0 0 8px">輸入圖片上的 6 個字，就能看到您的介紹。</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="invCode" aria-label="邀請碼" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="邀請碼" style="flex:1 1 9em;min-width:0;text-transform:uppercase;letter-spacing:2px"><button class="btn ghost" type="submit" style="margin:0">看我的介紹</button></div><div id="invMsg" role="alert">${m?`<p class="err">${esc(m)}</p>`:''}</div></form>`;
 function invBox(v,seq,m){
-  const d=document.createElement('div');d.style.marginBottom='16px';d.innerHTML=invBoxHTML(m);v.prepend(d);
+  const d=document.createElement('div');d.innerHTML=invBoxHTML(m);
+  if(Auth.user){d.style.marginBottom='14px';v.prepend(d);}else{d.style.marginTop='16px';v.append(d);}   // 還沒登入：放在登入框下面；已登入：表單很長，放上面才找得到
+  $('#invOpen').onclick=()=>{$('#invOpen').parentNode.hidden=true;$('#invForm').style.display='';$('#invCode').focus();};
+  if(m)d.scrollIntoView({block:'center'});
   $('#invForm').onsubmit=async e=>{e.preventDefault();const c=$('#invCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
     if(c.length!==6){$('#invMsg').innerHTML='<p class="err">邀請碼是 6 個字，請看圖片最上面。</p>';return;}
     invSet({code:c});renderBecome(++navSeq);};
@@ -2916,7 +2920,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-31 15:52';
+const APP_VERSION='2026-12-31 16:11';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
