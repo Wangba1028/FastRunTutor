@@ -601,10 +601,10 @@ const Auth={
     if(u&&DB){this.isAdmin=await Store.isAdmin();if(!this.user||this.user.id!==u.id)return;}
     this.render(changed);
   },
-  async signIn(){
+  async signIn(pick){   // pick：一定要讓使用者自己選 Google 帳號，不沿用瀏覽器已登入的帳號
     if(!DB)throw new Error('尚未連線到資料庫');
     try{sessionStorage.setItem('frt_return',!location.hash||currentPage()==='login'?'#home':location.hash);}catch(e){}
-    const {error}=await DB.auth.signInWithOAuth({provider:'google',options:{redirectTo:this.redirectUrl()}});
+    const {error}=await DB.auth.signInWithOAuth({provider:'google',options:Object.assign({redirectTo:this.redirectUrl()},pick?{queryParams:{prompt:'select_account'}}:{})});
     if(error)throw error;
   },
   async signOut(){
@@ -1063,7 +1063,9 @@ const invSet=x=>{try{x?localStorage.setItem('frt_invite',JSON.stringify(x)):loca
   if(!x&&INV_URL.test(location.search))try{history.replaceState(null,'',location.pathname+location.hash);}catch(e){}};
 const INV_URL=/^\?([A-HJKMNP-Za-hjkmnp-z2-9]{6})(?:=?(?:&|$))/;
 let invMem=null;
-{const m=location.search.match(INV_URL);if(m&&!/error_description=/.test(location.hash)){const c=m[1].toUpperCase(),o=invGet();invSet(o&&o.code===c?o:{code:c});try{if(!sessionStorage.getItem('frt_return'))history.replaceState(null,'',location.pathname+location.search+'#become');}catch(e){location.hash='#become';}}}
+// 這次開啟網頁是不是剛從 Google 選完帳號回來。邀請加入一定要老師自己選過帳號（go:1 去選、go:2 選好了，uid 是選的帳號），不看瀏覽器原本登入誰
+const OAUTH_BACK=/[?&]code=/.test(location.search)||/access_token=/.test(location.hash);
+{const m=location.search.match(INV_URL);if(m&&!/error_description=/.test(location.hash)){invSet({code:m[1].toUpperCase()});try{if(!sessionStorage.getItem('frt_return'))history.replaceState(null,'',location.pathname+location.search+'#become');}catch(e){location.hash='#become';}}}
 const invBoxHTML=m=>`<form class="card form" id="invForm" novalidate><h2>有收到邀請碼嗎？</h2><p class="note" style="margin:0 0 8px">輸入圖片上的 6 個字，就能看到我們幫您做好的介紹。</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="invCode" aria-label="邀請碼" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="例如：KP74M2" style="flex:1 1 9em;min-width:0;text-transform:uppercase;letter-spacing:2px"><button class="btn ghost" type="submit" style="margin:0">看我的介紹</button></div><div id="invMsg" role="alert">${m?`<p class="err">${esc(m)}</p>`:''}</div></form>`;
 function invBox(v,seq,m){
@@ -1077,19 +1079,19 @@ function invNoRate(box,d){if(d.rates&&Object.keys(d.rates).length)return;const p
 const invTeacher=(d,founder)=>normalizeTeacher(Object.assign({},d,{id:5,is_founder:!!founder,rate:Math.min(...Object.values(d.rates||{}).map(Number),1e9)%1e9,levels:CONFIG.levels.filter(l=>arr(d.subjects).some(x=>String(x).startsWith(l)))}));
 function renderInvite(v,seq,inv,x){
   const d=x.data||{},t=invTeacher(d,x.founder),days=Math.max(1,Math.ceil((new Date(x.expires_at)-Date.now())/864e5)),rate=!Object.keys(d.rates||{}).length;
-  const go=Auth.user?'確認內容，加入':'使用 Google 登入並加入';
-  const cta=k=>IAB&&!Auth.user?`<div class="card form" data-iabbox>${iabCard()}</div>`:`<button class="btn cta" type="button" data-inv="go">${go}${k?'':FINGER}</button>`;
+  const go='使用 Google 登入並加入';
+  const cta=k=>IAB?`<div class="card form" data-iabbox>${iabCard()}</div>`:`<button class="btn cta" type="button" data-inv="go">${go}${k?'':FINGER}</button>`;
   v.innerHTML=`<div class="card form"><h2>${esc(d.name)}老師，這是我們幫您做的介紹</h2>
     <p style="margin:0">內容來自您在 Facebook 的公開貼文，<strong>現在還沒有公開，家長看不到</strong>。覺得可以的話，照下面做就能加入，推廣期間不收費：</p>
-    <ol style="margin:8px 0;padding-left:1.4em"><li>用 Google 登入</li><li>補上電話${rate?'和時薪':''}，內容要改也可以改</li><li>勾選同意，送出</li></ol>
+    <ol style="margin:8px 0;padding-left:1.4em"><li>用 Google 登入，選擇要<strong>綁定的帳號</strong>（以後都用這個帳號登入）</li><li>補上電話${rate?'和時薪':''}，內容要改也可以改</li><li>勾選同意，送出</li></ol>
     ${cta()}<div id="invMsg" role="alert"></div><p class="note" style="margin:10px 0 0">不需要的話不用理會，${days} 天後會自動刪除。也可以<button type="button" class="linkbtn" data-inv="no">現在就刪除</button></p></div>
     <h2 style="margin:22px 0 4px">家長搜尋時看到的字卡</h2><div class="cards invcard" style="display:block;max-width:440px">${cardHTML(t)}</div>
-    <h2 style="margin:22px 0 10px">家長點進去看到的履歷</h2><div class="tpmain">${teacherMainHTML(t)}</div>${IAB&&!Auth.user?'':`<div style="margin-top:18px">${cta(1)}</div>`}`;
+    <h2 style="margin:22px 0 10px">家長點進去看到的履歷</h2><div class="tpmain">${teacherMainHTML(t)}</div>${IAB?'':`<div style="margin-top:18px">${cta(1)}</div>`}`;
   invNoRate(v,d);$$('.tpmain .card',v).forEach(c=>{const h=$('h2',c);if(h&&h.textContent==='家長評價')c.remove();});const a=$('.invcard a',v);if(a){a.removeAttribute('href');a.style.cursor='default';}
   const ib=$('[data-iabbox]',v);if(ib)iabBind(ib);
   v.onclick=async e=>{const b=e.target.closest('[data-inv]');if(!b)return;
-    if(b.dataset.inv==='go'){invSet({code:inv.code,go:1});if(Auth.user){renderBecome(++navSeq);return;}
-      b.disabled=true;b.textContent='前往 Google…';try{await Auth.signIn();}catch(err){b.disabled=false;b.textContent=go;$('#invMsg').innerHTML='<p class="err">無法啟動 Google 登入，請稍後再試。</p>';}return;}
+    if(b.dataset.inv==='go'){invSet({code:inv.code,go:1});
+      b.disabled=true;b.textContent='前往 Google…';try{await Auth.signIn(true);}catch(err){b.disabled=false;b.textContent=go;$('#invMsg').innerHTML='<p class="err">無法啟動 Google 登入，請稍後再試。</p>';}return;}
     if(!await askConfirm('刪除後，這份介紹和邀請碼就不能再用了，我們也不會再傳訊息給您。',{title:'刪除我的介紹',ok:'刪除'}))return;
     try{await Store.inviteDecline(inv.code);invSet(null);v.onclick=null;v.innerHTML='<div class="card form"><h2>已經刪除了</h2><p>您的介紹已經刪除，不會公開，我們也不會再傳訊息給您。打擾您了，謝謝。</p></div>';}
     catch(err){$('#invMsg').innerHTML=`<p class="err">${esc(friendlyError(err))}</p>`;}};
@@ -1104,14 +1106,15 @@ async function renderBecome(seq){
   if(inv){try{iv=await Store.inviteView(inv.code);}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}if(seq!==navSeq)return;
     if(iv.kind!=='ok'){bad=iv.kind==='busy'?'現在太多人在使用，請過一小時再試。':'找不到這組邀請碼，可能打錯了，或已經過期、用過了。';if(iv.kind!=='busy')invSet(null);inv=null;}
     if(inv&&topNote)topNote.hidden=true;   // 邀請的介紹沒改內容會直接公開，上面那句「送出後會進入審核」先收起來
-    if(inv&&(!inv.go||!Auth.user)){renderInvite(v,seq,inv,iv);return;}}
+    if(inv&&inv.go===1&&OAUTH_BACK&&Auth.user)invSet(inv={code:inv.code,go:2,uid:Auth.user.id});
+    if(inv&&!(inv.go===2&&Auth.user&&inv.uid===Auth.user.id)){renderInvite(v,seq,inv,iv);return;}}
   if(!Auth.user){renderLoginPrompt(v,'登記成為家教前，請先使用 Google 帳號登入。');invBox(v,seq,bad);return;}
   let me;
   try{me=await Store.getMyTeacher();}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}
   if(seq!==navSeq)return;
   if(me.teacher){if(inv)invSet(null);location.hash='#dashboard';return;}  // 已有介紹：直接進管理頁
   const ivd=inv?iv.data||{}:null,noRate=ivd&&!Object.keys(ivd.rates||{}).length;
-  v.innerHTML=(inv?`<div class="notice" id="invNote" style="margin-bottom:14px"><strong>內容已經幫您填好了。</strong>請補上電話${noRate?'和時薪':''}，看一下內容，最下面勾選同意後送出。<br>內容沒改，送出後<strong>馬上公開</strong>；有改姓名、學校、成績或自我介紹，要等平台審核。</div>`:'')+'<form class="card form" id="tutorForm" novalidate></form>';
+  v.innerHTML=(inv?`<div class="notice" id="invNote" style="margin-bottom:14px">綁定的 Google 帳號：<strong>${esc(Auth.user.email||'')}</strong><br><strong>內容已經幫您填好了。</strong>請補上電話${noRate?'和時薪':''}，看一下內容，最下面勾選同意後送出。<br>內容沒改，送出後<strong>馬上公開</strong>；有改姓名、學校、成績或自我介紹，要等平台審核。</div>`:'')+'<form class="card form" id="tutorForm" novalidate></form>';
   if(!inv)invBox(v,seq,bad);
   const toDash=()=>{location.hash='#dashboard/profile';};  // 剛送出登記：先看自己的介紹與審核狀態
   setupForm($('#tutorForm'),TUTOR_FIELDS,async d=>{
@@ -2913,7 +2916,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-31 15:45';
+const APP_VERSION='2026-12-31 15:52';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
