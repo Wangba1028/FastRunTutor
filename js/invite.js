@@ -255,16 +255,19 @@ async function save(){
 }
 /* 存檔後：長圖＋文字 */
 const sur=n=>{n=String(n).trim();return n.length>=4?n.slice(0,2):n.slice(0,1);};
-const msgOf=i=>`${sur(i.data.name)}老師您好，我們是「快跑家教」，看到您在${i.group_name?`「${i.group_name}」`:' Facebook '}上徵求學生的貼文。
-我們依據您的貼文，試做了一份專屬的老師介紹，就是這張圖！希望能幫助您增加曝光，讓更多家長認識您。這份介紹還沒有公開，您同意後才會公開。
-目前網站推廣期間完全免費。
-
-點這裡直接查看您的專屬介紹：
+const msgOf=i=>`${sur(i.data.name)}老師您好，我們是「快跑家教 FastRunTutor」👋
+我們是一個專為大學生打造的家教媒合平台，希望幫助老師不只找到學生，更能逐步建立自己的教學品牌。
+快跑家教提供您：
+📌 累積個人品牌：建立專屬介紹頁，持續展示學經歷、教學專長與個人特色。
+📌 不怕貼文被洗掉：擁有固定的曝光頁面，不必每次都重新發文招生。
+📌 增加接案機會：除了等待家長聯繫，也能主動尋找適合的家教需求。
+我們在${i.group_name?`「${i.group_name}」`:' Facebook '}看到您的徵學生貼文，因此特別依據您的公開資訊，免費製作了一份專屬介紹，邀請您看看！
+👉 查看您的專屬介紹：
 https://tutor.kcghq.com/?${i.code}
-或前往 tutor.kcghq.com，點選「我要當家教」，輸入圖片上的邀請碼：${i.code}。
-
-如果您暫時沒有需要，不用特別回覆或處理。這份介紹將於 7 天後自動刪除；若希望提前刪除，也可以告訴我們，我們會立即處理。
-謝謝您！`;
+目前推廣期間完全免費，介紹尚未公開，經您同意後才會刊登。
+若沒有需要也沒關係，7 天後會自動刪除。
+快跑家教 FastRunTutor
+讓好老師，被更多家長看見！`;
 function longHTML(i){const t=teacher(i.data);const w=document.createElement('div');w.innerHTML=teacherMainHTML(t);$$('.card',w).forEach(c=>{const h=$('h2',c);if(h&&h.textContent==='家長評價')c.remove();});
   return `<div class="ivx" id="ivLong"><div class="k"><small>您的邀請碼</small><b>${esc(i.code)}</b><p>打開 tutor.kcghq.com，按「我要當家教」輸入<br>7 天內有效，只能用一次</p></div><div class="h"><b>快跑家教</b><span>台北市面對面家教媒合平台</span></div>
     <div class="s">家長搜尋時看到的字卡</div><div class="c">${cardHTML(t)}</div><div class="s">點進去看到的老師履歷</div><div class="tpmain">${w.innerHTML}</div><div class="f"><b>tutor.kcghq.com</b><span>這是預覽，還沒有公開。推廣期間，老師登記不收費。</span></div></div>`;}

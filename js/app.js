@@ -1084,13 +1084,13 @@ const invTeacher=(d,founder)=>normalizeTeacher(Object.assign({},d,{id:5,is_found
 function renderInvite(v,seq,inv,x){
   const d=x.data||{},t=invTeacher(d,x.founder),days=Math.max(1,Math.ceil((new Date(x.expires_at)-Date.now())/864e5)),rate=!Object.keys(d.rates||{}).length;
   const go='使用 Google 登入並加入';
-  const cta=k=>IAB?`<div class="card form" data-iabbox>${iabCard()}</div>`:`<button class="btn cta" type="button" data-inv="go">${go}${k?'':FINGER}</button>`;
-  v.innerHTML=`<div class="card form"><h2>${esc(d.name)}老師，這是我們幫您做的介紹</h2>
+  const cta=()=>IAB?`<div class="card form" data-iabbox>${iabCard()}</div>`:`<button class="btn cta" type="button" data-inv="go">${go}${FINGER}</button>`;
+  v.innerHTML=`<div class="card form" id="invJoin"><h2>${esc(d.name)}老師，這是我們幫您做的介紹</h2>
     <p style="margin:0">內容來自您在 Facebook 的公開貼文，<strong>現在還沒有公開，家長看不到</strong>。覺得可以的話，照下面做就能加入，推廣期間不收費：</p>
     <ol style="margin:8px 0;padding-left:1.4em"><li>用 Google 登入，選擇要<strong>綁定的帳號</strong>（以後都用這個帳號登入）</li><li>補上電話${rate?'和時薪':''}，內容要改也可以改</li><li>勾選同意，送出</li></ol>
     ${cta()}<div id="invMsg" role="alert"></div><p class="note" style="margin:10px 0 0">不需要的話不用理會，${days} 天後會自動刪除。也可以<button type="button" class="linkbtn" data-inv="no">現在就刪除</button></p></div>
     <h2 style="margin:22px 0 4px">家長搜尋時看到的字卡</h2><div class="cards invcard" style="display:block;max-width:440px">${cardHTML(t)}</div>
-    <h2 style="margin:22px 0 10px">家長點進去看到的履歷</h2><div class="tpmain">${teacherMainHTML(t)}</div>${IAB?'':`<div style="margin-top:18px">${cta(1)}</div>`}`;
+    <h2 style="margin:22px 0 10px">家長點進去看到的履歷</h2><div class="tpmain">${teacherMainHTML(t)}</div>`;
   invNoRate(v,d);$$('.tpmain .card',v).forEach(c=>{const h=$('h2',c);if(h&&h.textContent==='家長評價')c.remove();});const a=$('.invcard a',v);if(a){a.removeAttribute('href');a.style.cursor='default';}
   const ib=$('[data-iabbox]',v);if(ib)iabBind(ib);
   v.onclick=async e=>{const b=e.target.closest('[data-inv]');if(!b)return;
@@ -2920,7 +2920,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-31 16:11';
+const APP_VERSION='2026-12-31 16:24';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

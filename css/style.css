@@ -1108,3 +1108,6 @@ dialog.pvw[open]{display:flex;flex-direction:column}dialog.pvw::backdrop{backgro
 .edrow .old>span,.edrow .new>span{display:block;padding:0 6px;border-radius:4px;white-space:pre-wrap}
 .edrow .dl{background:#FEE2E2;color:#7F1D1D}.edrow .ad{background:#DCFCE7;color:#14532D}
 .edrow mark{color:inherit;border-radius:3px;padding:0 2px}.edrow .dl mark{background:#FCA5A5;text-decoration:line-through}.edrow .ad mark{background:#86EFAC}
+
+/* 老師邀請的介紹頁：還沒選 Google 帳號，右上角先不放「登入／註冊」或瀏覽器原本登入的名字，免得跟橘色按鈕混淆 */
+body:has([data-page="become"]:not([hidden]) #invJoin) #navLogin{display:none}
