@@ -1,7 +1,7 @@
 /* 後台「邀請卡」：貼上老師的貼文 → 判讀成欄位 → 存檔 → 長圖＋文字傳給老師。只有管理者打開那一頁時才會載入；權限由資料庫的 admin_invite_* 函式把關 */
 window.FRTInvite=({$,$$,arr,esc,DB,CONFIG,idLabel,normalizeTeacher,cardHTML,teacherMainHTML,errorHTML,loadingHTML,admError,askChoice,loadJS,noRate,seq:nowSeq})=>{
 const CSS=`.ic .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:18px;align-items:start}
-.ic .pane{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}.ic .left{position:sticky;top:10px}.ic .pane>h2,.ic .ivlist>h2{font-size:1.1rem;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ic .pane{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}.ic .left{position:sticky;top:calc(var(--ivt,72px) + 84px)}.ic .pane>h2,.ic .ivlist>h2{font-size:1.1rem;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .ic textarea,.ic input[type=text],.ic select{width:100%;padding:8px 11px;border:1px solid #CBD5E1;border-radius:10px;font:inherit;font-size:.95rem;background:#fff;color:var(--ink)}
 .ic #ivSrc,.ic #ivView{height:470px;width:100%;overflow:auto;line-height:1.85;font-size:1rem;padding:12px 14px;border:1px solid #CBD5E1;border-radius:12px;white-space:pre-wrap;word-break:break-word;resize:none;background:#fff}
 #ivFs textarea{min-height:0!important;resize:vertical}.ic mark{background:#DBEAFE;color:inherit;border-radius:4px;padding:1px 0;cursor:pointer}.ic mark.chk{background:#FFEDD5}.ic mark.on{background:#1F5FD6;color:#fff}.ic s{color:#94A3B8}
@@ -10,14 +10,14 @@ const CSS=`.ic .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1
 .ic .chips{display:flex;flex-wrap:wrap;gap:5px}.ic .chips button{font:inherit;font-size:.86rem;padding:3px 10px;border-radius:999px;border:1px solid #CBD5E1;background:#fff;color:#64748B;cursor:pointer}.ic .chips button.on{background:var(--blue);border-color:var(--blue);color:#fff}.ic .chips i{flex-basis:100%;font-style:normal;font-size:.8rem;color:#64748B;margin-top:3px}
 .ic .sum{display:flex;gap:8px;flex-wrap:wrap;font-size:.88rem;margin-bottom:10px}.ic .sum span{border-radius:999px;padding:3px 11px;font-weight:700}
 
-.ic .bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 0 2px;margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ic .bar{position:sticky;top:var(--ivt,72px);z-index:5;background:var(--ivbg,#F6F9FF);padding:10px 0;margin:0 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .ic .btn[disabled]{opacity:.45}.ic .ivcard .tcxfr{max-width:440px;margin:22px auto 6px}
 #ivFs textarea[data-i=intro]{line-height:1.6}.ic .rt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ic .rt label{display:flex;flex-direction:column;align-items:stretch;gap:2px;font-size:.9rem;font-weight:400;margin:0}.ic .rt label span{flex:none}.ic .rt label.off{opacity:.45}.ic .rt input{min-width:0}
 @media(max-width:800px){.ic .cols{grid-template-columns:minmax(0,1fr)}.ic .left{position:static}.ic #ivSrc,.ic #ivView{height:300px}.ic .fr{grid-template-columns:72px minmax(0,1fr)}}
 .ic{margin-top:4px}.ic .lnk{font:inherit;font-size:.86rem;border:1px solid var(--blue);color:var(--blue);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer}.ic .lnk.del{border-color:#DC2626;color:#DC2626}
 .ic .ivlater{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:.92rem;font-weight:400}.ic .ivlater input{width:18px;height:18px;margin:0}.ic .ivcard a{pointer-events:none}.ic .ivdup{border-radius:12px;padding:12px 14px;margin:0 0 12px;background:#FEF3C7}.ic .ivdup b{font-size:1.05rem}.ic .ivdup p{margin:2px 0 8px;font-size:.92rem}.ic .ivdup.no{background:#FEE2E2}.ic .ivdup.in{background:#DCFCE7}.ic .ivbtns{display:flex;gap:8px;flex-wrap:wrap}
 .ic .ivdone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}.ic .ivimg{height:420px;overflow:hidden;border:1px solid #CBD5E1;border-radius:12px;margin:0 0 10px;position:relative}.ic .ivscale{transform-origin:0 0;width:520px}
-.ic .ivmsg{white-space:pre-wrap;border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;margin:0 0 10px;font-size:.96rem;line-height:1.7;word-break:break-word}.ic .ivcode{color:#C2410C;font-weight:700;letter-spacing:1px}.ic .ivbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.ic .ivbar .btn{margin:0;flex:0 1 170px}.ic .ivbarm span:empty{display:none}.ic .ivbar>span{display:flex;gap:8px;margin-left:auto}.ic .ivbarm{display:flex;gap:0 18px;flex-wrap:wrap;margin:8px 0 12px}#admBody,.ic #ivFs{scroll-margin-top:84px}
+.ic .ivmsg{white-space:pre-wrap;border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;margin:0 0 10px;font-size:.96rem;line-height:1.7;word-break:break-word}.ic .ivcode{color:#C2410C;font-weight:700;letter-spacing:1px}.ic .ivbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.ic .ivbar .btn{margin:0;flex:0 1 170px}.ic .ivbarm span:empty{display:none}.ic .ivbar>span{display:flex;gap:8px;margin-left:auto}.ic .ivbarm{display:flex;gap:0 18px;flex-wrap:wrap;margin:8px 0 12px}#admBody{scroll-margin-top:84px}.ic #ivFs{scroll-margin-top:170px}
 .ic .ivlist{margin-top:26px}.ic .ivrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px}.ic .ivrow>div{flex:1 1 200px}.ic .ivrow small{display:block;color:var(--mute)}
 @media(max-width:800px){.ic .ivdone{grid-template-columns:minmax(0,1fr)}.ic .ivbar{gap:8px}.ic .ivbar .btn{flex:1 1 30%;padding-left:6px;padding-right:6px;font-size:.95rem}.ic .ivbar>span{margin-left:0}}
 .ivx{width:520px;background:#F5F8FF;color:#14213D}.ivx .k{background:#FFF7ED;text-align:center;padding:16px 22px}.ivx .k small{display:block;font-size:16px;color:#9A3412}.ivx .k b{display:block;font-size:38px;letter-spacing:4px;color:#C2410C;line-height:1.35}.ivx .k p{margin:2px 0 0;font-size:15px;color:#7C2D12;line-height:1.6}
@@ -187,11 +187,11 @@ async function render(el,seq){
 }
 function form(){
   box.innerHTML=`<div class="ic"><p class="note">貼上老師的整段貼文，右邊會自動填好。檢查後存檔，就能下載圖片、複製文字傳給老師。老師加入前，家長看不到。</p>
+  <div class="bar"><button class="btn cta" id="ivGo" type="button" style="margin:0">${editId?'存檔':'存檔，產生邀請碼'}</button><button class="lnk" id="ivClr" type="button">全部清空</button><span class="note" id="ivMsg" role="status" style="margin:0"></span></div>
   <div id="ivDup"></div><div class="cols"><section class="pane left"><h2><span>貼上的整段文字</span><button class="lnk" id="ivEdit" type="button" hidden>修改原文</button></h2>
   <textarea id="ivSrc" aria-label="老師的貼文" placeholder="把老師的整段文字貼在這裡，右邊會自動判讀"></textarea><div id="ivView" hidden></div>
   <p style="margin:12px 0 0"><label for="ivGroup" style="font-weight:600">在哪個社團看到的（選填）</label><input type="text" id="ivGroup" maxlength="60" placeholder="例如：台北家教社團" value="${esc(group)}"></p></section>
-  <section class="pane"><h2><span>判讀出來的資料</span></h2><div class="sum" id="ivSum"></div><div id="ivFs"></div><div id="ivSkip"></div><div id="ivCard" class="ivcard"></div>
-  <div class="bar"><button class="btn cta" id="ivGo" type="button" style="margin:0">${editId?'存檔':'存檔，產生邀請碼'}</button><button class="lnk" id="ivClr" type="button">全部清空</button><span class="note" id="ivMsg" role="status" style="margin:0"></span></div></section></div><div id="ivList" class="ivlist"></div></div>`;
+  <section class="pane"><h2><span>判讀出來的資料</span></h2><div class="sum" id="ivSum"></div><div id="ivFs"></div><div id="ivSkip"></div><div id="ivCard" class="ivcard"></div></section></div><div id="ivList" class="ivlist"></div></div>`;
   const s=q('#ivSrc');s.value=src;
   s.addEventListener('paste',()=>setTimeout(run,0));s.addEventListener('change',run);
   q('#ivEdit').onclick=()=>{view(false);s.focus();};q('#ivGroup').oninput=e=>{group=e.target.value;};
@@ -200,7 +200,7 @@ function form(){
   fs.addEventListener('focusin',e=>{const f=e.target.closest('.fr');if(f){const r=light(f.dataset.f),p=q('#ivView');if(r[0]&&p.scrollHeight>p.clientHeight)p.scrollTop=r[0].offsetTop-p.offsetTop-60;}});
   fs.addEventListener('change',e=>{if('later' in e.target.dataset){D.rate_later=e.target.checked;D.rates={};draw();return;}const L=e.target.dataset.r,k=e.target.dataset.i;if(L){D.rates=Object.assign({},D.rates);const n=Number(e.target.value.replace(/[^\d]/g,''));if(n)D.rates[L]=n;else delete D.rates[L];done('rates');draw();}else if(k){D[k]=e.target.value.trim();done(k);draw();}});
   fs.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=b.dataset.c,a=new Set(arr(D[k])),v=b.dataset.v;a.has(v)?a.delete(v):a.add(v);const all=k==='subjects'?LV.flatMap(L=>SBL[L].map(y=>L+y)):k==='slots'?SLOT:DIST;D[k]=all.filter(x=>a.has(x));done(k);draw();light(k);});
-  q('#ivGo').onclick=save;q('#ivClr').onclick=()=>{reset();form();q('#ivSrc').focus();};
+  const nv=$('.nav');if(nv)box.style.setProperty('--ivt',nv.offsetHeight+'px');box.style.setProperty('--ivbg',getComputedStyle(document.body).backgroundColor);q('#ivGo').onclick=save;q('#ivClr').onclick=()=>{reset();form();q('#ivSrc').focus();};
   view(!!R&&!!src);draw();list();
 }
 function reset(){D={};R=null;src='';editId=null;force=false;dup=null;dupKey='';}
