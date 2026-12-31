@@ -20,7 +20,7 @@ const CORE=[['國','國文'],['英','英文'],['數','數學']],CORE_HS=[['國',
 const subjCore=n=>n==='數學A'?'數A':n==='數學B'?'數B':coreOf(n);
 const TPE_MAP=[['',1,1,1],['北投區',1,2,2],['士林區',1,4,2],['大同區',2,1,1],['中山區',2,2,1],['松山區',2,3,1],['內湖區',2,4,2],['萬華區',3,1,1],['中正區',3,2,1],['大安區',3,3,1],['信義區',3,4,1],['南港區',3,5,1],['文山區',4,3,2]];   // 台北市方塊地圖（5 欄）：第一格「全部」＝不限
 const distMapHTML=id=>`<div id="${id}" class="distmap" role="group" aria-label="台北市行政區地圖">${TPE_MAP.map(([d,r,c,w])=>`<button type="button" data-val="${d}" aria-pressed="false" class="${d?'':'all'}" style="grid-row:${r};grid-column:${c}/span ${w}"><span class="dn">${d?d.replace(/區$/,''):'全部'}</span><small class="dc"></small></button>`).join('')}</div>`;
-const capRank=c=>({'5A++':4,'5A+':3,'5A':2,'4A 以上':1})[c]||0;   // 會考成績篩選：選「5A 以上」＝5A、5A+、5A++ 都算
+const capRank=c=>({'5A 以上':2,'4A 以上':1})[c]||0;   // 會考成績篩選：選「4A 以上」時，5A 以上也算
 const coreMatch=(core,n)=>core==='數A'||core==='數B'?n.startsWith('數學'+core.slice(1)):coreOf(n)===core;
 const coreOf=n=>/^(國語|國文)/.test(n)?'國':/^英文/.test(n)?'英':/^數學/.test(n)?'數':'';
 const nameOf=v=>subjLabel(v);
@@ -746,7 +746,7 @@ const TUTOR_FIELDS=[   // 順序跟家長看到的老師介紹頁一樣
  {name:'grade',label:'身分',type:'select',options:CONFIG.grades,optLabels:{'現役學生':'大學生（含研究生）','社會人士':'社會人士（已畢業或在職）'},required:true,inline:true,noMark:true},
  {name:'rates',label:'時薪',type:'rates',required:true,inline:true,noMark:true,hint:'有教的才填（元／時）'},
  {name:'high_school',label:'高中母校',inline:true,noMark:true,attrs:'maxlength="100" placeholder="選填，例如：建國中學、北一女中 數理資優班"'},
- {name:'cap_score',label:'會考成績',type:'select',first:'選填',options:['5A++','5A+','5A','4A 以上','不提供'],inline:true,noMark:true},
+ {name:'cap_score',label:'會考成績',type:'select',first:'選填',options:['5A 以上','4A 以上','不提供'],inline:true,noMark:true},
  {name:'gsat',label:'學測成績',inline:true,noMark:true,attrs:'maxlength="20" placeholder="選填，例如：數學 15、英文 14"'},
  {name:'slots',label:'上課時段',type:'checks',inline:true,required:true,noMark:true,options:['平日白天','平日晚上','週六','週日','時間可討論']},
  {name:'trial',label:'試教',type:'select',first:'選填',inline:true,noMark:true,options:['免費試教','比照正式薪資','可討論','不提供']},
@@ -2852,7 +2852,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-31 10:52';
+const APP_VERSION='2026-12-31 10:54';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
