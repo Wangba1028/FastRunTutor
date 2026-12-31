@@ -753,7 +753,7 @@ const TUTOR_FIELDS=[   // 順序跟家長看到的老師介紹頁一樣
  {type:'section',no:'3',kind:'tpub',label:'成績與獎項（選填）',hint:'家長看得到'},
  {name:'scores',label:'成績與獎項',noMark:true,type:'textarea',max:2000,big:true,placeholder:'自己排版就好，例如：\n分科測驗國文 60 級分\n多益 930\n全國科展物理科第二名'},
  {type:'section',no:'4',kind:'tpub',label:'自我介紹（必填）',hint:'家長看得到'},
- {name:'intro',label:'自我介紹',type:'textarea',required:true,noMark:true,min:20,max:2000,big:true,placeholder:'至少 20 字，自己排版就好。可以寫：\n・教過哪些學生、教多久\n・您的教學方式、教學理念\n・上課會準備什麼、怎麼回報進度'},
+ {name:'intro',label:'自我介紹',type:'textarea',required:true,noMark:true,min:20,max:2000,big:true,placeholder:'至少 20 字，可以照這 4 段寫：\n【教學經驗】\n教過誰、教多久、學生進步多少\n【教學方式】\n怎麼教、用什麼教材、怎麼回報\n【我的特色】\n擅長什麼、個性、自己的讀書方法\n【上課安排】\n方便的捷運站、到府或咖啡廳\n長期或寒暑假、試教價錢\n※ 請不要寫電話、LINE'},
  {type:'section',no:'5',kind:'tpub',label:'上課資訊（必填）',hint:'家長看得到'},
  {name:'levels',label:'學生階段',type:'checks',options:CONFIG.levels,inline:true,noMark:true},
  {name:'subjects',label:'可教科目',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true,noMark:true},
@@ -2852,7 +2852,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-31 10:54';
+const APP_VERSION='2026-12-31 11:40';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){

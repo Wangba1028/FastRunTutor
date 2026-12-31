@@ -1087,7 +1087,7 @@ nav.tabs a>.tapfinger{bottom:-19px}nav.tabs:has(.tapfinger){padding-bottom:22px}
 
 /* 自己排版的大格子 */
 #tutorForm textarea[name=scores],#dashForm textarea[name=scores]{min-height:150px}
-#tutorForm textarea[name=intro],#dashForm textarea[name=intro]{min-height:260px}
+#tutorForm textarea[name=intro],#dashForm textarea[name=intro]{min-height:310px}
 
 /* 預覽我的履歷 */
 .pvbtn{display:block;margin:0 0 10px}
