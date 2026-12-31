@@ -1476,7 +1476,7 @@ async function renderMyApps(t,seq,opt={}){
 }
 /* ---------- 管理者後台：老師審核／老師管理／收費設定（權限全部由資料庫的 is_admin() 與各函式把關，前端只負責畫面）---------- */
 // 後台標籤分兩層：[大類, [[網址, 名稱], …]]；網址不變（#admin/xxx）
-const ADM_GROUPS=[['老師',[['review','老師審核'],['teachers','老師管理']]],['家長',[['requests','需求管理'],['feedback','家長回饋']]],
+const ADM_GROUPS=[['老師',[['review','老師審核'],['teachers','老師管理'],['invite','邀請卡']]],['家長',[['requests','需求管理'],['feedback','家長回饋']]],
   ['評價檢舉',[['reports','檢舉'],['reviews','評價管理']]],['平台',[['stats','數據'],['emails','信件'],['fee','營運設定']]]];
 const ADM_TABS=ADM_GROUPS.flatMap(g=>g[1]);
 function admNavHTML(tab,todo){   // todo：各頁待處理的數量；大類顯示加總
@@ -1518,6 +1518,7 @@ async function renderAdmin(seq,flashMsg){
   v.innerHTML=`${admNavHTML(tab,{review:pendingN,reports:repN,emails:(Number(emH.stuck)||0)+(Number(emH.failed)||0)})}
     ${flashMsg?`<div class="ok" role="status">${esc(flashMsg)}</div>`:''}<div id="admBody"></div>`;
   if(flashMsg){const ok=$('.ok',v);if(ok)ok.scrollIntoView({block:'start'});} // 手機上操作完常已往下捲，把成功提示捲回看得到的位置
+  if(tab==='invite')return renderAdminInvite(seq);
   if(tab==='fee')return renderAdminFee(seq);
   if(tab==='stats')return renderAdminStats(seq);
   if(tab==='emails')return renderAdminEmails(seq,emH);
@@ -1526,6 +1527,15 @@ async function renderAdmin(seq,flashMsg){
   if(tab==='reviews')return renderAdminReviews(seq);
   if(tab==='feedback')return renderAdminFeedback(seq);
   renderAdminTeachers(list,tab);
+}
+// 邀請卡：程式放在 js/invite.js，打開這一頁才載入
+const loadJS=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src+'?v='+APP_VERSION.replace(/\D/g,'');s.onload=ok;s.onerror=()=>{s.remove();no(new Error('load failed'));};document.head.appendChild(s);});
+let inviteP=null,inviteUI=null;
+async function renderAdminInvite(seq){
+  const v=$('#admBody');if(!v)return;v.innerHTML=loadingHTML;
+  try{await (inviteP||(inviteP=loadJS('js/invite.js').catch(e=>{inviteP=null;throw e;})));}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}
+  if(!inviteUI)inviteUI=window.FRTInvite({$,$$,arr,esc,DB,CONFIG,idLabel,normalizeTeacher,cardHTML,teacherMainHTML,errorHTML,loadingHTML,admError,askChoice,loadJS,seq:()=>navSeq});
+  if(seq===navSeq)inviteUI.render(v,seq);
 }
 /* 家長回饋：上課前評價老師（確認上課／沒談好重選時）＋關閉需求回饋 */
 async function renderAdminFeedback(seq){
@@ -2852,7 +2862,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-31 11:55';
+const APP_VERSION='2026-12-31 13:40';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
