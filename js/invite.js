@@ -17,9 +17,9 @@ const CSS=`.ic .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1
 .ic{margin-top:4px}.ic .lnk{font:inherit;font-size:.86rem;border:1px solid var(--blue);color:var(--blue);background:#fff;border-radius:999px;padding:4px 12px;cursor:pointer}.ic .lnk.del{border-color:#DC2626;color:#DC2626}
 .ic .ivlater{display:flex;gap:6px;align-items:center;margin-top:8px;font-size:.92rem;font-weight:400}.ic .ivlater input{width:18px;height:18px;margin:0}.ic .ivcard a{pointer-events:none}.ic .ivdup{border-radius:12px;padding:12px 14px;margin:0 0 12px;background:#FEF3C7}.ic .ivdup b{font-size:1.05rem}.ic .ivdup p{margin:2px 0 8px;font-size:.92rem}.ic .ivdup.no{background:#FEE2E2}.ic .ivdup.in{background:#DCFCE7}.ic .ivbtns{display:flex;gap:8px;flex-wrap:wrap}
 .ic .ivdone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}.ic .ivimg{height:420px;overflow:hidden;border:1px solid #CBD5E1;border-radius:12px;margin:0 0 10px;position:relative}.ic .ivscale{transform-origin:0 0;width:520px}
-.ic .ivmsg{white-space:pre-wrap;border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;margin:0 0 10px;font-size:.96rem;line-height:1.7;word-break:break-word}.ic .ivcode{color:#C2410C;font-weight:700;letter-spacing:1px}.ic .ivdone .btn{width:100%;margin:0}.ic .ivlinks{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ic .ivmsg{white-space:pre-wrap;border:1px solid #CBD5E1;border-radius:12px;padding:12px 14px;margin:0 0 10px;font-size:.96rem;line-height:1.7;word-break:break-word}.ic .ivcode{color:#C2410C;font-weight:700;letter-spacing:1px}.ic .ivbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.ic .ivbar .btn{margin:0;flex:0 1 170px}.ic .ivbarm span:empty{display:none}.ic .ivbar>span{display:flex;gap:8px;margin-left:auto}.ic .ivbarm{display:flex;gap:0 18px;flex-wrap:wrap;margin:8px 0 12px}#admBody,.ic #ivFs{scroll-margin-top:84px}
 .ic .ivlist{margin-top:26px}.ic .ivrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px}.ic .ivrow>div{flex:1 1 200px}.ic .ivrow small{display:block;color:var(--mute)}
-@media(max-width:800px){.ic .ivdone{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){.ic .ivdone{grid-template-columns:minmax(0,1fr)}.ic .ivbar{gap:8px}.ic .ivbar .btn{flex:1 1 30%;padding-left:6px;padding-right:6px;font-size:.95rem}.ic .ivbar>span{margin-left:0}}
 .ivx{width:520px;background:#F5F8FF;color:#14213D}.ivx .k{background:#FFF7ED;text-align:center;padding:16px 22px}.ivx .k small{display:block;font-size:16px;color:#9A3412}.ivx .k b{display:block;font-size:38px;letter-spacing:4px;color:#C2410C;line-height:1.35}.ivx .k p{margin:2px 0 0;font-size:15px;color:#7C2D12;line-height:1.6}
 .ivx .h{background:#1F5FD6;color:#fff;padding:14px 22px}.ivx .h b{font-size:24px;margin-right:12px}.ivx .h span{font-size:14px}.ivx .s{font-size:16px;font-weight:700;color:#14459E;padding:16px 22px 8px}.ivx .c{padding:4px 22px 0}.ivx .c a{pointer-events:none}.ivx .tpmain{padding:0 22px}
 .ivx .f{background:#14213D;color:#fff;padding:14px 22px;margin-top:18px}.ivx .f b{display:block;font-size:20px}.ivx .f span{font-size:14px}`;
@@ -268,19 +268,20 @@ function longHTML(i){const t=teacher(i.data);const w=document.createElement('div
   return `<div class="ivx" id="ivLong"><div class="k"><small>您的邀請碼</small><b>${esc(i.code)}</b><p>打開 tutor.kcghq.com，按「我要當家教」輸入<br>7 天內有效，只能用一次</p></div><div class="h"><b>快跑家教</b><span>台北市面對面家教媒合平台</span></div>
     <div class="s">家長搜尋時看到的字卡</div><div class="c">${cardHTML(t)}</div><div class="s">點進去看到的老師履歷</div><div class="tpmain">${w.innerHTML}</div><div class="f"><b>tutor.kcghq.com</b><span>這是預覽，還沒有公開。推廣期間，老師登記不收費。</span></div></div>`;}
 function show(i){
-  box.innerHTML=`<div class="ic"><h2 style="font-size:1.3rem;margin:4px 0 2px">已存檔：${esc(i.data.name)}</h2><p class="note" id="ivSt" style="margin:0 0 12px"></p>
-    <div class="ivdone"><section class="pane"><h2><span>1. 傳這張圖</span></h2><div class="ivimg"><div class="ivscale">${longHTML(i)}</div></div><button class="btn cta" type="button" id="ivDl">下載長圖</button><p class="note" id="ivDlM" role="status" style="margin:6px 0 0"></p></section>
-    <section class="pane"><h2><span>2. 再傳這段文字</span></h2><div class="ivmsg" id="ivTxt"></div><button class="btn cta" type="button" id="ivCp">複製文字</button><p class="note" id="ivCpM" role="status" style="margin:6px 0 0">按了複製，就會記住這位已經傳過。</p>
-    <div class="ivlinks"><button class="lnk" type="button" data-a="next">做下一位</button><button class="lnk" type="button" data-a="edit">修改這一位</button><button class="lnk del" type="button" data-a="del">刪除</button></div></section></div></div>`;
+  box.innerHTML=`<div class="ic"><h2 style="font-size:1.3rem;margin:4px 0 2px">已存檔：${esc(i.data.name)}</h2><p class="note" id="ivSt" style="margin:0 0 10px"></p>
+    <div class="ivbar"><button class="btn cta" type="button" id="ivDl">下載長圖</button><button class="btn cta" type="button" id="ivCp">複製文字</button><button class="btn ghost" type="button" data-a="next">做下一位</button><span><button class="lnk" type="button" data-a="edit">修改這一位</button><button class="lnk del" type="button" data-a="del">刪除</button></span></div>
+    <p class="note ivbarm" role="status"><span id="ivDlM"></span><span id="ivCpM">按了「複製文字」，就會記住這位已經傳過。</span></p>
+    <div class="ivdone"><section class="pane"><h2><span>1. 傳這張圖</span></h2><div class="ivimg"><div class="ivscale">${longHTML(i)}</div></div></section>
+    <section class="pane"><h2><span>2. 再傳這段文字</span></h2><div class="ivmsg" id="ivTxt"></div></section></div></div>`;
   const st=()=>{q('#ivSt').innerHTML=`邀請碼 <span class="ivcode">${esc(i.code)}</span>　${i.sent_at?`${day(i.sent_at)} 傳過，還沒加入`:'還沒傳出去'}，${left(i.expires_at)} 天後自動刪除`;};st();
   noRate($('#ivLong'),i.data);q('#ivTxt').textContent=msgOf(i);const fit=()=>{const a=q('.ivimg');if(a)q('.ivscale').style.transform=`scale(${a.clientWidth/520})`;else removeEventListener('resize',fit);};fit();addEventListener('resize',fit);
   q('#ivDl').onclick=async()=>{const b=q('#ivDl'),m=q('#ivDlM');b.disabled=true;m.textContent='圖片製作中…';
     try{await lib();const bl=await window.htmlToImage.toBlob($('#ivLong'),{pixelRatio:2,skipFonts:true,backgroundColor:'#F5F8FF'});if(!bl)throw new Error('empty');const u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=`快跑家教_${i.data.name}_${i.code}.png`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);m.textContent='已下載，請到「下載」資料夾找。';}
     catch(e){m.textContent='圖片沒有做成功，請再按一次。';}b.disabled=false;};
   q('#ivCp').onclick=async()=>{const m=q('#ivCpM'),x=msgOf(i);let ok=false;try{await navigator.clipboard.writeText(x);ok=true;}catch(e){const t=document.createElement('textarea');t.value=x;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();try{ok=document.execCommand('copy');}catch(e2){}t.remove();}
-    if(!ok){m.textContent='沒有複製成功，請直接選取上面的文字複製。';return;}m.textContent='已複製，請貼給老師。';
+    if(!ok){m.textContent='沒有複製成功，請直接選取下面的文字複製。';return;}m.textContent='已複製，請貼給老師。';
     if(!i.sent_at)try{i=await rpc('admin_invite_sent',{p_id:i.id});st();m.textContent='已複製，請貼給老師。已記住這位傳過了。';}catch(e){m.textContent='文字已複製，但沒有記住傳過：'+errText(e);}};
-  q('.ivlinks').onclick=async e=>{const a=(e.target.closest('[data-a]')||{dataset:{}}).dataset.a;
+  q('.ivbar').onclick=async e=>{const a=(e.target.closest('[data-a]')||{dataset:{}}).dataset.a;
     if(a==='next'){reset();await load();form();}else if(a==='edit')edit(i);else if(a==='del')del(i);};
   box.scrollIntoView({block:'start'});
 }

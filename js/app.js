@@ -1527,14 +1527,14 @@ async function renderMyApps(t,seq,opt={}){
 }
 /* ---------- 管理者後台：老師審核／老師管理／收費設定（權限全部由資料庫的 is_admin() 與各函式把關，前端只負責畫面）---------- */
 // 後台標籤分兩層：[大類, [[網址, 名稱], …]]；網址不變（#admin/xxx）
-const ADM_GROUPS=[['老師',[['review','老師審核'],['teachers','老師管理'],['invite','邀請卡']]],['家長',[['requests','需求管理'],['feedback','家長回饋']]],
-  ['評價檢舉',[['reports','檢舉'],['reviews','評價管理']]],['平台',[['stats','數據'],['emails','信件'],['fee','營運設定']]]];
+const ADM_GROUPS=[['老師',[['review','老師審核'],['teachers','老師管理']]],['家長',[['requests','需求管理'],['feedback','家長回饋']]],
+  ['評價檢舉',[['reports','檢舉'],['reviews','評價管理']]],['平台',[['stats','數據'],['emails','信件'],['fee','營運設定']]],['邀請卡',[['invite','邀請卡']]]];
 const ADM_TABS=ADM_GROUPS.flatMap(g=>g[1]);
 function admNavHTML(tab,todo){   // todo：各頁待處理的數量；大類顯示加總
   const cnt=(n,red)=>n?`<span class="count${red?' red':''}" aria-label="${red?`${n} 封信沒有寄出去`:`${n} 件待處理`}">${n}</span>`:'',cur=ADM_GROUPS.find(g=>g[1].some(x=>x[0]===tab));
   const a=(k,n,on,c,red)=>`<a href="#admin/${k}" class="${on?'active':''}"${on?' aria-current="page"':''}>${n}${cnt(c,red)}</a>`;
   return `<nav class="tabs admtop" aria-label="管理者後台分類">${ADM_GROUPS.map(g=>a((g[1].find(x=>todo[x[0]])||g[1][0])[0],g[0],g===cur,g[1].reduce((t,x)=>t+(todo[x[0]]||0),0),g[1].some(x=>x[0]==='emails'))).join('')}</nav>
-    <nav class="tabs admsub" aria-label="${cur[0]}">${cur[1].map(([k,n])=>a(k,n,k===tab,todo[k],k==='emails')).join('')}</nav>`;
+    ${cur[1].length>1?`<nav class="tabs admsub" aria-label="${cur[0]}">${cur[1].map(([k,n])=>a(k,n,k===tab,todo[k],k==='emails')).join('')}</nav>`:''}`;
 }
 const ADM_FILTERS=[['all','全部'],['approved','已通過'],['pending','審核中'],['rejected','未通過'],['suspended','已停權']];
 let admFilter='all',admQuery='';
@@ -2913,7 +2913,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2026-12-31 15:06';
+const APP_VERSION='2026-12-31 15:17';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
