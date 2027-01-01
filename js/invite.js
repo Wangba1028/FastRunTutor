@@ -265,13 +265,14 @@ const msgOf=i=>`${sur(i.data.name)}老師您好，我們是「快跑家教 FastR
 👉 查看您的專屬介紹：
 https://tutor.kcghq.com/?${i.code}
 不想點連結也可以打開 tutor.kcghq.com，按「我要當家教」，再按「輸入邀請碼」：${i.code}
-目前推廣期間完全免費，介紹尚未公開，經您同意後才會刊登。
+新平台推廣期間，老師免費註冊、免費刊登履歷，無論主動接案或主動聯絡家長，都不收取任何費用！
+介紹尚未公開，經您同意後才會刊登。
 若沒有需要也沒關係，7 天後會自動刪除。
 快跑家教 FastRunTutor
 讓好老師，被更多家長看見！`;
 function longHTML(i){const t=teacher(i.data);const w=document.createElement('div');w.innerHTML=teacherMainHTML(t);$$('.card',w).forEach(c=>{const h=$('h2',c);if(h&&h.textContent==='家長評價')c.remove();});
   return `<div class="ivx" id="ivLong"><div class="k"><small>您的邀請碼</small><b>${esc(i.code)}</b><p>打開 tutor.kcghq.com，按「我要當家教」輸入<br>7 天內有效，只能用一次</p></div><div class="h"><b>快跑家教</b><span>台北市面對面家教媒合平台</span></div>
-    <div class="s">家長搜尋時看到的字卡</div><div class="c">${cardHTML(t)}</div><div class="s">點進去看到的老師履歷</div><div class="tpmain">${w.innerHTML}</div><div class="f"><b>tutor.kcghq.com</b><span>這是預覽，還沒有公開。推廣期間，老師登記不收費。</span></div></div>`;}
+    <div class="s">家長搜尋時看到的字卡</div><div class="c">${cardHTML(t)}</div><div class="s">點進去看到的老師履歷</div><div class="tpmain">${w.innerHTML}</div><div class="f"><b>tutor.kcghq.com</b><span>這是預覽，還沒有公開。新平台推廣期間，老師免費註冊、免費刊登履歷，無論主動接案或主動聯絡家長，都不收取任何費用！</span></div></div>`;}
 function show(i){
   box.innerHTML=`<div class="ic"><h2 style="font-size:1.3rem;margin:4px 0 2px">已存檔：${esc(i.data.name)}</h2><p class="note" id="ivSt" style="margin:0 0 10px"></p>
     <div class="ivbar"><button class="btn cta" type="button" id="ivDl">下載長圖</button><button class="btn cta" type="button" id="ivCp">複製文字</button><button class="btn ghost" type="button" data-a="next">做下一位</button><span><button class="lnk" type="button" data-a="edit">修改這一位</button><button class="lnk del" type="button" data-a="del">刪除</button></span></div>
