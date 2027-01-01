@@ -2920,7 +2920,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2027-01-01 10:14';
+const APP_VERSION='2027-01-01 10:26';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
@@ -2964,6 +2964,8 @@ const TODO_MAX=10;   // 橫條最多列出幾件
 // 一件事一排：科目｜時薪｜（家長姓名，只有老師解鎖後才有）｜要做什麼；每一段不從中間斷開
 const todoLine=x=>[x.subject?(x.level||'')+subjLabel(x.subject):'',Number(x.budget)>0?`${Number(x.budget)} 元／時`:'',x.parent_name||'',TODO_KIND[x.kind][0](x)].filter(Boolean).map((p,i,a)=>`<span class="tdp">${esc(p)}${i<a.length-1?'<span class="tds">｜</span>':''}</span>`).join('');
 let todoSeq=0,todoCache=null;
+// 首頁最上面的招募橫幅：點開時複製首頁那張招募卡的內容；按「加入創始會員」離開首頁時收起來
+{const rb=$('#recruitBar');if(rb){rb.addEventListener('toggle',()=>{const src=$('.founder-wrap .founder');if(rb.open&&src)$('#recruitBody').innerHTML=src.innerHTML;});$('#recruitBody').addEventListener('click',e=>{if(e.target.closest('a'))rb.open=false;});}}
 async function updateReviewBar(){
   const my=++todoSeq,page=currentPage(),here=location.hash.split('?')[0];
   if(['request','dashboard'].includes(page))todoCache=null;   // 在這兩頁可能剛處理完，離開時重新讀取

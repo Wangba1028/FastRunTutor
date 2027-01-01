@@ -1111,3 +1111,15 @@ dialog.pvw[open]{display:flex;flex-direction:column}dialog.pvw::backdrop{backgro
 
 /* 老師邀請的介紹頁：還沒選 Google 帳號，右上角先不放「登入／註冊」或瀏覽器原本登入的名字，免得跟橘色按鈕混淆 */
 body:has([data-page="become"]:not([hidden]) #invJoin) #navLogin{display:none}
+
+/* 首頁最上面的招募橫幅：平常一行，點開顯示跟首頁「創始會員招募中」一樣的內容（由程式複製，只要改一個地方） */
+details.recruit{display:none;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;background:linear-gradient(90deg,#F5B90A,#FFDF6B 50%,#F5B90A);color:#16233A;border-bottom:1px solid #C98F00}
+body:has([data-page="home"]:not([hidden])) details.recruit{display:block}
+details.recruit summary{margin:0;display:flex;justify-content:center;align-items:center;gap:12px;min-height:44px;padding:4px 12px;font-weight:700;font-size:1rem;line-height:1.3;white-space:nowrap;cursor:pointer;list-style:none}
+.recruit summary::-webkit-details-marker{display:none}
+.recruit summary b{display:inline-flex;align-items:center;gap:6px;background:#16233A;color:#fff;border-radius:99px;padding:3px 11px;font-size:.85rem}
+.recruit summary i{width:7px;height:7px;border:solid #fff;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+details.recruit[open] summary i{transform:translateY(2px) rotate(225deg)}
+.recruit summary:focus-visible{outline:3px solid #16233A;outline-offset:-4px}
+.recruit>.wrap{padding-bottom:14px}
+@media(max-width:480px){.recruit summary{font-size:clamp(.8rem,3.9vw,1rem);gap:8px;padding:4px 8px}.recruit summary b{font-size:.78rem;padding:3px 9px}}
