@@ -1081,15 +1081,18 @@ function invBox(v,seq,m){
     invSet({code:c});renderBecome(++navSeq);};
 }
 // 沒寫時薪的介紹：價錢的地方改成「由您填寫」
-function invNoRate(box,d){if(d.rates&&Object.keys(d.rates).length)return;const p=$('.tcxprice',box),q=$('.tprate',box);if(p)p.innerHTML='<small style="font-size:13px;font-weight:700;margin:4px 0">時薪由您填寫</small>';if(q)q.textContent='時薪由您填寫';}
+const invNeed=d=>[['rates','時薪'],['subjects','科目'],['districts','地區']].filter(x=>!Object.keys(d[x[0]]||{}).length).map(x=>x[1]);   // 留給老師自己填的項目
+function invNoRate(box,d){const nd=invNeed(d).filter(x=>x!=='時薪'),tc=nd.length&&$$('.tpmain .card',box).find(c=>{const h=$('h2',c);return h&&h.textContent==='上課資訊';});
+  if(tc)[...nd].reverse().forEach(x=>{const rows=$$('.tprow',tc),el=document.createElement('div');el.className='tprow';el.innerHTML=`<b>${x}</b><div>由您填寫</div>`;if(x==='地區'&&rows[0]&&$('b',rows[0]).textContent==='科目')rows[0].after(el);else if(rows[0])rows[0].before(el);});
+  if(d.rates&&Object.keys(d.rates).length)return;const p=$('.tcxprice',box),q=$('.tprate',box);if(p)p.innerHTML='<small style="font-size:13px;font-weight:700;margin:4px 0">時薪由您填寫</small>';if(q)q.textContent='時薪由您填寫';}
 const invTeacher=(d,founder)=>normalizeTeacher(Object.assign({},d,{id:5,is_founder:!!founder,rate:Math.min(...Object.values(d.rates||{}).map(Number),1e9)%1e9,levels:CONFIG.levels.filter(l=>arr(d.subjects).some(x=>String(x).startsWith(l)))}));
 function renderInvite(v,seq,inv,x){
-  const d=x.data||{},t=invTeacher(d,x.founder),days=Math.max(1,Math.ceil((new Date(x.expires_at)-Date.now())/864e5)),rate=!Object.keys(d.rates||{}).length;
+  const d=x.data||{},t=invTeacher(d,x.founder),days=Math.max(1,Math.ceil((new Date(x.expires_at)-Date.now())/864e5)),nd=invNeed(d);
   const go='使用 Google 登入並加入';
   const cta=()=>IAB?`<div class="card form" data-iabbox style="margin:12px 0 0;border:2px solid var(--blue)">${iabCard().replace('請用手機瀏覽器登入','想加入，請改用手機瀏覽器打開')}</div>`:`<button class="btn cta" type="button" data-inv="go">${go}${FINGER}</button>`;
   v.innerHTML=`<div class="card form" id="invJoin"><h2>${esc(d.name)}老師，這是我們幫您做的介紹</h2>
     <p style="margin:0"><strong>現在還沒有公開，家長看不到</strong>。新平台推廣期間，老師免費註冊、免費刊登履歷，無論主動接案或主動聯絡家長，都不收取任何費用！</p>${IAB?cta():`<p style="margin:0">覺得可以的話，照下面做就能加入：</p>
-    <ol style="margin:0;padding-left:1.4em"><li>用 Google 登入，選擇要<strong>綁定的帳號</strong>（以後都用這個帳號登入）</li><li>填上<strong>必填資料</strong>（電話${rate?'、時薪':''}），內容要改也可以改</li><li>勾選同意，送出</li></ol>
+    <ol style="margin:0;padding-left:1.4em"><li>用 Google 登入，選擇要<strong>綁定的帳號</strong>（以後都用這個帳號登入）</li><li>填上<strong>必填資料</strong>（${['電話',...nd].join('、')}），內容要改也可以改</li><li>勾選同意，送出</li></ol>
     ${cta()}`}<div id="invMsg" role="alert"></div><p class="note" style="margin:10px 0 0">不需要的話不用理會，${days} 天後會自動刪除。也可以<button type="button" class="linkbtn" data-inv="no">現在就刪除</button></p></div>
     <h2 style="margin:22px 0 4px">家長搜尋時看到的字卡</h2><div class="cards invcard" style="display:block;max-width:440px">${cardHTML(t)}</div>
     <h2 style="margin:22px 0 10px">家長點進去看到的履歷</h2><div class="tpmain">${teacherMainHTML(t)}</div>`;
@@ -1119,8 +1122,8 @@ async function renderBecome(seq){
   try{me=await Store.getMyTeacher();}catch(e){if(seq===navSeq)v.innerHTML=errorHTML(e);return;}
   if(seq!==navSeq)return;
   if(me.teacher){if(inv)invSet(null);location.hash='#dashboard';return;}  // 已有介紹：直接進管理頁
-  const ivd=inv?iv.data||{}:null,noRate=ivd&&!Object.keys(ivd.rates||{}).length;
-  v.innerHTML=(inv?`<div class="notice" id="invNote" style="margin-bottom:14px">綁定的 Google 帳號：<strong>${esc(Auth.user.email||'')}</strong><br><strong>內容已經幫您填好了。</strong>請補上電話${noRate?'和時薪':''}，看一下內容，最下面勾選同意後送出。<br>內容沒改，送出後<strong>馬上公開</strong>；有改姓名、學校、成績或自我介紹，要等平台審核。</div>`:'')+'<form class="card form" id="tutorForm" novalidate></form>';
+  const ivd=inv?iv.data||{}:null,ivNd=ivd?['電話',...invNeed(ivd)]:[];
+  v.innerHTML=(inv?`<div class="notice" id="invNote" style="margin-bottom:14px">綁定的 Google 帳號：<strong>${esc(Auth.user.email||'')}</strong><br><strong>內容已經幫您填好了。</strong>請補上${ivNd.join('、')}，看一下內容，最下面勾選同意後送出。<br>內容沒改，送出後<strong>馬上公開</strong>；有改姓名、學校、成績或自我介紹，要等平台審核。</div>`:'')+'<form class="card form" id="tutorForm" novalidate></form>';
   if(!inv)invBox(v,seq,bad);
   const toDash=()=>{location.hash='#dashboard/profile';};  // 剛送出登記：先看自己的介紹與審核狀態
   setupForm($('#tutorForm'),TUTOR_FIELDS,async d=>{
@@ -2924,7 +2927,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2027-01-02 13:02';
+const APP_VERSION='2027-01-02 13:07';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
