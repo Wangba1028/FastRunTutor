@@ -1130,3 +1130,4 @@ details.recruit[open] summary i{transform:translateY(2px) rotate(225deg)}
 /* 我的介紹最上面三張卡片（審核狀態、完整介紹、搜尋設定）：行距縮小，卡片之間留一點空 */
 .card.dtop{padding:12px 18px;margin-bottom:10px;line-height:1.5}.card.dtop h2{margin:0 0 4px;line-height:1.4}.card.dtop p{margin:0 0 8px;line-height:1.5}
 .card.dtop .btn{margin:0;min-height:44px;padding:7px 20px}.card.dtop .agree{margin:0;padding:8px 12px}.card.dtop .fbar{margin:6px 0 2px}.card.dtop>p:last-of-type{margin-bottom:0}.card.dtop>p:has(+.btn){margin-bottom:8px}
+.reqtip:has(+.rvnote){margin-bottom:2px}.note.rvnote{margin:0 0 10px;line-height:1.5;font-size:.88rem}

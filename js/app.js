@@ -2170,7 +2170,7 @@ async function renderDashboard(seq){
       <div class="fbar"><i style="width:${fullPct(t)}%"></i></div><small>介紹完整度 ${fullPct(t)}%</small></div>`}
     ${t.status==='suspended'?'':`<div class="card dtop" id="searchCard"><h2>搜尋設定</h2><label class="agree"><input type="checkbox" id="searchToggle"${t.searchable?' checked':''}> <span>在「找老師」公開我的介紹，讓家長可以搜尋並邀請我</span></label>
       <p class="note" style="margin:6px 0 0">關閉後：家長搜尋不到您，也無法主動邀請您；您仍然可以在「找學生」接單，被您接單的家長看得到您的介紹。切換不需要重新審核，立即生效。</p><div id="searchMsg" role="status"></div></div>${SHOW_SOCIAL?`<div class="card" id="socialCard"><h2>社群宣傳</h2><label class="agree"><input type="checkbox" id="socialToggle"${tcon.social?' checked':''}> <span>${SOCIAL_TEXT}</span></label><div id="socialMsg" role="status"></div></div>`:''}`}
-    <p class="note">${rej?'電話與 Email 不會公開。</p>':t.status==='approved'?`有「${IC_RV}」的欄位，改了要等平台審核，審核期間家長會看到原本的內容，您不會被下架。其他欄位存檔後馬上生效。</p>`:`修改姓名、學校、科系、身分、高中母校、會考與學測成績、成績與獎項、自我介紹後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、科目、上課地區、上課時段與試教會立即生效。電話與 Email 不會公開。</p>`}
+    <p class="note" id="rvNote">${rej?'電話與 Email 不會公開。</p>':t.status==='approved'?`有「${IC_RV}」的欄位，改了要等平台審核，審核期間家長會看到原本的內容，您不會被下架。其他欄位存檔後馬上生效。</p>`:`修改姓名、學校、科系、身分、高中母校、會考與學測成績、成績與獎項、自我介紹後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、科目、上課地區、上課時段與試教會立即生效。電話與 Email 不會公開。</p>`}
     <div class="card avcard" id="avatarCard"><h2>大頭照</h2>
       <div class="avrow"><div id="avPreview">${avatarTag(t,'av lg')}</div>
         <div><p class="note" style="margin:0 0 8px">支援 JPG、PNG、WebP，單張最大 2MB。上傳前會自動裁成正方形並壓縮。${rej?'換好後請按最下面的「改好了，重新送審」。':'更換照片不需要重新審核。'}</p>
@@ -2217,6 +2217,7 @@ async function renderDashboard(seq){
       f.requestSubmit();};
   }
   setupHighlights($('#dashForm'),t);
+  if(t.status==='approved'&&$('.reqtip',$('#dashForm'))){$('#rvNote').classList.add('rvnote');$('.reqtip',$('#dashForm')).after($('#rvNote'));}   // 「審」的說明放進表格，跟 * 的說明放一起
   if(t.status==='approved')REVIEW_FIELDS.forEach(k=>{   // 已公開的老師：改了要審核的欄位，名稱後面加小字「審」
     const b=$(`#dashForm [data-f="${k}"]`),l=b&&$('label',b);if(l)l.insertAdjacentHTML('beforeend',IC_RV);});
   placeDashCards($('#dashForm'));
@@ -2923,7 +2924,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2027-01-02 12:37';
+const APP_VERSION='2027-01-02 12:45';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
