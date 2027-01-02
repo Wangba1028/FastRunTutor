@@ -927,7 +927,7 @@ const IAB=(()=>{const u=navigator.userAgent||'',tried=new URLSearchParams(locati
   return app?{app,auto:app==='LINE'&&!tried,and:app!=='LINE'&&/Android/i.test(u),where:app==='LINE'?'LINE':'Facebook、Messenger、Instagram'}:null;})();
 const iabUrl=ext=>{const u=new URL(location.href);if(ext)u.searchParams.set('openExternalBrowser','1');else u.searchParams.delete('openExternalBrowser');return u.href;};
 const iabHTML=()=>IAB.auto?'Google 不能在 LINE 裡面登入。按下面按鈕，會用手機瀏覽器打開這一頁，再登入就可以了。'
-  :IAB.and?`Google 不能在 ${IAB.where} 裡面登入。按下面按鈕，會用手機瀏覽器打開這一頁，再登入就可以了。`
+  :IAB.and?`Google 不能在 ${IAB.where} 裡面登入。按下面按鈕，會用手機瀏覽器打開這一頁，再登入就可以了。如果手機問「要繼續嗎？」，請按「<b>繼續</b>」。`
   :`Google 不能在 ${IAB.where} 裡面登入，請這樣做：<br><b>1.</b> 按畫面右上角的「<b>⋯</b>」<br><b>2.</b> 選「<b>以瀏覽器開啟</b>」（有的手機寫「在瀏覽器中開啟」）<br>找不到的話，按下面複製網址，貼到 Chrome 或 Safari。`;
 async function iabGo(btn,msg){
   if(IAB.auto){location.href=iabUrl(true);return;}
@@ -939,7 +939,7 @@ async function iabGo(btn,msg){
 // Android 的 Facebook／Instagram：用 intent 網址請手機打開預設瀏覽器；沒反應時照下面的步驟手動開
 const iabIntent=()=>{const u=iabUrl(false);return 'intent://'+u.replace(/^https?:\/\//,'')+'#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';};
 const iabCard=()=>IAB.and?`<h2>請用手機瀏覽器登入</h2><p>${iabHTML()}</p><a class="btn cta" href="${esc(iabIntent())}">用手機瀏覽器打開</a>
-  <p style="margin:18px 0 8px">沒有跳出去的話：<br><b>1.</b> 按畫面右上角的「<b>⋮</b>」<br><b>2.</b> 選「<b>使用外部瀏覽器開啟</b>」</p><button class="btn ghost" type="button" data-iab>複製網址</button><div data-iabmsg role="status"></div>`
+  <p style="margin:18px 0 8px">沒有跳出去的話：<br><b>1.</b> 按畫面右上角的「<b>⋮</b>」或「<b>⋯</b>」<br><b>2.</b> 選「<b>使用外部瀏覽器開啟</b>」</p><button class="btn ghost" type="button" data-iab>複製網址</button><div data-iabmsg role="status"></div>`
   :`<h2>請用手機瀏覽器登入</h2><p>${iabHTML()}</p><button class="btn cta" type="button" data-iab>${IAB.auto?'用手機瀏覽器打開':'複製網址'}</button><div data-iabmsg role="status"></div>`;
 function iabBind(box){$('[data-iab]',box).onclick=e=>iabGo(e.currentTarget,$('[data-iabmsg]',box));}
 function iabDialog(){   // 評價、檢舉等直接要求登入的地方
@@ -2932,7 +2932,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2027-01-02 14:26';
+const APP_VERSION='2027-01-02 14:34';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
