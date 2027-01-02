@@ -1102,7 +1102,7 @@ dialog.pvw[open]{display:flex;flex-direction:column}dialog.pvw::backdrop{backgro
 [data-f="levels"][hidden]{display:none!important}
 
 /* 我的介紹：綠色盾牌＝改了要審核的欄位 */
-.rvs{display:inline-block;line-height:1;white-space:nowrap;margin:0 2px}.rvs svg{vertical-align:-1.5px}#dashForm label:has(.rvs){white-space:nowrap}
+.rvs{display:inline-block;line-height:1;white-space:nowrap;margin-left:2px;color:#64748B;font-size:.7rem;font-weight:500}.note .rvs{margin:0;font-size:1em}#dashForm label:has(.rvs){white-space:nowrap}
 
 /* 審核修改：刪掉的行紅底、新加的行綠底，改到的字加深 */
 .edrow .old>span,.edrow .new>span{display:block;padding:0 6px;border-radius:4px;white-space:pre-wrap}
@@ -1126,3 +1126,7 @@ details.recruit[open] summary i{transform:translateY(2px) rotate(225deg)}
 
 /* 老師表格：最上面說明紅色 * 是必填 */
 .reqtip{margin:0 0 10px;font-weight:600}#tutorForm .req,#dashForm .req,#requestForm .req{font-size:1.25em;line-height:1;margin-left:2px}#tutorForm .inl>legend,#dashForm .inl>legend{white-space:nowrap}.reqtip .req{margin:0 2px 0 0}
+#dashForm label:has(.rvs){letter-spacing:-.3px}#dashForm label:has(.rvs) .req{margin:0 1px}
+/* 我的介紹最上面三張卡片（審核狀態、完整介紹、搜尋設定）：行距縮小，卡片之間留一點空 */
+.card.dtop{padding:12px 18px;margin-bottom:10px;line-height:1.5}.card.dtop h2{margin:0 0 4px;line-height:1.4}.card.dtop p{margin:0 0 8px;line-height:1.5}
+.card.dtop .btn{margin:0;min-height:44px;padding:7px 20px}.card.dtop .agree{margin:0;padding:8px 12px}.card.dtop .fbar{margin:6px 0 2px}.card.dtop>p:last-of-type{margin-bottom:0}.card.dtop>p:has(+.btn){margin-bottom:8px}

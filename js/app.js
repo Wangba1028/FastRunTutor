@@ -70,7 +70,7 @@ const rateUnit=(t,lv)=>lv&&t.rates&&Number(t.rates[lv])?`${lv} 元／時`:`元�
 const friendlyError=e=>/fetch|network|failed|load/i.test((e&&e.message)||'')
   ?'無法連線到資料庫，請檢查網路後再試一次。':'資料暫時無法讀取，請稍後再試。';
 const REVIEW_FIELDS=['name','university','dept','grade','exp','intro','philosophy','high_school','cap_score','gsat','scores','awards','features'];
-const IC_RV='<span class="rvs" role="img" aria-label="改了要審核" title="改了要審核"><svg width="13" height="13" viewBox="0 0 24 24" fill="#16A34A" aria-hidden="true"><path d="M12 1.8 3.5 5v6.3c0 5.2 3.6 9.3 8.5 10.9 4.9-1.6 8.5-5.7 8.5-10.9V5z"/><path d="m8 12 2.9 2.9L16.2 9.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';   // 綠色盾牌＝這個欄位改了要審核
+const IC_RV='<span class="rvs" role="img" aria-label="改了要審核" title="改了要審核">審</span>';   // 小字「審」：已公開的老師改了這欄要重新審核
 const REVIEW_LABEL={name:'姓名',university:'學校',dept:'科系',grade:'身分',exp:'教學經驗',intro:'自我介紹',philosophy:'教學理念',high_school:'高中母校',cap_score:'會考成績',gsat:'學測成績',scores:'成績與獎項',awards:'獎項',features:'教學特色'};
 // 完整介紹：有填高中母校＋成績與檢定；完整度＝選填六項填了幾項
 const UNI_ALIAS={'台灣大學':['台大'],'台灣師範大學':['師大','台師大'],'政治大學':['政大'],'台北大學':['北大'],'台北科技大學':['北科','台北科大'],'台灣科技大學':['台科'],
@@ -2163,13 +2163,13 @@ async function renderDashboard(seq){
   v.innerHTML=`${tabsHTML}<h2>我的介紹</h2>${flash?`<div class="ok" role="status">${esc(flash)}</div>`:''}
     ${rej?`<div class="card rscard rej"><p class="rsbig">審核未通過，請修改後重新送審</p>${t.reject_reason?`<div class="rswhy">原因：${esc(t.reject_reason)}</div>`:''}<ol><li>依照原因修改</li><li>按最下面的「改好了，重新送審」</li></ol>`
       :t.status==='pending'&&t.resubmitted_at?`<div class="card rscard wait"><p class="rsbig">已重新送審，等待審核中</p><p style="margin:0">送出時間：${esc(emTime(t.resubmitted_at))}<br>不用再做其他動作。通過後，家長就能在「找老師」看到您。</p>`
-      :`<div class="card"><h2>審核狀態　<span class="badge ${ST[1]}">${esc(ST[0])}</span></h2><p>${esc(ST[2])}</p>`}
+      :`<div class="card dtop"><h2>審核狀態　<span class="badge ${ST[1]}">${esc(ST[0])}</span></h2><p>${esc(ST[2])}</p>`}
     ${t.status==='approved'&&t.searchable?`<a class="btn ghost" href="#teacher/${t.id}">查看我的介紹</a>`:''}</div>${edCard}
-    ${t.status==='suspended'?'':`<div class="card fulltip"><b>${isFull(t)?'完整介紹':'目前是快速介紹'}</b>${isFull(t)?'家長會看到「完整介紹」標章。':'在第 2 區「基本資料」填上高中母校、會考成績、學測成績其中兩項（約 1 分鐘），會顯示「完整介紹」標章，在找老師裡排得更前面。'}
+    ${t.status==='suspended'?'':`<div class="card dtop fulltip"><b>${isFull(t)?'完整介紹':'目前是快速介紹'}</b>${isFull(t)?'家長會看到「完整介紹」標章。':'在第 2 區「基本資料」填上高中母校、會考成績、學測成績其中兩項（約 1 分鐘），會顯示「完整介紹」標章，在找老師裡排得更前面。'}
       <div class="fbar"><i style="width:${fullPct(t)}%"></i></div><small>介紹完整度 ${fullPct(t)}%</small></div>`}
-    ${t.status==='suspended'?'':`<div class="card" id="searchCard"><h2>搜尋設定</h2><label class="agree"><input type="checkbox" id="searchToggle"${t.searchable?' checked':''}> <span>在「找老師」公開我的介紹，讓家長可以搜尋並邀請我</span></label>
+    ${t.status==='suspended'?'':`<div class="card dtop" id="searchCard"><h2>搜尋設定</h2><label class="agree"><input type="checkbox" id="searchToggle"${t.searchable?' checked':''}> <span>在「找老師」公開我的介紹，讓家長可以搜尋並邀請我</span></label>
       <p class="note" style="margin:6px 0 0">關閉後：家長搜尋不到您，也無法主動邀請您；您仍然可以在「找學生」接單，被您接單的家長看得到您的介紹。切換不需要重新審核，立即生效。</p><div id="searchMsg" role="status"></div></div>${SHOW_SOCIAL?`<div class="card" id="socialCard"><h2>社群宣傳</h2><label class="agree"><input type="checkbox" id="socialToggle"${tcon.social?' checked':''}> <span>${SOCIAL_TEXT}</span></label><div id="socialMsg" role="status"></div></div>`:''}`}
-    <p class="note">${rej?'電話與 Email 不會公開。</p>':t.status==='approved'?`有${IC_RV}的欄位，改了要等平台審核，審核期間家長會看到原本的內容，您不會被下架。其他欄位存檔後馬上生效。</p>`:`修改姓名、學校、科系、身分、高中母校、會考與學測成績、成績與獎項、自我介紹後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、科目、上課地區、上課時段與試教會立即生效。電話與 Email 不會公開。</p>`}
+    <p class="note">${rej?'電話與 Email 不會公開。</p>':t.status==='approved'?`有「${IC_RV}」的欄位，改了要等平台審核，審核期間家長會看到原本的內容，您不會被下架。其他欄位存檔後馬上生效。</p>`:`修改姓名、學校、科系、身分、高中母校、會考與學測成績、成績與獎項、自我介紹後，需要經過審核；審核期間家長仍會看到上次通過的內容，您不會被下架。修改時薪、科目、上課地區、上課時段與試教會立即生效。電話與 Email 不會公開。</p>`}
     <div class="card avcard" id="avatarCard"><h2>大頭照</h2>
       <div class="avrow"><div id="avPreview">${avatarTag(t,'av lg')}</div>
         <div><p class="note" style="margin:0 0 8px">支援 JPG、PNG、WebP，單張最大 2MB。上傳前會自動裁成正方形並壓縮。${rej?'換好後請按最下面的「改好了，重新送審」。':'更換照片不需要重新審核。'}</p>
@@ -2216,7 +2216,7 @@ async function renderDashboard(seq){
       f.requestSubmit();};
   }
   setupHighlights($('#dashForm'),t);
-  if(t.status==='approved')REVIEW_FIELDS.forEach(k=>{   // 已公開的老師：改了要審核的欄位，名稱後面加綠色盾牌
+  if(t.status==='approved')REVIEW_FIELDS.forEach(k=>{   // 已公開的老師：改了要審核的欄位，名稱後面加小字「審」
     const b=$(`#dashForm [data-f="${k}"]`),l=b&&$('label',b);if(l)l.insertAdjacentHTML('beforeend',IC_RV);});
   placeDashCards($('#dashForm'));
   setupAvatarCard(t);setupPhotosCard(t);
@@ -2922,7 +2922,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2027-01-02 12:27';
+const APP_VERSION='2027-01-02 12:35';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
