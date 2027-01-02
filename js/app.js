@@ -278,6 +278,12 @@ const Store={
     return data?normalizeTeacher(data):null;
   },
   // 取得「自己」的老師介紹與私人資料（RLS：只能讀到自己的）
+  async founderCard(id){   // 卡片預覽要不要畫創始會員外框：已登記的看本人，還沒登記的看活動是否進行中
+    if(!DB)return false;
+    if(id){const {data,error}=await DB.rpc('is_founder',{p_teacher_id:id});if(error)throw error;return data===true;}
+    const {data,error}=await DB.from('founder_program').select('start_at,end_at').eq('id',1).maybeSingle();if(error)throw error;
+    const n=Date.now();return !!data&&new Date(data.start_at)<=n&&(!data.end_at||new Date(data.end_at)>n);
+  },
   async getMyTeacher(){
     if(!DB||!Auth.user)return {teacher:null,private:null};
     const {data:t,error}=await DB.from('teachers').select('*').eq('user_id',Auth.user.id).maybeSingle();
@@ -1011,18 +1017,19 @@ function setupHighlights(form,base){
         $('#regAvPrev',row).innerHTML=`<img class="av avimg" src="${form._avUrl}" alt="預覽">`;$('#regAvMsg',row).textContent='已選好，送出登記時一起上傳';draw();}
       catch(err){$('#regAvMsg',row).innerHTML=`<span class="err">${esc(avatarError(err))}</span>`;}};
   }
-  const pv=document.createElement('div');pv.className='hiprev';pv.innerHTML='<p class="hipl">家長在卡片上會看到：</p><div class="hicard" aria-hidden="true"></div>';box.appendChild(pv);
+  const pv=document.createElement('div');pv.className='hiprev';pv.innerHTML='<p class="hipl">家長在卡片上會看到：</p><div class="hicard" aria-hidden="true"></div>';$('.his',box).after(pv);let fdr=false;   // 卡片預覽放在框的最上面；fdr＝創始會員，卡片加外框
   const v=n=>{const el=form.elements[n];return el&&typeof el.value==='string'&&!el.length?el.value.trim():(el&&el.tagName==='SELECT'?el.value:'');};
   const ck=n=>$$(`input[name="${n}"]:checked`,form).map(i=>i.value);
   const ratesNow=()=>{const o=Object.fromEntries($$('input[name="rates"]',form).map(i=>[i.dataset.lv,Number(i.value.trim())]).filter(x=>x[1]>=100)),a=Object.values(o);return {rates:o,rate:a.length?Math.min(...a):0};};
   const draw=()=>{const t={id:(base&&base.id)||1,reviews:(base&&base.reviews)||[],match_count:(base&&base.match_count)||0,avatar_url:base?base.avatar_url:null,photo_url:base?base.photo_url:null,dept:'',
       name:v('name')||'（姓名）',university:v('university')||'（學校）',grade:v('grade'),...ratesNow(),subjects:ck('subjects'),districts:ck('districts'),
-      high_school:v('high_school'),cap_score:v('cap_score'),gsat:v('gsat'),slots:ck('slots'),trial:v('trial')};
+      high_school:v('high_school'),cap_score:v('cap_score'),gsat:v('gsat'),slots:ck('slots'),trial:v('trial'),is_founder:fdr};
     form._cur=()=>({...t,levels:ck('levels'),intro:v('intro')||'（自我介紹）',scores:v('scores'),awards:'',exp:'',philosophy:'',features:'',photos:base?arr(base.photos):[],photoUrls:base?null:(form._phs||[]).map(x=>x.url)});
     $('.hicard',pv).innerHTML=cardHTML(t,'');
     if(form._avUrl){const ph=$('.hicard .tcxphoto',pv);if(ph)ph.outerHTML=`<img class="tcxphoto avimg" src="${form._avUrl}" alt="">`;}};
   form._hiDraw=draw;
   form.addEventListener('input',draw);form.addEventListener('change',draw);draw();
+  Store.founderCard(base&&base.id).then(x=>{if(x){fdr=true;draw();}}).catch(()=>{});
   // 已通過的老師：小卡片補上真的評價與媒合次數（跟家長看到的一樣）；讀不到就維持原樣
   if(base&&base.status==='approved')Store.getTeacher(base.id).then(x=>{if(x){base.reviews=x.reviews;base.match_count=x.match_count;draw();}}).catch(()=>{});
   // 預覽我的履歷：用表單目前的內容畫出家長看到的整頁，只看、不存檔
@@ -2932,7 +2939,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2027-01-02 18:47';
+const APP_VERSION='2027-01-02 18:57';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
