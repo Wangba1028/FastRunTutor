@@ -1088,8 +1088,8 @@ function renderInvite(v,seq,inv,x){
   const go='使用 Google 登入並加入';
   const cta=()=>IAB?`<div class="card form" data-iabbox style="margin:12px 0 0;border:2px solid var(--blue)">${iabCard().replace('請用手機瀏覽器登入','想加入，請改用手機瀏覽器打開')}</div>`:`<button class="btn cta" type="button" data-inv="go">${go}${FINGER}</button>`;
   v.innerHTML=`<div class="card form" id="invJoin"><h2>${esc(d.name)}老師，這是我們幫您做的介紹</h2>
-    <p style="margin:0">內容來自您在 Facebook 的公開貼文，<strong>現在還沒有公開，家長看不到</strong>。新平台推廣期間，老師免費註冊、免費刊登履歷，無論主動接案或主動聯絡家長，都不收取任何費用！</p>${IAB?cta():`<p>覺得可以的話，照下面做就能加入：</p>
-    <ol style="margin:8px 0;padding-left:1.4em"><li>用 Google 登入，選擇要<strong>綁定的帳號</strong>（以後都用這個帳號登入）</li><li>補上電話${rate?'和時薪':''}，內容要改也可以改</li><li>勾選同意，送出</li></ol>
+    <p style="margin:0"><strong>現在還沒有公開，家長看不到</strong>。新平台推廣期間，老師免費註冊、免費刊登履歷，無論主動接案或主動聯絡家長，都不收取任何費用！</p>${IAB?cta():`<p style="margin:0">覺得可以的話，照下面做就能加入：</p>
+    <ol style="margin:0;padding-left:1.4em"><li>用 Google 登入，選擇要<strong>綁定的帳號</strong>（以後都用這個帳號登入）</li><li>填上<strong>必填資料</strong>（電話${rate?'、時薪':''}），內容要改也可以改</li><li>勾選同意，送出</li></ol>
     ${cta()}`}<div id="invMsg" role="alert"></div><p class="note" style="margin:10px 0 0">不需要的話不用理會，${days} 天後會自動刪除。也可以<button type="button" class="linkbtn" data-inv="no">現在就刪除</button></p></div>
     <h2 style="margin:22px 0 4px">家長搜尋時看到的字卡</h2><div class="cards invcard" style="display:block;max-width:440px">${cardHTML(t)}</div>
     <h2 style="margin:22px 0 10px">家長點進去看到的履歷</h2><div class="tpmain">${teacherMainHTML(t)}</div>`;
@@ -2924,7 +2924,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2027-01-02 12:45';
+const APP_VERSION='2027-01-02 12:49';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
