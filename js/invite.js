@@ -38,7 +38,7 @@ function parse(raw){
   const contact=lines.filter(l=>CONTACT.test(l.x)&&(HARD.test(l.x)||!/地點|區|捷運|車站|成績|時間|科目|批改|價格|距離|試[教聽]/.test(l.x.replace(/^.*聯絡.*$/,''))));contact.forEach(l=>used.add(l));
   let m;
   // 小標題（單獨一行的「教學科目」「成績」…）底下的每一行都算那一段
-  const HEAD=[['edu',/^(?:學歷|學經歷|(?:就學|求學|學習)經歷|就讀學校|學校|基本資料|個人資料|學歷背景)$/],['subrate',/^可?教學科目與時薪$/],['sub',/^(?:教學|授課|可教|任教|可教學)?(?:科目|範圍|項目)$/],['score',/^(?:考試|學測|會考|個人|大考|各項|考試)?成績(?:背景|與語言檢定)?$|^(?:學業|學科|大考|高中學業)表現(?:經歷)?$|^檢定與學業表現$|^我的成績$/],['awards',/^(?:特殊|得獎|獲獎|其他|競賽|個人)?(?:經歷|獎項|事蹟|表現|紀錄)$/],['exp',/^(?:教學|家教|任教|過去)?(?:經驗|資歷)(?:僅.*)?$|^(?:教學|家教|授課|相關)經歷(?:僅.*)?$/],['rate',/^(?:期望|期待|希望)?(?:薪資|待遇|薪資待遇|時薪|費用|收費|收費標準|鐘點費?|授課費用|報價)(?:可議|線上.*|每堂.*)?$/],['area',/^(?:上課|授課|教學)?(?:地點|地區|區域)(?:其他.*)?$/],['time',/^(?:上課|可上課|授課|教學|可授課|可配合)?(?:時間|時段)$/],['intro',/^(?:自我介紹|關於我|簡介|自介|個人特質|特質|個人簡歷)$/],['philosophy',/^(?:教學理念|理念)(?:與自我介紹|及方法)?$|^個人特色與教學理念$/],['features',/^(?:教學特色|教學方式|教學方法|上課方式|特色|教學風格(?:與專長)?|教學方式與個人特質|我的教學方式|提供資源)$/],['contact',/^(?:聯絡方式|聯絡|聯絡資訊|聯絡我)$/]];
+  const HEAD=[['edu',/^(?:學歷|學經歷|(?:就學|求學|學習)經歷|就讀學校|學校|基本資料|個人資料|學歷背景)$/],['subrate',/^可?教學科目與時薪$/],['sub',/^(?:教學|授課|可教|任教|可教學)?(?:科目|範圍|項目)$/],['what',/^(?:教學|授課|上課|家教)內容$/],['score',/^(?:考試|學測|會考|個人|大考|各項|考試)?成績(?:背景|與語言檢定)?$|^(?:學業|學科|大考|高中學業)表現(?:經歷)?$|^檢定與學業表現$|^我的成績$/],['awards',/^(?:特殊|得獎|獲獎|其他|競賽|個人)?(?:經歷|獎項|事蹟|表現|紀錄)$/],['exp',/^(?:教學|家教|任教|過去)?(?:經驗|資歷)(?:僅.*)?$|^(?:教學|家教|授課|相關)經歷(?:僅.*)?$/],['rate',/^(?:期望|期待|希望)?(?:薪資|待遇|薪資待遇|時薪|費用|收費|收費標準|鐘點費?|授課費用|報價)(?:可議|線上.*|每堂.*)?$/],['area',/^(?:上課|授課|教學)?(?:地點|地區|區域)(?:其他.*)?$/],['time',/^(?:上課|可上課|授課|教學|可授課|可配合)?(?:時間|時段)$/],['intro',/^(?:自我介紹|關於我|簡介|自介|個人特質|特質|個人簡歷)$/],['philosophy',/^(?:教學理念|理念)(?:與自我介紹|及方法)?$|^個人特色與教學理念$/],['features',/^(?:教學特色|教學方式|教學方法|上課方式|特色|教學風格(?:與專長)?|教學方式與個人特質|我的教學方式|提供資源)$/],['contact',/^(?:聯絡方式|聯絡|聯絡資訊|聯絡我)$/]];
   {let sec='';lines.forEach(l=>{const c=l.x.replace(/\([^)]*\)?/g,'').replace(/[^\u4e00-\u9fa5a-z0-9]/gi,'');if(!c){if(l.x.trim())l.sec=sec;return;}const h=HEAD.find(x=>x[1].test(c));if(h&&(!/\d/.test(c)||/線上/.test(c))){sec=h[0];l.head=true;used.add(l);}else l.sec=sec;});}
   lines.forEach(l=>{if(l.sec==='sub'||l.sec==='subrate')l.x=l.x.replace(/高[一二三]/g,'高中').replace(/國[一二三]/g,'國中');if(/^\s*#/.test(l.r)||/^\s*[^\u4e00-\u9fa5]{0,4}(?:誠)?(?:徵|找)學生.{0,12}$/.test(l.x))used.add(l);});
   const inSec=k=>lines.filter(l=>l.sec===k&&l.x.trim()&&!contact.includes(l));
@@ -87,20 +87,21 @@ function parse(raw){
   // 階段與科目
   const LV={'國小':['國小'],'小學':['國小'],'國中':['國中'],'高中':['高中'],'國高中':['國中','高中'],'中小學':['國小','國中'],'國中小':['國小','國中']};
   const SUB=[['國語','國'],['國文','國'],['英文','英'],['英語','英'],['美語','英'],['數學A','數A'],['數學B','數B'],['數學','數'],['數A','數A'],['數B','數B'],['自然','自'],['社會','社'],['作文','作'],['閱讀','讀'],['理化','理化'],['物理','物'],['化學','化'],['生物','生'],['地球科學','地科'],['地科','地科'],['歷史','歷'],['地理','地'],['公民','公'],['全科','全'],['各科','全'],['文科','文'],['理科','理']];
-  const MAP={'國小':{國:['國語'],英:['英文'],數:['數學'],自:['自然'],社:['社會'],作:['作文'],讀:['閱讀理解'],全:SBL['國小'].slice(0,5)},'國中':{國:['國文'],英:['英文'],數:['數學'],自:['理化','生物','地球科學'],理:['數學','理化'],文:['國文','英文'],社:['歷史','地理','公民'],理化:['理化'],物:['理化'],化:['理化'],生:['生物'],地科:['地球科學'],歷:['歷史'],地:['地理'],公:['公民'],全:SBL['國中']},'高中':{國:['國文'],英:['英文'],數:['數學A','數學B'],'數A':['數學A'],'數B':['數學B'],自:['物理','化學','生物','地球科學'],理化:['物理','化學'],社:['歷史','地理','公民與社會'],物:['物理'],化:['化學'],生:['生物'],地科:['地球科學'],歷:['歷史'],地:['地理'],公:['公民與社會']}};
+  const MAP={'國小':{國:['國語'],英:['英文'],數:['數學'],自:['自然'],社:['社會'],作:['作文'],讀:['閱讀理解'],全:SBL['國小'].slice(0,5)},'國中':{國:['國文'],英:['英文'],數:['數學'],自:['理化','生物','地球科學'],理:['數學','理化'],文:['國文','英文'],社:['歷史','地理','公民'],理化:['理化'],物:['理化'],化:['理化'],生:['生物'],地科:['地球科學'],歷:['歷史'],地:['地理'],公:['公民'],全:SBL['國中']},'高中':{國:['國文'],英:['英文'],數:['數學A','數學B'],'數A':['數學A'],'數B':['數學B'],自:['物理','化學','生物','地球科學'],理化:['物理','化學'],社:['歷史','地理','公民與社會'],物:['物理'],化:['化學'],生:['生物'],地科:['地球科學'],歷:['歷史'],地:['地理'],公:['公民與社會'],全:SBL['高中']}};
   const tok=new RegExp('(國高中|國中小|中小學|國小|小學|國中|高中)|('+SUB.map(x=>x[0]).join('|')+')','g');
-  const subs=new Set(),lvAll=new Set(),loose=[];let anyLv=new Set();
+  const subs=new Set(),lvAll=new Set(),loose=[];let allS=false;let anyLv=new Set();
   const skip=/級分|會考|學測|畢業|多益|指考|分科|獎|競賽|第[一二三]名|就讀|我是|[^師老]系/;
   const subOnly=[...inSec('sub'),...inSec('subrate')].some(l=>/[國英數自社理]/.test(l.x));const SH={'化學':'化','生物':'生','作文':'作','物理':'物','理化':'理化','國':'國','英':'英','數':'數','自':'自','社':'社','理':'理化','物':'物','化':'化','生':'生'};
   lines.forEach(l=>{if(used.has(l)||subOnly&&l.sec!=='sub'&&l.sec!=='subrate'||['exp','awards','rate','score','edu'].includes(l.sec))return;let cur=[],run=false;
     {const re=/(國高中|國中小|中小學|國小|小學|國中|高中)(?:家教)?\s*[:：|]?\s*(?:學測)?((?:數[AB]|物理|理化|化學|生物|作文|[國英數自社理物化生])(?:[、,\/\s]*(?:數[AB]|物理|理化|化學|生物|作文|[國英數自社理物化生]))+)(?![\u4e00-\u9fa5])/g;let k;while((k=re.exec(l.x))){const cs=k[2].match(/數[AB]|物理|理化|化學|生物|作文|[國英數自社理物化生]/g);if(cs.length<2)continue;LV[k[1]].forEach(L=>cs.forEach(c=>(MAP[L][SH[c]||c]||[]).forEach(n=>{subs.add(L+n);lvAll.add(L);anyLv.add(L);})));mark('subjects',l.s+k.index,l.s+k.index+k[0].length);}}tok.lastIndex=0;let k;const cl=i=>{const a=Math.max(...[',','。',';',' '].map(c=>l.x.lastIndexOf(c,i-1)))+1,m2=l.x.slice(i).search(/[,。; ]/);return l.x.slice(a,m2<0?l.x.length:i+m2);};
     while((k=tok.exec(l.x))){const s2=skip.test(l.x)&&(skip.test(cl(k.index))||!/教/.test(l.x));const pre=l.x[k.index-1]||'';
       if(k[1]){if(s2&&!/教|科目|輔導/.test(l.x))continue;if(s2&&/^(畢業|時)/.test(l.x.slice(k.index+k[0].length)))continue;if(h&&l.s+k.index<h.b&&l.s+k.index+k[0].length>h.a)continue;if(!run)cur=[];run=true;cur=[...new Set([...cur,...LV[k[1]]])];cur.forEach(x=>anyLv.add(x));mark('subjects',l.s+k.index,l.s+k.index+k[0].length);}
-      else{run=false;if(l.x[k.index+k[0].length]==='系'||s2&&!/可教|可以教|能教|專教|教授|科目|教學範圍|授課/.test(l.x))continue;const c=SUB.find(x=>x[0]===k[2])[1];if(/經驗|教過/.test(l.x)&&!/可教|科目|教學範圍/.test(l.x)&&!cur.length)continue;
+      else{run=false;if(l.x[k.index+k[0].length]==='系'||s2&&!/可教|可以教|能教|專教|教授|科目|教學範圍|授課/.test(l.x))continue;const c=SUB.find(x=>x[0]===k[2])[1];if(c==='全')allS=true;if(/經驗|教過/.test(l.x)&&!/可教|科目|教學範圍/.test(l.x)&&!cur.length)continue;
         if(cur.length){const ok=cur.filter(L=>MAP[L][c]);(ok.length?ok:[...anyLv].filter(L=>MAP[L][c])).forEach(L=>MAP[L][c].forEach(n=>{subs.add(L+n);lvAll.add(L);}));}else loose.push(c);mark('subjects',l.s+k.index,l.s+k.index+k[0].length);}}});
   let sst='ok',swhy='';
   if(loose.length){const L=(lvAll.size?[...lvAll]:[...anyLv]);if(!subs.size&&L.length){loose.forEach(c=>L.forEach(x=>(MAP[x][c]||[]).forEach(n=>{subs.add(x+n);lvAll.add(x);})));sst='chk';swhy='科目和階段分開寫，請確認';}else if(!subs.size){sst='chk';swhy='沒寫國小、國中還是高中';}}
   if([...subs].some(x=>x==='高中數學A')&&[...subs].some(x=>x==='高中數學B')&&!/數\s*(學)?[AB]/.test(t)){sst='chk';swhy='只寫「高中數學」，先勾 A 和 B';}
+  if(allS&&subs.size){sst='chk';swhy='原文寫「全科」，已經全部勾起來，請確認';}
   const order=[];Object.keys(SBL).forEach(L=>SBL[L].forEach(n=>{if(subs.has(L+n))order.push(L+n);}));
   if(order.length)set('subjects',order,sst,swhy);else if(swhy)set('subjects',[],'miss',swhy);
   const lv=Object.keys(SBL).filter(x=>lvAll.has(x));if(lv.length)set('levels',lv,sst);
@@ -141,7 +142,7 @@ function parse(raw){
   const FK=['name','university','grade','rate','high_school','cap_score','gsat','subjects','districts','slots','trial'];const rest=[];
   lines.forEach(l=>{if(used.has(l)||!l.x.trim())return;let c=0;const on=new Uint8Array(l.x.length);M.forEach(([a,b,k])=>{if(FK.includes(k))for(let i=Math.max(a,l.s);i<Math.min(b,l.e);i++)on[i-l.s]=1;});c=on.reduce((x,y)=>x+y,0);
     const left=[...l.x].filter((ch,i)=>!on[i]&&/[\u4e00-\u9fa5a-z]/i.test(ch)).length;
-    if(left>=9||(!c&&left>=5&&!/^[【\[#]/.test(l.x.trim()))){rest.push(clean(l.r));mark('intro',l.s,l.e);}});
+    if(left>=9||c&&left>=3&&/不接|不教/.test(l.x)||(!c&&left>=5&&!/^[【\[#]/.test(l.x.trim()))){rest.push(clean(l.r));mark('intro',l.s,l.e);}});
   const V=k=>F[k]?F[k].v:'',box=(t,x)=>x.trim()?`【${t}】\n${x.trim()}`:'';
   const placeL=inSec('area').filter(l=>/捷運|到府|咖啡|公館|附近|站|圖書館/.test(l.x)).map(l=>clean(l.r)),trL=lines.filter(l=>/試[教聽]/.test(l.x)&&/半|減|\d{3}|小時/.test(l.x)&&!contact.includes(l)).map(l=>clean(l.r)),tmL=inSec('time').map(l=>clean(l.r));
   const arr=[...new Set([...placeL,...tmL,...trL])].map(x=>x.replace(/^線上[、,\/]\s*/,'').replace(/[、,，\/]?\s*(?:也可|可|亦可)?線上(?:教學|上課|授課)?(?:\([^)]*\)|（[^）]*）)?\s*$/,'').replace(/^(?:地點|時間|上課地點|上課時間)\s*[:：|｜]\s*/,'')).filter(x=>x&&!/^線上$/.test(x)).join('\n');
@@ -188,7 +189,7 @@ async function render(el,seq){
 }
 function form(){
   box.innerHTML=`<div class="ic"><p class="note">貼上老師的整段貼文，右邊會自動填好。檢查後存檔，就能下載圖片、複製文字傳給老師。老師加入前，家長看不到。</p>
-  <div class="bar"><button class="btn cta" id="ivGo" type="button" style="margin:0">${editId?'存檔':'存檔，產生邀請碼'}</button><button class="lnk" id="ivClr" type="button">全部清空</button><span class="note" id="ivMsg" role="status" style="margin:0"></span></div>
+  <div class="bar"><button class="btn cta" id="ivGo" type="button" style="margin:0">${editId?'存檔':'存檔，產生邀請碼'}</button><button class="lnk" id="ivPv" type="button">預覽圖片</button><button class="lnk" id="ivClr" type="button">全部清空</button><span class="note" id="ivMsg" role="status" style="margin:0"></span></div>
   <div id="ivDup"></div><div class="cols"><section class="pane left"><h2><span>貼上的整段文字</span><button class="lnk" id="ivEdit" type="button" hidden>修改原文</button></h2>
   <textarea id="ivSrc" aria-label="老師的貼文" placeholder="把老師的整段文字貼在這裡，右邊會自動判讀"></textarea><div id="ivView" hidden></div>
   <p style="margin:12px 0 0"><label for="ivGroup" style="font-weight:600">在哪個社團看到的（選填）</label><input type="text" id="ivGroup" maxlength="60" placeholder="例如：台北家教社團" value="${esc(group)}"></p></section>
@@ -201,7 +202,7 @@ function form(){
   fs.addEventListener('focusin',e=>{const f=e.target.closest('.fr');if(f){const r=light(f.dataset.f),p=q('#ivView');if(r[0]&&p.scrollHeight>p.clientHeight)p.scrollTop=r[0].offsetTop-p.offsetTop-60;}});
   fs.addEventListener('change',e=>{if('later' in e.target.dataset){const k=e.target.dataset.later,on=e.target.checked;D[LT[k]]=on;D[k]=k==='rates'?{}:[];if(k==='subjects'){D.rate_later=on;D.rates={};}draw();return;}const L=e.target.dataset.r,k=e.target.dataset.i;if(L){D.rates=Object.assign({},D.rates);const n=Number(e.target.value.replace(/[^\d]/g,''));if(n)D.rates[L]=n;else delete D.rates[L];done('rates');draw();}else if(k){D[k]=e.target.value.trim();done(k);draw();}});
   fs.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=b.dataset.c;if(lt(k)){D[LT[k]]=false;if(k==='subjects')D.rate_later=false;}const a=new Set(arr(D[k])),v=b.dataset.v;a.has(v)?a.delete(v):a.add(v);const all=k==='subjects'?LV.flatMap(L=>SBL[L].map(y=>L+y)):k==='slots'?SLOT:DIST;D[k]=all.filter(x=>a.has(x));done(k);draw();light(k);});
-  const nv=$('.nav');if(nv)box.style.setProperty('--ivt',nv.offsetHeight+'px');box.style.setProperty('--ivbg',getComputedStyle(document.body).backgroundColor);q('#ivGo').onclick=save;q('#ivClr').onclick=()=>{reset();form();q('#ivSrc').focus();};
+  const nv=$('.nav');if(nv)box.style.setProperty('--ivt',nv.offsetHeight+'px');box.style.setProperty('--ivbg',getComputedStyle(document.body).backgroundColor);q('#ivGo').onclick=save;q('#ivPv').onclick=preview;q('#ivClr').onclick=()=>{reset();form();q('#ivSrc').focus();};
   view(!!R&&!!src);draw();list();
 }
 function reset(){D={};R=null;src='';editId=null;force=false;dup=null;dupKey='';}
@@ -227,7 +228,7 @@ function draw(){
   q('#ivSum').innerHTML=on?`<span style="background:#DCFCE7;color:#15803D">抓到 ${n.ok} 項</span>${n.chk?`<span style="background:#FFEDD5;color:#C2410C">請確認 ${n.chk} 項</span>`:''}${n.miss?`<span style="background:#DC2626;color:#fff">要補 ${n.miss} 項</span>`:''}`:'<span style="background:#E2E8F0;color:#475569">還沒貼上文字</span>';
   q('#ivSkip').innerHTML=R&&R.contact.length?'<p class="note" style="margin:8px 0">左邊劃掉的是<strong>聯絡方式</strong>，不會放進老師介紹；電話等老師加入時自己填。</p>':'';
   q('#ivCard').innerHTML=on&&D.name?cardHTML(teacher(D))+'<p class="note" style="text-align:center;margin:4px 0 0">家長會看到的卡片</p>':'';noRate(q('#ivCard'),D);
-  q('#ivGo').disabled=!on||n.miss>0||block();q('#ivMsg').innerHTML=on&&n.miss?`<b style="color:#B91C1C">還有 ${n.miss} 項要補：${FD.filter(f=>stOf(f)==='miss').map(f=>f[1]).join('、')}</b>`:'';check();
+  q('#ivGo').disabled=!on||n.miss>0||block();q('#ivPv').disabled=!on;q('#ivMsg').innerHTML=on&&n.miss?`<b style="color:#B91C1C">還有 ${n.miss} 項要補：${FD.filter(f=>stOf(f)==='miss').map(f=>f[1]).join('、')}</b>`:'';check();
 }
 /* 有沒有傳過：姓名＋學校都有時才查 */
 const block=()=>!!dup&&dup.kind!=='none'&&!(dup.invite&&dup.invite.id===editId)&&(['teacher','declined','active','draft','joined'].includes(dup.kind)||!force);
@@ -247,6 +248,16 @@ function dupDraw(){
   if(!T){el.innerHTML='';return;}
   el.innerHTML=`<div class="ivdup ${T[0]}" role="alert"><b>${T[1]}</b><p>${T[2]}</p><div class="ivbtns">${T[3]}${nx}</div></div>`;
   el.onclick=e=>{const x=(e.target.closest('[data-x]')||{dataset:{}}).dataset.x;if(x==='next'){reset();form();q('#ivSrc').focus();}else if(x==='open')show(d.invite);else if(x==='force'){force=true;draw();}};
+}
+/* 存檔前先看老師會收到的長圖（邀請碼存檔後才有） */
+function preview(){
+  const d=document.createElement('dialog'),i={code:'存檔後產生',data:Object.assign({},D,{name:D.name||'（姓名）'})};d.className='pvw';d.setAttribute('aria-label','預覽圖片');
+  d.innerHTML=`<div class="pvwh"><div><b>老師會收到的圖</b><small>這是預覽，還沒有存檔</small></div><button type="button" class="btn ghost sm" data-x>返回</button></div><div class="pvwb" style="overflow-x:hidden"><div data-w style="margin:0 auto;overflow:hidden"><div data-s style="width:520px;transform-origin:0 0">${longHTML(i)}</div></div></div>`;
+  const off=()=>d.close(),fit=()=>{const k=Math.min(1,$('.pvwb',d).clientWidth/552),x=$('[data-s]',d);x.style.transform=`scale(${k})`;const w=$('[data-w]',d);w.style.width=520*k+'px';w.style.height=x.offsetHeight*k+'px';};
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-x]'))d.close();else e.preventDefault();});
+  d.addEventListener('close',()=>{removeEventListener('hashchange',off);removeEventListener('resize',fit);document.documentElement.classList.remove('pvwon');d.remove();});
+  addEventListener('hashchange',off);addEventListener('resize',fit);noRate(d,i.data);
+  document.documentElement.classList.add('pvwon');document.body.appendChild(d);d.showModal();fit();$('.pvwb',d).scrollTop=0;
 }
 async function save(){
   const b=q('#ivGo'),m=q('#ivMsg'),d={};KEYS.forEach(k=>{if(k==='rates'){d.rates={};if(D.rate_later)d.rate_later=true;else lvs().forEach(L=>{d.rates[L]=D.rates[L];});}else{if(lt(k))d[LT[k]]=true;d[k]=D[k]||(['slots','subjects','districts'].includes(k)?[]:'');}});
