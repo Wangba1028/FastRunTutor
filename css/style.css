@@ -1140,3 +1140,6 @@ details.recruit[open] summary i{transform:translateY(2px) rotate(225deg)}
 .menu-btn{position:relative}.menu-btn>.tapfinger{display:none;left:-34px;right:auto;bottom:calc(50% - 14px);animation-name:tapfingerR}.menu-btn>.tapfinger svg{transform:rotate(90deg)}
 body:has([data-page="home"]:not([hidden])) .menu-btn[aria-expanded="false"]>.tapfinger{display:block}
 @media(max-width:350px){.recruit summary>.tapfinger{display:none}}   /* 很窄的手機放不下 */
+/* 首頁「找家教」「當家教」：小手在字的上面往下指 */
+.door b{position:relative}.door b>.tapfinger{right:auto;left:calc(1.5em - 14px);bottom:calc(100% - 3px);animation-name:tapfingerD}.door b>.tapfinger svg{transform:rotate(180deg)}
+@keyframes tapfingerD{0%,27%,55%,100%{transform:none}14%,41%{transform:translateY(4px)}}
