@@ -742,17 +742,17 @@ const FREQ=['每週 1 次','每週 2 次','每週 3 次以上','每兩週 1 次'
 const PRIVATE_HINT='僅供平台聯絡，不會公開顯示。';
 const TUTOR_FIELDS=[   // 順序跟家長看到的老師介紹頁一樣
  {type:'section',no:'1',kind:'tpv',label:'聯絡資料',hint:'不公開'},
- {name:'email',label:'Email',type:'email',required:true,inline:true,noMark:true,attrs:'maxlength="100" autocomplete="email"'},
- {name:'phone',label:'電話',type:'tel',required:true,inline:true,noMark:true,errInBox:true,attrs:'maxlength="20" autocomplete="tel" placeholder="必填，09xx-xxx-xxx"'},
+ {name:'email',label:'Email',type:'email',required:true,inline:true,attrs:'maxlength="100" autocomplete="email"'},
+ {name:'phone',label:'電話',type:'tel',required:true,inline:true,errInBox:true,attrs:'maxlength="20" autocomplete="tel" placeholder="09xx-xxx-xxx"'},
  {type:'section',no:'2',kind:'tpub',label:'基本資料',hint:'家長看得到'},
- {name:'name',label:'姓名',required:true,inline:true,noMark:true,attrs:'maxlength="50" autocomplete="name"'},
- {name:'university',label:'學校科系',required:true,inline:true,noMark:true,attrs:'maxlength="100" placeholder="例如：台灣大學 電機系"'},
- {name:'grade',label:'身分',type:'select',options:CONFIG.grades,optLabels:{'現役學生':'大學生（含研究生）','社會人士':'社會人士（已畢業或在職）'},required:true,inline:true,noMark:true},
- {name:'rates',label:'時薪',type:'rates',required:true,inline:true,noMark:true,hint:'有教的才填（元／時）'},
+ {name:'name',label:'姓名',required:true,inline:true,attrs:'maxlength="50" autocomplete="name"'},
+ {name:'university',label:'學校科系',required:true,inline:true,attrs:'maxlength="100" placeholder="例如：台灣大學 電機系"'},
+ {name:'grade',label:'身分',type:'select',options:CONFIG.grades,optLabels:{'現役學生':'大學生（含研究生）','社會人士':'社會人士（已畢業或在職）'},required:true,inline:true},
+ {name:'rates',label:'時薪',type:'rates',required:true,inline:true,hint:'有教的才填（元／時）'},
  {name:'high_school',label:'高中母校',inline:true,noMark:true,attrs:'maxlength="100" placeholder="選填，例如：建國中學、北一女中 數理資優班"'},
  {name:'cap_score',label:'會考成績',type:'select',first:'選填',options:['5A 以上','4A 以上','不提供'],inline:true,noMark:true},
  {name:'gsat',label:'學測成績',inline:true,noMark:true,attrs:'maxlength="40" placeholder="選填，例如：數學 15、英文 14"'},
- {name:'slots',label:'上課時段',type:'checks',inline:true,required:true,noMark:true,options:['平日白天','平日晚上','週六','週日','時間可討論']},
+ {name:'slots',label:'上課時段',type:'checks',inline:true,required:true,options:['平日白天','平日晚上','週六','週日','時間可討論']},
  {name:'trial',label:'試教',type:'select',first:'選填',inline:true,noMark:true,options:['免費試教','比照正式薪資','可討論','不提供']},
  {type:'section',no:'3',kind:'tpub',label:'成績與獎項（選填）',hint:'家長看得到'},
  {name:'scores',label:'成績與獎項',noMark:true,type:'textarea',max:2000,big:true,placeholder:'自己排版就好，例如：\n分科測驗國文 60 級分\n多益 930\n全國科展物理科第二名'},
@@ -760,8 +760,8 @@ const TUTOR_FIELDS=[   // 順序跟家長看到的老師介紹頁一樣
  {name:'intro',label:'自我介紹',type:'textarea',required:true,noMark:true,min:20,max:2000,big:true,placeholder:'至少 20 字，可以照這 4 段寫：\n【教學經驗】\n教過誰、教多久、學生進步多少\n【教學方式】\n怎麼教、用什麼教材、怎麼回報\n【我的特色】\n擅長什麼、個性、自己的讀書方法\n【上課安排】\n方便的捷運站、到府或咖啡廳\n長期或寒暑假、試教價錢\n※ 請不要寫電話、LINE'},
  {type:'section',no:'5',kind:'tpub',label:'上課資訊（必填）',hint:'家長看得到'},
  {name:'levels',label:'學生階段',type:'checks',options:CONFIG.levels,inline:true,noMark:true},
- {name:'subjects',label:'可教科目',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true,noMark:true},
- {name:'districts',label:`上課地區（${CITY.name}，可複選）`,type:'checks',options:DISTRICTS,required:true,noMark:true}];
+ {name:'subjects',label:'可教科目',type:'checks',options:CONFIG.subjects,groups:CONFIG.levels.map(l=>({label:l,options:SBL[l].map(n=>l+n)})),required:true},
+ {name:'districts',label:`上課地區（${CITY.name}，可複選）`,type:'checks',options:DISTRICTS,required:true}];
 TUTOR_FIELDS.forEach(f=>{if(f.name&&f.type!=='checks'&&f.type!=='rates')f.errInBox=true;});   // 老師介紹：沒填的提示一律放進格子裡
 const MODES=['到府面對面','外地點面對面（如圖書館、咖啡廳）','皆可'];
 const CONSENT_VERSION='v5-2026-12-26';   // 同意文字改版就要換版本號（資料庫會記錄家長同意的是哪一版；各版文字見 supabase/consent_versions.md）
@@ -986,6 +986,7 @@ function renderLoginPrompt(box,msg){
 }
 // 「我的亮點」：老師卡片上看得到的欄位都包進黃框，下面放找老師卡片的即時預覽（跟著表單內容更新）
 function setupHighlights(form,base){
+  if(form&&!$('.reqtip',form))form.insertAdjacentHTML('afterbegin','<p class="reqtip"><span class="req">*</span> 一定要填，其他可以不填</p>');
   const fs=['name','university','grade','rates','high_school','cap_score','gsat','slots','trial'].map(n=>$(`[data-f="${n}"]`,form)).filter(Boolean);if(fs.length<3)return;
   const box=document.createElement('div');box.className='hibox';fs[0].before(box);
   box.innerHTML='<p class="hih"><svg class="sti" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 17.8l-6.2 3.2 1.2-6.9-5-4.8 6.9-1L12 2l3.1 6.3 6.9 1-5 4.8 1.2 6.9z"/></svg>我的亮點</p><p class="his">這一框填的，都會直接顯示在家長「找老師」的卡片上，是家長第一眼看到的地方。</p>';
@@ -2920,7 +2921,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2027-01-02 12:21';
+const APP_VERSION='2027-01-02 12:25';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
