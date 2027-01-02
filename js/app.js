@@ -906,7 +906,7 @@ const cardHTML=(t,dim,pl)=>{   // pl＝家長選的階段：時薪顯示那個�
     ${t.match_count?`<span class="tcxmatch">成功媒合 ${t.match_count} 次</span>`:''}<span class="tcxchip tcxrate">${rating}</span>
     <span class="tcxname">${idTag(t.grade)}<span class="tcxnbox"><strong>${esc(t.name)}</strong><small class="tcxuni">${esc([t.university,t.dept].filter(Boolean).join(' '))}</small></span></span>
     <span class="tcxprice"><strong>${rateOf(t,pl)}</strong><small>${rateUnit(t,pl)}</small></span></a>`;
-  return t.is_founder?`<div class="tcxfr"><span class="tcxfrtab" aria-hidden="true">★ 創始會員 ★</span>${card}</div>`:card;   // 創始會員：金屬外框＋光暈＋上方標籤（G 款）
+  return t.is_founder?`<div class="tcxfr"><span class="tcxfrtab" aria-hidden="true">★ 創始會員 ★</span>${card}</div>`:card;   // 創始會員：冰藍外框＋光暈＋上方標籤（金色留給以後的 VIP）
 };
 const loadingHTML='<p class="note" role="status">載入中…</p>';
 const errorHTML=e=>`<div class="card empty" role="alert"><h3>資料載入失敗</h3><p>${esc(friendlyError(e))}</p><button class="btn cta" type="button" data-retry>重新載入</button></div>`;
@@ -2927,7 +2927,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2027-01-02 13:42';
+const APP_VERSION='2027-01-02 13:53';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
