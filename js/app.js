@@ -717,10 +717,11 @@ const Validate={
 };
 
 /* ---------- 表單產生 ---------- */
+const IC_HORN='<svg class="sti" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="#fff" stroke="#64748B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-right:5px"><path d="M3 10v4h4l8 5V5L7 10z"/><path d="M18.500 9a4.500 4.500 0 0 1 0 6" fill="none"/></svg>';   // 灰白色喇叭：會公開
 const field=(f)=>{
   if(f.type==='section')return f.kind
-    ?`<div class="fsec inline" data-kind="${esc(f.kind)}"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<span class="fsechint">${f.hintIcon==='lock'?IC_LOCK:''}${esc(f.hint)}</span>`:''}</div>`   // 底色框分區：說明放在標題同一行
-    :`<div class="fsec"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<p class="note">${f.hintIcon==='lock'?IC_LOCK:''}${esc(f.hint)}</p>`:''}</div>`;   // 表單分區標題
+    ?`<div class="fsec inline" data-kind="${esc(f.kind)}"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<span class="fsechint">${f.hintIcon==='lock'?IC_LOCK:f.hintIcon==='horn'?IC_HORN:''}${esc(f.hint)}</span>`:''}</div>`   // 底色框分區：說明放在標題同一行
+    :`<div class="fsec"><h3><span class="fsecno">${esc(f.no)}</span>${esc(f.label)}</h3>${f.hint?`<p class="note">${f.hintIcon==='lock'?IC_LOCK:f.hintIcon==='horn'?IC_HORN:''}${esc(f.hint)}</p>`:''}</div>`;   // 表單分區標題
   let c='';
   if(f.type==='select')c=`<select id="${f.name}" name="${f.name}">${f.optLabels?`<option value="">${f.first||'請選擇'}</option>`+f.options.map(v=>`<option value="${esc(v)}">${esc(f.optLabels[v]||v)}</option>`).join(''):opts(f.options,f.first||'請選擇')}</select>`;
   else if(f.type==='textarea')c=`<textarea id="${f.name}" name="${f.name}"${f.max?` maxlength="${f.max}"`:''}${f.placeholder?` placeholder="${esc(f.placeholder)}"`:''}></textarea>`;
@@ -802,7 +803,7 @@ const ymd=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().sli
 const reqFields=()=>{
   const t0=new Date(),t1=new Date(t0.getTime()+CFG.start_max_days*86400000),mt=CFG.max_teachers;
   return [
- {type:'section',no:'1',kind:'pub',label:'本次學生需求',tag:'所有老師都看得到',hint:'👀 所有老師都看得到，勿填聯絡資料'},
+ {type:'section',no:'1',kind:'pub',label:'本次學生需求',tag:'所有老師都看得到',hintIcon:'horn',hint:'所有老師都看得到，勿填聯絡資料'},
  {name:'level',label:'學生階段',type:'select',options:CONFIG.levels,required:true,half:true},
  {name:'subject',label:'科目',type:'select',options:CONFIG.subjects,required:true,half:true},
  {name:'district',label:'上課地區',type:'select',options:DISTRICTS,required:true,half:true},
@@ -2922,7 +2923,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2027-01-02 12:35';
+const APP_VERSION='2027-01-02 12:37';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
