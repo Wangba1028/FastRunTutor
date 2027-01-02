@@ -926,7 +926,7 @@ const IAB=(()=>{const u=navigator.userAgent||'',tried=new URLSearchParams(locati
   return app?{app,auto:app==='LINE'&&!tried,where:app==='LINE'?'LINE':'Facebook、Instagram'}:null;})();
 const iabUrl=ext=>{const u=new URL(location.href);if(ext)u.searchParams.set('openExternalBrowser','1');else u.searchParams.delete('openExternalBrowser');return u.href;};
 const iabHTML=()=>IAB.auto?'Google 不能在 LINE 裡面登入。按下面按鈕，會用手機瀏覽器打開這一頁，再登入就可以了。'
-  :`Google 不能在 ${IAB.where} 裡面登入，請這樣做：<br><b>1.</b> 按畫面右上角的「<b>⋯</b>」<br><b>2.</b> 選「<b>在瀏覽器中開啟</b>」，再登入就可以了<br>找不到的話，按下面複製網址，貼到 Chrome 或 Safari。`;
+  :`Google 不能在 ${IAB.where} 裡面登入，請這樣做：<br><b>1.</b> 按畫面右上角的「<b>⋯</b>」<br><b>2.</b> 選「<b>以瀏覽器開啟</b>」（有的手機寫「在瀏覽器中開啟」）<br>找不到的話，按下面複製網址，貼到 Chrome 或 Safari。`;
 async function iabGo(btn,msg){
   if(IAB.auto){location.href=iabUrl(true);return;}
   const url=iabUrl(false);let ok=false;
@@ -1084,11 +1084,11 @@ const invTeacher=(d,founder)=>normalizeTeacher(Object.assign({},d,{id:5,is_found
 function renderInvite(v,seq,inv,x){
   const d=x.data||{},t=invTeacher(d,x.founder),days=Math.max(1,Math.ceil((new Date(x.expires_at)-Date.now())/864e5)),rate=!Object.keys(d.rates||{}).length;
   const go='使用 Google 登入並加入';
-  const cta=()=>IAB?`<div class="card form" data-iabbox>${iabCard()}</div>`:`<button class="btn cta" type="button" data-inv="go">${go}${FINGER}</button>`;
+  const cta=()=>IAB?`<div class="card form" data-iabbox style="margin:12px 0 0;border:2px solid var(--blue)">${iabCard().replace('請用手機瀏覽器登入','想加入，請改用手機瀏覽器打開')}</div>`:`<button class="btn cta" type="button" data-inv="go">${go}${FINGER}</button>`;
   v.innerHTML=`<div class="card form" id="invJoin"><h2>${esc(d.name)}老師，這是我們幫您做的介紹</h2>
-    <p style="margin:0">內容來自您在 Facebook 的公開貼文，<strong>現在還沒有公開，家長看不到</strong>。新平台推廣期間，老師免費註冊、免費刊登履歷，無論主動接案或主動聯絡家長，都不收取任何費用！</p><p>覺得可以的話，照下面做就能加入：</p>
+    <p style="margin:0">內容來自您在 Facebook 的公開貼文，<strong>現在還沒有公開，家長看不到</strong>。新平台推廣期間，老師免費註冊、免費刊登履歷，無論主動接案或主動聯絡家長，都不收取任何費用！</p>${IAB?cta():`<p>覺得可以的話，照下面做就能加入：</p>
     <ol style="margin:8px 0;padding-left:1.4em"><li>用 Google 登入，選擇要<strong>綁定的帳號</strong>（以後都用這個帳號登入）</li><li>補上電話${rate?'和時薪':''}，內容要改也可以改</li><li>勾選同意，送出</li></ol>
-    ${cta()}<div id="invMsg" role="alert"></div><p class="note" style="margin:10px 0 0">不需要的話不用理會，${days} 天後會自動刪除。也可以<button type="button" class="linkbtn" data-inv="no">現在就刪除</button></p></div>
+    ${cta()}`}<div id="invMsg" role="alert"></div><p class="note" style="margin:10px 0 0">不需要的話不用理會，${days} 天後會自動刪除。也可以<button type="button" class="linkbtn" data-inv="no">現在就刪除</button></p></div>
     <h2 style="margin:22px 0 4px">家長搜尋時看到的字卡</h2><div class="cards invcard" style="display:block;max-width:440px">${cardHTML(t)}</div>
     <h2 style="margin:22px 0 10px">家長點進去看到的履歷</h2><div class="tpmain">${teacherMainHTML(t)}</div>`;
   invNoRate(v,d);$$('.tpmain .card',v).forEach(c=>{const h=$('h2',c);if(h&&h.textContent==='家長評價')c.remove();});const a=$('.invcard a',v);if(a){a.removeAttribute('href');a.style.cursor='default';}
@@ -2920,7 +2920,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2027-01-01 10:36';
+const APP_VERSION='2027-01-02 12:21';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
