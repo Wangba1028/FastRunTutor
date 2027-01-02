@@ -2333,7 +2333,7 @@ function tFlowHTML(done,fee){
     <p class="note" style="margin:8px 0 12px">家長選擇您之後，按「解鎖」取得家長聯絡資料。需要更多學生，請到「找學生」。</p>`;
 }
 function flowHTML(done){
-  const st=[['您發布需求','Google 登入，發布不收費'],['您選擇老師','挑選老師或直接邀請'],['老師聯絡您','取得聯絡資料後聯絡您'],['確認上課','談好後雙方確認媒合']];
+  const st=[['您發布需求','Google 登入，家長免費'],['您選擇老師','挑選老師或直接邀請'],['老師聯絡您','取得聯絡資料後聯絡您'],['確認上課','談好後雙方確認媒合']];
   return `<ol class="flow4" aria-label="家長使用流程">${st.map(([b,sm],k)=>`<li><span class="fno">${'ABCD'[k]}</span><b>${b}</b><small>${sm}</small></li>`).join('')}</ol>`;
 }
 async function renderRequest(seq,arg){
@@ -2352,7 +2352,7 @@ async function renderRequest(seq,arg){
   let banned=false;try{banned=await Store.myParentBanned();}catch(e){}if(seq!==navSeq)return;   // 讀不到就照常顯示，資料庫仍會擋
   v.innerHTML=`${reqFlash?`<div class="ok" role="status">${esc(reqFlash)}</div>`:''}
     ${parentTabsHTML(reqTab)}${banned?`<div class="notice" role="alert" style="margin-bottom:16px">${esc(PARENT_BANNED_TEXT)}</div>`:''}
-    <div data-rpane="mine"${reqTab==='mine'||reqTab==='match'?'':' hidden'}>${reqTab==='match'?'<h2>媒合成功</h2><p class="note">已經找到老師的需求。可以查看老師介紹，上課一段時間後記得評價老師。</p>':`<h2>我的發布</h2>${flowHTML(1)}<p class="note">這裡列出您發布過、還在找老師的需求。通過審核的老師表達意願後，會顯示在該需求下方；您可以查看老師介紹，並選擇一位希望洽談的老師。只有被您選擇、而且同意的老師可以取得您的聯絡資料（家長不收費）。需要新的家教，請按「發布新需求」。</p>`}<div id="myRequests">${loadingHTML}</div></div>
+    <div data-rpane="mine"${reqTab==='mine'||reqTab==='match'?'':' hidden'}>${reqTab==='match'?'<h2>媒合成功</h2><p class="note">已經找到老師的需求。可以查看老師介紹，上課一段時間後記得評價老師。</p>':`<h2>我的發布</h2>${flowHTML(1)}<p class="note">這裡列出您發布過、還在找老師的需求。通過審核的老師表達意願後，會顯示在該需求下方；您可以查看老師介紹，並選擇一位希望洽談的老師。只有被您選擇、而且同意的老師可以取得您的聯絡資料（家長免費）。需要新的家教，請按「發布新需求」。</p>`}<div id="myRequests">${loadingHTML}</div></div>
     <div data-rpane="new"${reqTab==='new'?'':' hidden'}>${pendingInvite?`<div class="ok invitebar" role="status">發布這筆需求後，會自動邀請「${esc(pendingInvite.name)}」老師。</div>`:''}${intro}<form class="card form" id="requestForm" novalidate${banned?' style="display:none"':''}></form></div>`;
   reqFlash='';
   setupForm($('#requestForm'),reqFields(),async d=>{
@@ -2541,7 +2541,7 @@ async function loadMyRequests(seq){
     if(['select','change','cancelsel'].includes(b.dataset.act)){
       const act=b.dataset.act,tid=Number(b.dataset.tid||0),tname=b.dataset.tname||'';
       const text={
-        select:`確定選擇「${tname}」嗎？\n\n• 選擇老師代表希望與該老師進一步洽談，尚未正式成立家教合作。\n• 被選擇的老師同意後，可以取得您留下的姓名、電話和 Email（有填 LINE 才會提供 LINE）。家長不收費。\n• 老師同意前，您可以取消或重選；老師一旦同意，已取得的資料無法收回。`,
+        select:`確定選擇「${tname}」嗎？\n\n• 選擇老師代表希望與該老師進一步洽談，尚未正式成立家教合作。\n• 被選擇的老師同意後，可以取得您留下的姓名、電話和 Email（有填 LINE 才會提供 LINE）。家長免費。\n• 老師同意前，您可以取消或重選；老師一旦同意，已取得的資料無法收回。`,
         change:`確定要重選為「${tname}」嗎？\n\n目前選擇的老師會被取消，並看到「${b.dataset.inv==='1'&&b.dataset.unl!=='1'?'家長已取消邀請':'家長先選了其他老師，您仍在候補'}」。${b.dataset.unl==='1'?'\n\n※ 目前選擇的老師已經取得您的聯絡資料，重選也無法收回。':''}\n新選擇的老師同意後，可以取得您的聯絡資料。`,
         cancelsel:b.dataset.unl==='1'?'確定要取消目前選擇的老師嗎？\n\n※ 這位老師已經取得您的聯絡資料，取消選擇也無法收回。':b.dataset.inv==='1'?'確定要取消這位老師的邀請嗎？\n\n• 該老師會看到「家長已取消邀請」\n• 老師會從名單移除，空出名額；之後想找他，可以到老師介紹頁再邀請':'確定要取消目前選擇的老師嗎？\n\n• 該老師會看到「家長曾選擇您後取消」\n• 之後您仍可以重選這位老師或其他老師'}[act];
       const inv=b.dataset.inv==='1'&&b.dataset.unl!=='1',back={cancel:'返回'};
@@ -2627,7 +2627,7 @@ function setupContact(t){
     if(!DB){box.innerHTML='<p class="notice">目前無法連線到資料庫，請稍後再試。</p>';return;}
     btn.disabled=true;box.innerHTML=loadingHTML;
     await Auth.whenReady;
-    if(!Auth.user){btn.disabled=false;renderLoginPrompt(box,'邀請老師前，請先使用 Google 登入（家長不收費）。');return;}
+    if(!Auth.user){btn.disabled=false;renderLoginPrompt(box,'邀請老師前，請先使用 Google 登入（家長免費）。');return;}
     let reqs;const busy={};   // busy：老師已同意、正在談的需求（不能再邀請別人）
     try{reqs=(await Store.listMyRequests()).filter(r=>r.status==='open');
       if(reqs.length){const [ap,sl,mt]=await Promise.all([Store.listApplicants(),Store.listSelections(),Store.listMyMatches()]);
@@ -2636,7 +2636,7 @@ function setupContact(t){
     catch(e){btn.disabled=false;box.innerHTML=errorHTML(e);return;}
     btn.disabled=false;
     if(!reqs.length){
-      box.innerHTML=`<div class="invitebox"><p style="margin:0 0 8px">您還沒有開放中的需求。先發布一筆需求（不收費），發布後會自動邀請「${esc(t.name)}」。</p><button type="button" class="btn cta sm" id="goInviteNew">發布需求並邀請${FINGER}</button></div>`;
+      box.innerHTML=`<div class="invitebox"><p style="margin:0 0 8px">您還沒有開放中的需求。先發布一筆需求（家長免費），發布後會自動邀請「${esc(t.name)}」。</p><button type="button" class="btn cta sm" id="goInviteNew">發布需求並邀請${FINGER}</button></div>`;
       $('#goInviteNew').onclick=()=>{pendingInvite={tid:Number(t.id),name:t.name};location.hash='#request/new';};
       return;}
     const free=reqs.filter(r=>!busy[r.id]),talk=reqs.filter(r=>busy[r.id]);
@@ -2651,7 +2651,7 @@ function setupContact(t){
       const b=e.currentTarget,rid=Number((box.querySelector('input[name=invReq]:checked')||{}).value);
       if(!rid)return;
       const rq=free.find(r=>Number(r.id)===rid);
-      if(!await askConfirm(`確定要邀請「${t.name}」嗎？\n需求：${rq.level}／${subjLabel(rq.subject)}｜${rq.district}｜${Number(rq.budget)} 元／時\n\n• 邀請後就等於選擇這位老師，這筆需求原本選擇的老師會被取消。\n• 老師同意後，可以取得您在需求裡留下的姓名、電話和 Email（有填 LINE 才會提供 LINE）。家長不收費。\n• 老師同意前，您可以隨時取消，重選其他老師。`,{title:'邀請老師',ok:'確定邀請',cancel:'返回'}))return;
+      if(!await askConfirm(`確定要邀請「${t.name}」嗎？\n需求：${rq.level}／${subjLabel(rq.subject)}｜${rq.district}｜${Number(rq.budget)} 元／時\n\n• 邀請後就等於選擇這位老師，這筆需求原本選擇的老師會被取消。\n• 老師同意後，可以取得您在需求裡留下的姓名、電話和 Email（有填 LINE 才會提供 LINE）。家長免費。\n• 老師同意前，您可以隨時取消，重選其他老師。`,{title:'邀請老師',ok:'確定邀請',cancel:'返回'}))return;
       b.disabled=true;
       try{await Store.inviteTeacher(rid,Number(t.id));
         box.innerHTML=`<p class="ok">已邀請「${esc(t.name)}」。老師登入後會看到邀請，同意後就會和您聯絡。您可以在 <a href="#request">我的發布</a> 查看狀態。</p>`;}
@@ -2700,7 +2700,7 @@ async function renderTeacher(id){
   <div class="detail"><div class="tpmain">
   ${teacherMainHTML(t)}
   </div>
-  <aside class="card"><h2>邀請老師</h2><p class="note">按「邀請老師」並選擇您的需求，老師就會收到邀請。老師同意後，會用您在需求裡留下的方式聯絡您（家長不收費）；老師的電話與 Email 不會公開。平台不代收學費。</p>
+  <aside class="card"><h2>邀請老師</h2><p class="note">按「邀請老師」並選擇您的需求，老師就會收到邀請。老師同意後，會用您在需求裡留下的方式聯絡您（家長免費）；老師的電話與 Email 不會公開。平台不代收學費。</p>
   <button class="btn cta" id="contactBtn" type="button">邀請老師${FINGER}</button><div id="contactMsg" role="status" aria-live="polite"></div>
   <p class="rplink"><button type="button" data-report="p2t" data-id="${Number(t.id)}" data-who="${esc('老師：'+t.name)}">檢舉這位老師</button></p>
   </aside></div>`;   // 「評價這位老師」區塊暫時拿掉（使用者之後再找地方放回；renderReviewBox 保留）
@@ -2927,7 +2927,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2027-01-02 13:24';
+const APP_VERSION='2027-01-02 13:42';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
