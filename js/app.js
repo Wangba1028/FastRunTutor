@@ -2360,6 +2360,7 @@ async function renderRequest(seq,arg){
   },'發布需求','',{demo:false,finger:true,values:{startMode:'盡快',maxT:String(CFG.max_teachers),email:Auth.user.email||'',parent:Auth.displayName()}});
   { // 科目跟著學生階段變動
     const rf=$('#requestForm');
+    rf.insertAdjacentHTML('afterbegin','<p class="reqtip"><span class="req">*</span> 一定要填，其他可以不填</p>');
     const syncReq=()=>{const lv=rf.elements.level.value;if(lv)syncSubject(lv,rf.elements.subject,'請選擇');else rf.elements.subject.innerHTML='<option value="">請先選擇學生階段</option>';};
     syncReq();rf.elements.level.addEventListener('change',syncReq);
   }
@@ -2921,7 +2922,7 @@ function askConfirm(text,{title='請確認',ok='確定',cancel='返回'}={}){
     document.body.appendChild(d);d.showModal();$('.btn.cta',d).focus();
   });
 }
-const APP_VERSION='2027-01-02 12:25';
+const APP_VERSION='2027-01-02 12:27';
 let jumpToResults=false;
 const PAGES=$$('[data-page]').map(s=>s.dataset.page);
 async function route(){
