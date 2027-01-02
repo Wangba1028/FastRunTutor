@@ -172,12 +172,13 @@ const errText=e=>{const m=(e&&e.message)||'';
   if(/ERR_INVITE_GONE/.test(m))return '這張卡片已經過期或刪除了。';if(/ERR_INVITE_DATA/.test(m))return '有欄位不符合規定，請檢查後再存檔。';return admError(e);};
 const lvs=()=>LV.filter(L=>arr(D.subjects).some(x=>x.startsWith(L)));
 const okRate=n=>Number.isInteger(n)&&n>=100&&n<=9999;
-const has=k=>k==='rates'?!!D.rate_later||lvs().length>0&&lvs().every(L=>okRate((D.rates||{})[L])):Array.isArray(D[k])?D[k].length>0:!!String(D[k]||'').trim();
+const LT={rates:'rate_later',subjects:'subjects_later',districts:'districts_later'},lt=k=>!!(LT[k]&&D[LT[k]]);   // 留給老師加入時自己填
+const has=k=>lt(k)||(k==='rates'?lvs().length>0&&lvs().every(L=>okRate((D.rates||{})[L])):Array.isArray(D[k])?D[k].length>0:!!String(D[k]||'').trim());
 const bad=k=>(k==='intro'||k==='scores')&&PHONE.test(D[k]||'')?'裡面有電話、LINE 或 Email，請刪掉':k==='intro'&&has(k)&&D.intro.length<20?`只有 ${D.intro.length} 字，至少要 20 字`:'';
-const stOf=f=>{const [k,,need]=f;if(bad(k))return 'miss';if(!has(k))return need?'miss':'opt';const x=R&&R.F[k];if(k==='rates'&&D.rate_later)return 'chk';return x&&x.st==='chk'&&!x.done?'chk':'ok';};
+const stOf=f=>{const [k,,need]=f;if(bad(k))return 'miss';if(!has(k))return need?'miss':'opt';const x=R&&R.F[k];if(lt(k))return 'chk';return x&&x.st==='chk'&&!x.done?'chk':'ok';};
 const whyOf=(f,st)=>{const k=f[0],x=R&&R.F[k];if(bad(k))return bad(k);
   if(st==='miss')return k==='rates'?(lvs().length?`請填${lvs().filter(L=>!okRate((D.rates||{})[L])).join('、')}的時薪（100～9999）`:'請先勾可教科目'):(x&&x.why)||'原文沒寫，請補上';
-  return k==='rates'&&D.rate_later?'圖片上會寫「時薪由您填寫」，老師加入時一定要填':st==='chk'?x.why:'';};
+  return lt(k)?(k==='rates'?'圖片上會寫「時薪由您填寫」，':'')+'老師加入時一定要填':st==='chk'?x.why:'';};
 const teacher=d=>normalizeTeacher(Object.assign({id:5,is_founder:info.founder},d,{rate:Math.min(...Object.values(d.rates||{}).map(Number).filter(Boolean),99999)%99999,levels:LV.filter(L=>arr(d.subjects).some(x=>x.startsWith(L)))}));
 
 async function load(){try{info=await rpc('admin_invite_list');info.list=arr(info.list);}catch(e){const m=q('#ivList');if(m)m.innerHTML=errorHTML(e);}}
@@ -198,8 +199,8 @@ function form(){
   q('#ivView').onclick=e=>{const m=e.target.closest('mark');if(!m)return;const r=light(m.dataset.k);if(r&&r[1])r[1].scrollIntoView({block:'center',behavior:'smooth'});};
   const fs=q('#ivFs');
   fs.addEventListener('focusin',e=>{const f=e.target.closest('.fr');if(f){const r=light(f.dataset.f),p=q('#ivView');if(r[0]&&p.scrollHeight>p.clientHeight)p.scrollTop=r[0].offsetTop-p.offsetTop-60;}});
-  fs.addEventListener('change',e=>{if('later' in e.target.dataset){D.rate_later=e.target.checked;D.rates={};draw();return;}const L=e.target.dataset.r,k=e.target.dataset.i;if(L){D.rates=Object.assign({},D.rates);const n=Number(e.target.value.replace(/[^\d]/g,''));if(n)D.rates[L]=n;else delete D.rates[L];done('rates');draw();}else if(k){D[k]=e.target.value.trim();done(k);draw();}});
-  fs.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=b.dataset.c,a=new Set(arr(D[k])),v=b.dataset.v;a.has(v)?a.delete(v):a.add(v);const all=k==='subjects'?LV.flatMap(L=>SBL[L].map(y=>L+y)):k==='slots'?SLOT:DIST;D[k]=all.filter(x=>a.has(x));done(k);draw();light(k);});
+  fs.addEventListener('change',e=>{if('later' in e.target.dataset){const k=e.target.dataset.later,on=e.target.checked;D[LT[k]]=on;D[k]=k==='rates'?{}:[];if(k==='subjects'){D.rate_later=on;D.rates={};}draw();return;}const L=e.target.dataset.r,k=e.target.dataset.i;if(L){D.rates=Object.assign({},D.rates);const n=Number(e.target.value.replace(/[^\d]/g,''));if(n)D.rates[L]=n;else delete D.rates[L];done('rates');draw();}else if(k){D[k]=e.target.value.trim();done(k);draw();}});
+  fs.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const k=b.dataset.c;if(lt(k)){D[LT[k]]=false;if(k==='subjects')D.rate_later=false;}const a=new Set(arr(D[k])),v=b.dataset.v;a.has(v)?a.delete(v):a.add(v);const all=k==='subjects'?LV.flatMap(L=>SBL[L].map(y=>L+y)):k==='slots'?SLOT:DIST;D[k]=all.filter(x=>a.has(x));done(k);draw();light(k);});
   const nv=$('.nav');if(nv)box.style.setProperty('--ivt',nv.offsetHeight+'px');box.style.setProperty('--ivbg',getComputedStyle(document.body).backgroundColor);q('#ivGo').onclick=save;q('#ivClr').onclick=()=>{reset();form();q('#ivSrc').focus();};
   view(!!R&&!!src);draw();list();
 }
@@ -215,13 +216,13 @@ function view(on){
 function light(k){$$('mark.on,.fr.on',box).forEach(e=>e.classList.remove('on'));if(!k)return [];const a=$$(`mark[data-k="${k}"]`,box);a.forEach(e=>e.classList.add('on'));const f=q(`.fr[data-f="${k}"]`);if(f)f.classList.add('on');return [a[0],f];}
 function draw(){
   const n={ok:0,chk:0,miss:0},on=!!(R||editId);
-  q('#ivFs').innerHTML=FD.map(f=>{const [k,l,need,ty,op]=f,st=stOf(f),v=D[k];if(st in n)n[st]++;let x;const lab=`aria-label="${l}"`;
-    if(ty==='r'){const g=lvs();x=`<div class="rt">${LV.map(L=>`<label class="${g.includes(L)?'':'off'}"><span>${L}</span><input type="text" inputmode="numeric" maxlength="4" data-r="${L}" value="${esc((v||{})[L]||'')}" placeholder="${g.includes(L)?'':'沒有教'}"${D.rate_later?' disabled':''}></label>`).join('')}</div>${on&&(D.rate_later||!Object.keys(v||{}).length)?`<label class="ivlater"><input type="checkbox" data-later${D.rate_later?' checked':''}> 等老師加入時自己填</label>`:''}`;}
+  q('#ivFs').innerHTML=FD.map(f=>{const [k,l,need,ty,op]=f,st=stOf(f),v=D[k];if(st in n)n[st]++;let x;const later=(k,empty)=>on&&(lt(k)||empty)?`<label class="ivlater"><input type="checkbox" data-later="${k}"${lt(k)?' checked':''}${k==='rates'&&lt('subjects')?' disabled':''}> 等老師加入時自己填</label>`:'';const lab=`aria-label="${l}"`;
+    if(ty==='r'){const g=lvs();x=`<div class="rt">${LV.map(L=>`<label class="${g.includes(L)?'':'off'}"><span>${L}</span><input type="text" inputmode="numeric" maxlength="4" data-r="${L}" value="${esc((v||{})[L]||'')}" placeholder="${g.includes(L)?'':'沒有教'}"${D.rate_later?' disabled':''}></label>`).join('')}</div>${later(k,!Object.keys(v||{}).length)}`;}
     else if(ty==='t')x=`<input type="text" ${lab} data-i="${k}" maxlength="${op||100}" value="${esc(v||'')}">`;
     else if(ty==='a')x=`<textarea ${lab} data-i="${k}" maxlength="${op}" rows="${Math.min(k==='intro'?14:7,Math.max(2,String(v||'').split('\n').reduce((s,z)=>s+1+Math.floor(z.length/17),0)))}">${esc(v||'')}</textarea>`;
     else if(ty==='s')x=`<select ${lab} data-i="${k}"><option value="">${need?'請選擇':'沒有寫'}</option>${op.map(y=>`<option value="${y}"${y===v?' selected':''}>${esc(k==='grade'?idLabel(y):y)}</option>`).join('')}</select>`;
-    else if(ty==='c')x=`<div class="chips">${op.map(y=>`<button type="button" aria-pressed="${arr(v).includes(y)}" data-c="${k}" data-v="${y}" class="${arr(v).includes(y)?'on':''}">${y}</button>`).join('')}</div>`;
-    else x=`<div class="chips">${LV.map(L=>`<i>${L}</i>`+SBL[L].map(y=>`<button type="button" aria-pressed="${arr(v).includes(L+y)}" data-c="${k}" data-v="${L+y}" class="${arr(v).includes(L+y)?'on':''}">${y}</button>`).join('')).join('')}</div>`;
+    else if(ty==='c')x=`<div class="chips">${op.map(y=>`<button type="button" aria-pressed="${arr(v).includes(y)}" data-c="${k}" data-v="${y}" class="${arr(v).includes(y)?'on':''}">${y}</button>`).join('')}</div>${k==='districts'?later(k,!arr(v).length):''}`;
+    else x=`<div class="chips">${LV.map(L=>`<i>${L}</i>`+SBL[L].map(y=>`<button type="button" aria-pressed="${arr(v).includes(L+y)}" data-c="${k}" data-v="${L+y}" class="${arr(v).includes(L+y)?'on':''}">${y}</button>`).join('')).join('')}</div>${later(k,!arr(v).length)}`;
     const w=on?whyOf(f,st):'';return `<div class="fr f-${on?st:'opt'}${need?' rq':''}" data-f="${k}"><b>${l}</b><div>${x}</div>${w?`<span class="why">${esc(w)}</span>`:''}</div>`;}).join('');
   q('#ivSum').innerHTML=on?`<span style="background:#DCFCE7;color:#15803D">抓到 ${n.ok} 項</span>${n.chk?`<span style="background:#FFEDD5;color:#C2410C">請確認 ${n.chk} 項</span>`:''}${n.miss?`<span style="background:#DC2626;color:#fff">要補 ${n.miss} 項</span>`:''}`:'<span style="background:#E2E8F0;color:#475569">還沒貼上文字</span>';
   q('#ivSkip').innerHTML=R&&R.contact.length?'<p class="note" style="margin:8px 0">左邊劃掉的是<strong>聯絡方式</strong>，不會放進老師介紹；電話等老師加入時自己填。</p>':'';
@@ -248,7 +249,7 @@ function dupDraw(){
   el.onclick=e=>{const x=(e.target.closest('[data-x]')||{dataset:{}}).dataset.x;if(x==='next'){reset();form();q('#ivSrc').focus();}else if(x==='open')show(d.invite);else if(x==='force'){force=true;draw();}};
 }
 async function save(){
-  const b=q('#ivGo'),m=q('#ivMsg'),d={};KEYS.forEach(k=>{if(k==='rates'){d.rates={};if(D.rate_later)d.rate_later=true;else lvs().forEach(L=>{d.rates[L]=D.rates[L];});}else d[k]=D[k]||(['slots','subjects','districts'].includes(k)?[]:'');});
+  const b=q('#ivGo'),m=q('#ivMsg'),d={};KEYS.forEach(k=>{if(k==='rates'){d.rates={};if(D.rate_later)d.rate_later=true;else lvs().forEach(L=>{d.rates[L]=D.rates[L];});}else{if(lt(k))d[LT[k]]=true;d[k]=D[k]||(['slots','subjects','districts'].includes(k)?[]:'');}});
   b.disabled=true;m.textContent='存檔中…';
   try{const r=await rpc('admin_invite_save',{p_id:editId,p_data:d,p_group:group});await load();show(r);}
   catch(e){m.textContent=errText(e);b.disabled=false;dupKey='';check();}

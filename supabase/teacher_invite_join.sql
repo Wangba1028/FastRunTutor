@@ -17,8 +17,8 @@ begin
   if btrim(coalesce(p_data->>'name','')) = '' or btrim(coalesce(p_data->>'university','')) = '' or char_length(coalesce(p_data->>'intro','')) not between 20 and 2000
      or coalesce(p_data->>'grade','') not in ('現役學生','社會人士') or char_length(coalesce(p_data->>'scores','')) > 2000 or char_length(coalesce(p_data->>'gsat','')) > 40
      or coalesce(p_data->>'cap_score','') not in ('','5A 以上','4A 以上','不提供')
-     or jsonb_typeof(p_data->'subjects') is distinct from 'array' or jsonb_array_length(p_data->'subjects') = 0
-     or jsonb_typeof(p_data->'districts') is distinct from 'array' or jsonb_array_length(p_data->'districts') = 0
+     or jsonb_typeof(p_data->'subjects') is distinct from 'array' or (jsonb_array_length(p_data->'subjects') = 0 and coalesce(p_data->>'subjects_later','') <> 'true')
+     or jsonb_typeof(p_data->'districts') is distinct from 'array' or (jsonb_array_length(p_data->'districts') = 0 and coalesce(p_data->>'districts_later','') <> 'true')
      or jsonb_typeof(p_data->'slots') is distinct from 'array' or jsonb_array_length(p_data->'slots') = 0
      or jsonb_typeof(p_data->'rates') is distinct from 'object'
      or (p_data->'rates' = '{}'::jsonb and coalesce(p_data->>'rate_later','') <> 'true') then raise exception 'ERR_INVITE_DATA'; end if;
